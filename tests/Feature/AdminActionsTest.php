@@ -81,53 +81,5 @@ class AdminActionsTest extends TestCase
         $this->assertModelExists($a);
     }
 
-    public function test_fee_group_can_be_deleted_together_with_its_discount_policies(): void
-    {
-        $class   = $this->makeClass();
-        $student = $this->makeStudent($class);
-        $year    = (string) $class->academic_year;
 
-        $feeId = DB::table('fee_structures')->insertGetId([
-            'class_id' => $class->id, 'academic_year' => $year, 'fee_name' => 'Tuition',
-            'amount' => 500, 'cycle' => 'Monthly', 'is_active' => 1, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        DB::table('student_fee_policies')->insert([
-            'student_id' => $student->id, 'fee_structure_id' => $feeId, 'academic_year' => $year,
-            'discount_type' => 'percent', 'discount_value' => 10, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-
-        $this->actingAs($this->admin())
-            ->delete('/fees/destroy-group', ['class_id' => $class->id, 'academic_year' => $year])
-            ->assertSessionHas('success');
-
-        $this->assertSame(0, DB::table('fee_structures')->count());
-        $this->assertSame(0, DB::table('student_fee_policies')->count());
-    }
-
-    public function test_discount_policy_rejects_fees_from_another_class_and_percentages_over_100(): void
-    {
-        $mine    = $this->makeClass('Class 1', 'A');
-        $other   = $this->makeClass('Class 2', 'A');
-        $student = $this->makeStudent($mine);
-        $year    = (string) $mine->academic_year;
-
-        $row = fn ($classId) => DB::table('fee_structures')->insertGetId([
-            'class_id' => $classId, 'academic_year' => $year, 'fee_name' => 'Tuition',
-            'amount' => 500, 'cycle' => 'Monthly', 'is_active' => 1, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $ownFee     = $row($mine->id);
-        $foreignFee = $row($other->id);
-
-        $save = fn (int $feeId, string $type, float $value) => $this->actingAs($this->admin())->post('/fees/policy/save', [
-            'student_id' => $student->id, 'academic_year' => $year,
-            'policies' => [['fee_structure_id' => $feeId, 'discount_type' => $type, 'discount_value' => $value]],
-        ]);
-
-        $save($foreignFee, 'percent', 10)->assertSessionHas('error');
-        $save($ownFee, 'percent', 150)->assertSessionHas('error');
-        $this->assertSame(0, DB::table('student_fee_policies')->count());
-
-        $save($ownFee, 'percent', 10)->assertSessionHas('success');
-        $this->assertSame(1, DB::table('student_fee_policies')->count());
-    }
 }

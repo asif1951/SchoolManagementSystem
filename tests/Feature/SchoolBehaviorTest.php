@@ -147,45 +147,12 @@ class SchoolBehaviorTest extends TestCase
     // fees
     // ------------------------------------------------------------------
 
-    public function test_payments_accumulate_exactly_in_one_row_with_a_log_entry_each(): void
-    {
-        $staff   = $this->makeUser(User::ROLE_CASHIER);
-        $student = $this->makeStudent($this->makeClass());
-        $year    = (string) $student->academic_year;
-
-        foreach (['100.10', '50.20'] as $amount) {
-            $this->actingAs($staff)->post('/fees/collect-payment', [
-                'student_id' => $student->id, 'academic_year' => $year, 'amount' => $amount,
-            ])->assertSessionHas('success');
-        }
-
-        $this->assertSame(1, DB::table('fee_payments')->where('student_id', $student->id)->count());
-        $this->assertSame('150.30', DB::table('fee_payments')->where('student_id', $student->id)->value('amount'));
-        $this->assertSame(2, DB::table('fee_payment_logs')->where('student_id', $student->id)->count());
-    }
-
-    public function test_invalid_payments_are_rejected(): void
-    {
-        $staff   = $this->makeUser(User::ROLE_CASHIER);
-        $student = $this->makeStudent($this->makeClass());
-        $year    = (string) $student->academic_year;
-
-        $this->actingAs($staff)->post('/fees/collect-payment', ['student_id' => 999999, 'academic_year' => $year, 'amount' => 5])
-            ->assertSessionHasErrors('student_id');
-        $this->actingAs($staff)->post('/fees/collect-payment', ['student_id' => $student->id, 'academic_year' => $year, 'amount' => -5])
-            ->assertSessionHasErrors('amount');
-        $this->actingAs($staff)->post('/fees/collect-payment', ['student_id' => $student->id, 'academic_year' => '1999', 'amount' => 5])
-            ->assertSessionHas('error');
-
-        $this->assertSame(0, DB::table('fee_payments')->count());
-    }
-
     public function test_plain_users_cannot_collect_payments(): void
     {
         $student = $this->makeStudent($this->makeClass());
 
         $this->actingAs($this->makeUser(User::ROLE_USER))
-            ->post('/fees/collect-payment', ['student_id' => $student->id, 'academic_year' => (string) $student->academic_year, 'amount' => 5])
+            ->post("/fees/students/{$student->id}/collect", ['dues' => [], 'payments' => []])
             ->assertForbidden();
     }
 

@@ -105,17 +105,13 @@ class RolesAndPermissionsTest extends TestCase
     {
         $cashier = $this->makeUser(User::ROLE_CASHIER);
         $student = $this->makeStudent($this->makeClass());
-        $year    = (string) $student->academic_year;
 
         $this->actingAs($cashier)->get('/fees')->assertOk();
-        $this->actingAs($cashier)->post('/fees/collect-payment', ['student_id' => $student->id, 'academic_year' => $year, 'amount' => 100])
-            ->assertSessionHas('success');
+        $this->actingAs($cashier)->postJson("/fees/students/{$student->id}/quote", ['dues' => []])->assertOk()->assertJsonPath('limits.may_discount', false);
 
-        $this->actingAs($cashier)->post('/fees/policy/save', ['student_id' => $student->id, 'academic_year' => $year, 'policies' => []])
-            ->assertForbidden();
-        $this->actingAs($cashier)->get('/fees/create')->assertForbidden();
-        $this->actingAs($cashier)->delete('/fees/destroy-group', ['class_id' => $student->class_id, 'academic_year' => $year])
-            ->assertForbidden();
+        foreach (['/fees/setup', '/fees/heads', '/fees/rules', '/fees/generate'] as $url) {
+            $this->actingAs($cashier)->get($url)->assertForbidden();
+        }
 
         // and nothing else in the school
         $this->actingAs($cashier)->get('/attendance')->assertForbidden();
@@ -127,7 +123,7 @@ class RolesAndPermissionsTest extends TestCase
     {
         $head = $this->makeUser(User::ROLE_FINANCE_HEAD);
 
-        foreach (['/fees', '/fees/create'] as $url) {
+        foreach (['/fees', '/fees/setup'] as $url) {
             $this->actingAs($head)->get($url)->assertOk();
         }
 

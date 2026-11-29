@@ -1,11 +1,9 @@
 <?php
 
 use App\Http\Controllers\ClassesmanagementController;
-use App\Http\Controllers\CollectFeesController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\CurriculumController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\FeeController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NoticeController;
@@ -227,6 +225,8 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     // ACCOUNTS (ledger setup; further sections add fees, payroll, vouchers …)
     require __DIR__ . '/accounts.php';
 
+    require __DIR__ . '/fees.php';
+
     // EXAM MODULE (exam setup, admit cards, seat plan, marks, results)
     require __DIR__ . '/exams.php';
 
@@ -429,19 +429,8 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     // ========================================================
     // FEES & FINANCE
     // ========================================================
-    Route::middleware('can:fees.manage_structures')->group(function () {
-        Route::get('/fees/create', [FeeController::class, 'create'])->name('fees.create');
-        Route::post('/fees/create', [FeeController::class, 'store'])->name('fees.create.store');
-        Route::delete('/fees/destroy-group', [FeeController::class, 'destroyGroup'])->name('fees.destroy-group');
-    });
-
-    Route::middleware('can:fees.view')->group(function () {
-        Route::get('/fees', [CollectFeesController::class, 'index'])->name('fees.index');
-        Route::get('/fees/class/{classId}', [CollectFeesController::class, 'show'])->name('fees.show');
-    });
-
-    Route::post('/fees/policy/save', [CollectFeesController::class, 'savePolicy'])->middleware('can:fees.discount')->name('fees.policy.save');
-    Route::post('/fees/collect-payment', [CollectFeesController::class, 'collectPayment'])->middleware('can:fees.collect')->name('fees.collect.payment');
+    // the earlier fee addresses
+    Route::redirect('/fees/create', '/fees/setup')->name('fees.create');
 });
 
 // ============================================================
@@ -452,5 +441,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
+
+// what the QR code on a money receipt opens
+Route::get('/verify/receipt/{code}', [\App\Http\Controllers\Fees\ReceiptController::class, 'verify'])->middleware('throttle:30,1')->name('receipt.verify');
 
 require __DIR__.'/auth.php';

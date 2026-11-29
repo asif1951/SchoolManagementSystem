@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\AdmissionFee;
+use App\Models\Accounts\FiscalYear;
 use App\Models\AdmissionPayment;
 use App\Models\OnlineApplication;
 use App\Models\SchoolClass;
@@ -10,9 +10,10 @@ use App\Models\Student;
 use App\Models\StudentProfile;
 use App\Models\User;
 use App\Services\AdmissionPayments;
-use App\Services\DuesService;
+use App\Services\Fees\Admission;
 use App\Services\OnlineAdmissionService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -95,35 +96,36 @@ class StudentModuleDemoSeeder extends Seeder
         $names = SchoolClass::where('academic_year', $year)->distinct()->pluck('class_name');
 
         // only the classes that have no fee yet: a fee the school already set is never touched
-        $have = AdmissionFee::where('academic_year', $year)->pluck('class_name')->all();
+        $have = array_keys($payments->fees($year));
         $payments->setFees($year, $names->diff($have)->mapWithKeys(fn ($n) => [$n => 500 + 100 * (int) preg_replace('/\D+/', '', $n)])->all());
 
-        if (AdmissionPayment::exists()) {
-            return 0;
-        }
-
         $admin = User::where('role', User::ROLE_ADMIN)->orderBy('id')->first();
+        $cash = DB::table('payment_methods')->where('kind', 'cash')->where('is_active', true)->value('id');
+        $head = Admission::headId();
 
-        if (! $admin) {
+        if (! $admin || ! $cash || ! $head || AdmissionPayment::exists() || DB::table('fee_dues')->where('fee_head_id', $head)->exists()) {
             return 0;
         }
 
-        $dues = app(DuesService::class);
-        $made = 0;
-        $methods = ['cash', 'bkash', 'nagad', 'bank'];
+        // money can only be posted inside a fiscal year: make one around today if the demo school has none
+        $today = now('Asia/Dhaka');
 
-        Student::where('academic_year', (int) $year)->where('status', 'active')->orderBy('id')->limit(12)->get()->each(function (Student $s, int $i) use ($payments, $dues, $admin, $methods, &$made) {
-            if ($i % 4 === 3) {
+        if (! FiscalYear::where('starts_on', '<=', $today->toDateString())->where('ends_on', '>=', $today->toDateString())->exists()) {
+            $start = $today->copy()->month(7)->startOfMonth()->subYears((int) ($today->month < 7));
+            FiscalYear::create(['name' => $start->format('Y') . '-' . $start->copy()->addYear()->format('y'), 'starts_on' => $start->toDateString(),
+                'ends_on' => $start->copy()->addYear()->subDay()->toDateString(), 'is_active' => ! FiscalYear::where('is_active', true)->exists()]);
+        }
+
+        $made = 0;
+
+        Student::where('academic_year', (int) $year)->where('status', 'active')->orderBy('id')->limit(12)->get()->each(function (Student $s, int $i) use ($payments, $admin, $cash, &$made) {
+            $due = Admission::amountOf($s->id) / 100;
+
+            if ($i % 4 === 3 || $due <= 0) {
                 return; // some pay nothing
             }
 
-            $due = max(0.0, $dues->admissionExpected($s) - $dues->admissionPaid($s));
-
-            if ($due <= 0) {
-                return;
-            }
-
-            $payments->record($s, $i % 4 === 2 ? round($due / 2, 2) : $due, $methods[$i % 4], $i % 4 === 0 ? null : 'DEMO' . str_pad((string) $i, 6, '0', STR_PAD_LEFT), null, $admin);
+            $payments->record($s, $i % 4 === 2 ? round($due / 2, 2) : $due, (int) $cash, null, null, $admin);
             $made++;
         });
 

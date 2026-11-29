@@ -188,3 +188,32 @@ Each one is a deliberate choice; change it here first if you want it different.
 121. Opening balances are one posted entry per year; saving again reverses it and posts a new one.
 122. A year closes only after it has ended, earlier years are closed, the next year exists without typed opening balances and nothing in it is unposted. Asset, liability and fund balances are carried per account, student and staff member; income less expense goes to "Surplus or Deficit Brought Forward". Closing cannot be undone.
 123. Roles: accountant sets up and closes years; head teacher and the new "Committee President" role view only; admin does everything. Cashier gets its permissions with fee collection (section 3). Setup changes are in the audit log; the audit screen comes in section 10.
+
+
+## Accounts module, section 3: student fees (2026-11-30)
+
+124. The earlier fee screens (Collect Fees, Create Fee) are replaced. Their tables are kept untouched and their old payments are not brought into the ledger or the new dues.
+125. Admission money is taken through Accounts under the Admission Fee head (see 138-141).
+126. A student's amount is their own override when set (0 = not charged), else the narrowest class amount (section over group over shift). A head with neither is not charged.
+127. "Skip already generated" is per student, head and period; a one-time head is charged once per person across years. A raised due is not edited; a wrong one is cancelled (see 142-143).
+128. Rounding applies to the net charge (after waiver) and to the late fee; the difference goes to fee income.
+129. Waivers apply when dues are raised (those covering the period's first day, or the due date for non-monthly periods); approving one later does not change raised dues.
+130. Fee rules resolve school, class, head, class + head, each replacing a whole group. Head rules cover late fee, part payment and discount; advance, rounding and month order are per school or class. Minimum part payment is measured against the chosen dues.
+131. A late fee is worked out on the day of collection, less what was already paid or waived on that due. If the fee is cleared and the late fee is not, the remainder stays owed.
+132. A discount needs the discount permission and, if roles are listed in the rules, one of those roles. An advance is accepted only when nothing stays due, up to the monthly charge times the month limit.
+133. Advance money belongs to the person across years and is used automatically when dues are raised.
+134. Waivers, cancellations and refunds need `fees.approve`; the requester cannot approve their own unless admin. A receipt cannot be cancelled while a later receipt paid the same dues, or its advance was used or refunded.
+135. Receipt numbers run per fiscal year. The first print is the original; later prints are marked DUPLICATE and logged. Printing through the browser menu instead of the Print button is not detected.
+136. The due list and student ledger count dues of all years; Excel export comes with the reports section.
+137. Cashier: collect and view. Accountant: also fee setup, generation, discount, late-fee waiver, cancel and refund requests. Head teacher: view, reports and approvals.
+
+
+## Accounts: admission payments and due cancellation (2026-11-30)
+
+138. The admission amount is set once, as the Admission Fee head's amounts; the Student Module form edits the class amounts and Fee Setup can add section, group, shift or student amounts. The head cannot be deleted, switched off or made refundable.
+139. The admission fee is charged once per enrolment (session). Collecting in the Student Module raises the due (due that day) if needed and collects it under the fee rules; it needs `fees.collect` as well as the admission screen permission. Cancelling such a receipt is done in Accounts.
+140. Students who paid admission through the earlier receipts get no Admission Fee due; if they paid part, only the rest is raised. Earlier receipts are not posted to the ledger and can still be voided.
+141. In the admission summary a fee receipt paid by several methods is listed as "Split payment".
+142. Due cancellation needs `fees.reverse` to ask and `fees.approve` to decide (not one's own, unless admin). A due with money, discount or late fee on a valid receipt is left out; advance used on it goes back to the student. The cancelled due stays, marked, and the same period can be raised again.
+143. Cancellation is not a waiver or a write-off; write-off is not built.
+

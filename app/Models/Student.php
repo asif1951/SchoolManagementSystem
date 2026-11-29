@@ -210,7 +210,8 @@ class Student extends Model
             'ledger entries'   => $count('journal_lines'),
             'attendance days'  => $count('attendance_records') + $count('attendances'),
             'leave applications' => $count('student_leaves'),
-            'fee payments'     => \Illuminate\Support\Facades\Schema::hasTable('fee_payments') ? $count('fee_payments') : 0,
+            // raised fees, and payments kept from the earlier fee screens
+            'fee records'      => $count('fee_dues') + $count('fee_receipts') + (\Illuminate\Support\Facades\Schema::hasTable('fee_payments') ? $count('fee_payments') : 0),
             'later-year records' => $count('students', 'promoted_from_id'),
         ]);
     }
@@ -353,8 +354,4 @@ class Student extends Model
         return $this->hasMany(ExamMark::class);
     }
 
-    public function feePayments()
-    {
-        return $this->hasMany(FeePayment::class);
-    }
 }

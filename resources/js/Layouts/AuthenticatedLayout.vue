@@ -160,13 +160,25 @@ const navigation = [
         name: 'Accounts',
         icon: 'fees',
         route: '/accounts',
-        ability: ['accounts.view', 'accounts.setup'],
+        ability: ['accounts.view', 'accounts.setup', 'fees.view', 'fees.collect', 'fees.manage_structures', 'fees.approve', 'fees.discount'],
         children: [
             { name: 'Chart of Accounts', icon: 'users', route: '/accounts/chart', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
             { name: 'Fiscal Years', icon: 'users', route: '/accounts/years', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
             { name: 'Opening Balances', icon: 'users', route: '/accounts/opening-balances', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
             { name: 'Cash & Bank Accounts', icon: 'users', route: '/accounts/cash-bank', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
             { name: 'Payment Methods', icon: 'users', route: '/accounts/payment-methods', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
+            { name: 'Fee Collection', icon: 'users', route: '/fees', ability: 'fees.collect', section: 'Student Fees' },
+            { name: 'Receipts', icon: 'users', route: '/fees/receipts', ability: ['fees.view', 'fees.collect'], section: 'Student Fees' },
+            { name: 'Fee Generation', icon: 'users', route: '/fees/generate', ability: 'fees.manage_structures', section: 'Student Fees' },
+            { name: 'Student Due List', icon: 'users', route: '/fees/dues', ability: ['fees.reports', 'fees.view'], section: 'Student Fees' },
+            { name: 'Student Ledger', icon: 'users', route: '/fees/ledger', ability: ['fees.reports', 'fees.view'], section: 'Student Fees' },
+            { name: 'Waivers / Scholarship', icon: 'users', route: '/fees/waivers', ability: ['fees.discount', 'fees.approve', 'fees.manage_structures'], section: 'Student Fees' },
+            { name: 'Due Cancellation', icon: 'users', route: '/fees/cancellations', ability: ['fees.reverse', 'fees.approve'], section: 'Student Fees' },
+            { name: 'Cancel / Refund', icon: 'users', route: '/fees/requests', ability: ['fees.reverse', 'fees.approve'], section: 'Student Fees' },
+            { name: 'Fee Heads', icon: 'users', route: '/fees/heads', ability: 'fees.manage_structures', section: 'Student Fees' },
+            { name: 'Fee Setup', icon: 'users', route: '/fees/setup', ability: 'fees.manage_structures', section: 'Student Fees' },
+            { name: 'Fee Rules', icon: 'users', route: '/fees/rules', ability: 'fees.manage_structures', section: 'Student Fees' },
+            { name: 'Receipt Settings', icon: 'users', route: '/fees/receipt-settings', ability: 'fees.manage_structures', section: 'Student Fees' },
         ],
     },
     {
@@ -226,16 +238,6 @@ const navigation = [
         ],
     },
     { name: 'Gallery', icon: 'gallery', route: '/gallery', ability: 'gallery.manage' },
-    {
-        name: 'Fees',
-        icon: 'fees',
-        route: '/fees',
-        ability: 'fees.view',
-        children: [
-            { name: 'Collect Fees ', icon: 'fees', route: '/fees', ability: 'fees.view' },
-            { name: 'Create Fee', icon: 'create-fee', route: '/fees/create', ability: 'fees.manage_structures' },
-        ]
-    },
     {
         name: 'Website Management',
         icon: 'website',

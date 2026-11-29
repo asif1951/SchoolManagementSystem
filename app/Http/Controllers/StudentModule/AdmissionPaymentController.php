@@ -4,15 +4,17 @@ namespace App\Http\Controllers\StudentModule;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\RunExport;
-use App\Models\AdmissionFee;
 use App\Models\BackgroundTask;
 use App\Models\AdmissionPayment;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Services\AdmissionPayments;
+use App\Services\Fees\Admission;
 use App\Services\TabulationBuilder;
 use App\Support\Spreadsheet;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 /**
@@ -30,21 +32,26 @@ class AdmissionPaymentController extends Controller
         $years = SchoolClass::query()->distinct()->orderByDesc('academic_year')->pluck('academic_year')->map(fn ($y) => (string) $y)->all() ?: [(string) now()->year];
         $session = (string) $request->input('session', $years[0]);
         $class = $request->input('class_name') ?: null;
-        $method = array_key_exists((string) $request->input('method'), AdmissionPayment::METHODS) ? $request->input('method') : null;
+        $method = mb_substr((string) $request->input('method'), 0, 60) ?: null;
         [$from, $to] = [$this->date($request->input('from')), $this->date($request->input('to'))];
 
         $classNames = SchoolClass::where('academic_year', $session)->distinct()->pluck('class_name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+
+        $summary = $this->payments->summary($session, $class, $from, $to, $method);
+        $set = $this->payments->fees($session);
 
         return Inertia::render('StudentModule/AdmissionPayments', [
             'years'      => $years,
             'classNames' => $classNames,
             'filters'    => ['session' => $session, 'class_name' => $class ?? '', 'method' => $method ?? '', 'from' => $from ?? '', 'to' => $to ?? ''],
-            'summary'    => $this->payments->summary($session, $class, $from, $to, $method),
-            'fees'       => $classNames->map(fn ($n) => ['class_name' => $n, 'amount' => (float) AdmissionFee::where('academic_year', $session)->where('class_name', $n)->value('amount')])->all(),
-            'methods'    => AdmissionPayment::METHODS,
-            'recent'     => AdmissionPayment::with('enrollment:id,student_name,student_id', 'collector:id,name')->where('academic_year', $session)->latest('id')->limit(15)->get()
-                ->map(fn ($p) => ['id' => $p->id, 'receipt' => $p->receipt_no, 'student' => $p->enrollment?->student_name, 'code' => $p->enrollment?->student_id, 'amount' => (float) $p->amount,
-                                   'method' => AdmissionPayment::METHODS[$p->method] ?? $p->method, 'by' => $p->collector?->name, 'at' => $p->paid_at?->format('d M Y, h:i A'), 'void' => $p->voided_at !== null]),
+            'summary'    => $summary,
+            'fees'       => $classNames->map(fn ($n) => ['class_name' => $n, 'amount' => $set[$n] ?? 0])->all(),
+            // the payment methods of Accounts; the filter also knows the names on earlier receipts
+            'methods'    => $this->methods(),
+            'methodNames' => collect(AdmissionPayment::METHODS)->values()->merge(array_column($this->methods(), 'name'))->merge(array_keys($summary['by_method']))->unique()->values(),
+            'recent'     => $this->recent($session),
+            'can'        => ['collect' => $request->user()->canDo('fees.collect')],
+            'token'      => (string) Str::uuid(),
             'flash'      => session()->only(['success', 'error']),
         ]);
     }
@@ -57,24 +64,49 @@ class AdmissionPaymentController extends Controller
             'fees.*'  => ['nullable', 'numeric', 'min:0', 'max:10000000'],
         ]);
 
-        $this->payments->setFees($d['session'], $d['fees']);
+        $this->payments->setFees($d['session'], $d['fees'], $request->user());
 
         return back()->with('success', 'Admission fees saved.');
     }
 
     public function store(Request $request)
     {
+        // taking money needs the collection permission as well as this screen
+        abort_unless($request->user()->canDo('fees.collect'), 403);
+
         $d = $request->validate([
             'enrollment_id' => ['required', 'integer', 'exists:students,id'],
-            'amount'        => ['required', 'numeric', 'gt:0', 'max:10000000'],
-            'method'        => ['required', 'in:' . implode(',', array_keys(AdmissionPayment::METHODS))],
-            'reference'     => ['nullable', 'string', 'max:100'],
+            'amount'        => ['required', 'numeric', 'gt:0', 'max:10000000', 'decimal:0,2'],
+            'method'        => ['required', 'integer'],
+            'reference'     => ['nullable', 'string', 'max:80'],
             'note'          => ['nullable', 'string', 'max:255'],
+            'token'         => ['nullable', 'uuid'],
         ]);
 
-        $payment = $this->payments->record(Student::findOrFail($d['enrollment_id']), (float) $d['amount'], $d['method'], $d['reference'] ?? null, $d['note'] ?? null, $request->user());
+        $receipt = $this->payments->record(Student::findOrFail($d['enrollment_id']), (float) $d['amount'], (int) $d['method'], $d['reference'] ?? null, $d['note'] ?? null, $request->user(), $d['token'] ?? null);
 
-        return back()->with('success', "Receipt {$payment->receipt_no} issued.")->with('receipt', $payment->id);
+        return redirect()->route('fee.receipt', $receipt->id)->with('success', "Receipt {$receipt->receipt_no} saved.");
+    }
+
+    private function methods(): array
+    {
+        return DB::table('payment_methods as m')->join('cash_accounts as c', 'c.id', '=', 'm.cash_account_id')->where('m.is_active', true)->where('c.is_active', true)
+            ->orderBy('m.sort_order')->get(['m.id', 'm.name', 'm.reference'])->map(fn ($m) => (array) $m)->all();
+    }
+
+    /** the latest admission receipts: fee receipts, and the ones made here before */
+    private function recent(string $session): array
+    {
+        $new = DB::table('fee_receipts as r')->join('fee_receipt_items as i', 'i.fee_receipt_id', '=', 'r.id')->join('fee_dues as d', 'd.id', '=', 'i.fee_due_id')
+            ->join('students as s', 's.id', '=', 'r.student_id')->where('d.fee_head_id', Admission::headId())->where('d.academic_year', $session)->orderByDesc('r.id')->limit(15)
+            ->get(['r.id', 'r.receipt_no', 'r.status', 'r.created_at', 'i.paid', 's.student_name'])
+            ->map(fn ($r) => ['key' => "f{$r->id}", 'id' => $r->id, 'legacy' => false, 'receipt' => $r->receipt_no, 'student' => $r->student_name, 'amount' => (float) $r->paid,
+                'at' => $r->created_at, 'void' => $r->status === 'cancelled']);
+        $old = AdmissionPayment::with('enrollment:id,student_name')->where('academic_year', $session)->latest('id')->limit(15)->get()
+            ->map(fn ($p) => ['key' => "a{$p->id}", 'id' => $p->id, 'legacy' => true, 'receipt' => $p->receipt_no, 'student' => $p->enrollment?->student_name, 'amount' => (float) $p->amount,
+                'at' => (string) $p->created_at, 'void' => $p->voided_at !== null]);
+
+        return $new->concat($old)->sortByDesc('at')->take(15)->values()->all();
     }
 
     public function void(Request $request, AdmissionPayment $payment)

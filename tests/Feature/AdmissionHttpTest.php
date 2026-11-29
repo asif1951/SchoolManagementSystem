@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\AdmissionFee;
+use App\Models\Fees\Receipt;
+use App\Services\AdmissionPayments;
+use App\Services\Fees\Admission;
+use Illuminate\Support\Facades\DB;
 use App\Models\AdmissionPayment;
 use App\Models\Certificate;
 use App\Models\OnlineApplication;
@@ -77,33 +80,44 @@ class AdmissionHttpTest extends TestCase
         }
     }
 
-    public function test_fees_payment_receipt_and_void(): void
+    public function test_fees_and_collection_through_accounts(): void
     {
+        $methods = $this->openBooks();
         $student = $this->kid();
         $year = (string) $this->class->academic_year;
 
-        $this->actingAs($this->admin)->post(route('sm.admission-payments.fees'), ['session' => $year, 'fees' => ['Class 6' => 1500]])->assertRedirect();
-        $this->assertSame('1500.00', AdmissionFee::where('class_name', 'Class 6')->first()->amount);
+        $this->actingAs($this->admin)->post(route('sm.admission-payments.fees'), ['session' => $year, 'fees' => ['Class 6' => 1500]])->assertSessionHas('success');
+        $this->assertSame('1500.00', DB::table('fee_amounts')->where('fee_head_id', Admission::headId())->where('class_name', 'Class 6')->value('amount'));
 
-        $this->actingAs($this->admin)->post(route('sm.admission-payments.store'), ['enrollment_id' => $student->id, 'amount' => 500, 'method' => 'cash'])->assertRedirect();
-        $payment = AdmissionPayment::firstOrFail();
+        // the screen's permission alone does not take money
+        $viewer = $this->user(['students.admission_payments']);
+        $pay = ['enrollment_id' => $student->id, 'amount' => 500, 'method' => $methods['cash']];
+        $this->actingAs($viewer)->post(route('sm.admission-payments.store'), $pay)->assertForbidden();
 
-        $this->actingAs($this->admin)->get(route('sm.admission-payments.receipt', $payment))->assertOk()->assertSee($payment->receipt_no);
+        $response = $this->actingAs($this->admin)->post(route('sm.admission-payments.store'), $pay);
+        $receipt = Receipt::firstOrFail();
+        $response->assertRedirect(route('fee.receipt', $receipt->id))->assertSessionHas('success');
+        $this->actingAs($this->admin)->get(route('fee.receipt', $receipt->id))->assertOk()->assertInertia(fn (Assert $p) => $p->where('data.items.0.label', 'Admission Fee'));
 
         $this->actingAs($this->admin)->get(route('sm.admission-payments.index', ['session' => $year]))
-            ->assertInertia(fn (Assert $p) => $p->where('summary.collected', fn ($v) => (float) $v === 500.0)->where('summary.due', fn ($v) => (float) $v === 1000.0));
+            ->assertInertia(fn (Assert $p) => $p->where('summary.collected', fn ($v) => (float) $v === 500.0)->where('summary.due', fn ($v) => (float) $v === 1000.0)
+                ->where('recent.0.receipt', $receipt->receipt_no)->where('recent.0.legacy', false)->where('can.collect', true));
 
-        $this->actingAs($this->admin)->post(route('sm.admission-payments.void', $payment), ['reason' => ''])->assertSessionHasErrors('reason');
-        $this->actingAs($this->admin)->post(route('sm.admission-payments.void', $payment), ['reason' => 'wrong student'])->assertRedirect();
-        $this->assertNotNull($payment->fresh()->voided_at);
+        // a receipt made before Accounts keeps its print and void
+        $old = AdmissionPayment::create(['receipt_no' => 'AD-OLD-1', 'student_id' => $student->id, 'profile_id' => $student->profile_id, 'academic_year' => $year, 'amount' => 100,
+            'method' => 'cash', 'collected_by' => $this->admin->id, 'paid_at' => now()]);
+        $this->actingAs($this->admin)->get(route('sm.admission-payments.receipt', $old))->assertOk()->assertSee('AD-OLD-1');
+        $this->actingAs($this->admin)->post(route('sm.admission-payments.void', $old), ['reason' => ''])->assertSessionHasErrors('reason');
+        $this->actingAs($this->admin)->post(route('sm.admission-payments.void', $old), ['reason' => 'wrong student'])->assertRedirect();
+        $this->assertNotNull($old->fresh()->voided_at);
 
-        $this->actingAs($this->admin)->post(route('sm.admission-payments.store'), ['enrollment_id' => $student->id, 'amount' => -5, 'method' => 'cash'])->assertSessionHasErrors('amount');
+        $this->actingAs($this->admin)->post(route('sm.admission-payments.store'), ['amount' => -5] + $pay)->assertSessionHasErrors('amount');
     }
 
     public function test_dues_export_downloads(): void
     {
         $this->kid();
-        AdmissionFee::create(['academic_year' => (string) $this->class->academic_year, 'class_name' => 'Class 6', 'amount' => 900]);
+        app(AdmissionPayments::class)->setFees((string) $this->class->academic_year, ['Class 6' => 900]);
 
         $r = $this->actingAs($this->admin)->get(route('sm.admission-payments.export', ['session' => (string) $this->class->academic_year, 'format' => 'csv']));
         $r->assertOk();
@@ -134,7 +148,7 @@ class AdmissionHttpTest extends TestCase
     public function test_transfer_is_blocked_by_dues_and_by_missing_permission(): void
     {
         $student = $this->kid();
-        AdmissionFee::create(['academic_year' => (string) $this->class->academic_year, 'class_name' => 'Class 6', 'amount' => 800]);
+        app(AdmissionPayments::class)->setFees((string) $this->class->academic_year, ['Class 6' => 800]);
 
         $this->actingAs($this->admin)->post(route('sm.transfers.store'), ['profile_id' => $student->profile_id]);
         $transfer = StudentTransfer::firstOrFail();

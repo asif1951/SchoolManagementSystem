@@ -125,11 +125,13 @@ return [
         'Fees & finance' => [
             'fees.view'              => ['label' => 'View fee screens and student dues', 'scoped' => false],
             'fees.view_dues'         => ['label' => 'View which students of a class have dues (read only)', 'scoped' => true],
-            'fees.collect'           => ['label' => 'Collect payments / issue receipts', 'scoped' => false],
-            'fees.discount'          => ['label' => 'Give discounts and waivers',        'scoped' => false],
-            'fees.manage_structures' => ['label' => 'Create / delete fee structures',    'scoped' => false],
-            'fees.reverse'           => ['label' => 'Reverse a payment',                 'scoped' => false],
-            'fees.reports'           => ['label' => 'Finance reports',                   'scoped' => false],
+            'fees.collect'           => ['label' => 'Collect payments and print receipts', 'scoped' => false],
+            'fees.discount'          => ['label' => 'Give discounts at collection and request waivers', 'scoped' => false],
+            'fees.waive_late'        => ['label' => 'Waive a late fee at collection',    'scoped' => false],
+            'fees.manage_structures' => ['label' => 'Fee heads, amounts, rules, receipt settings and raising dues', 'scoped' => false],
+            'fees.reverse'           => ['label' => 'Request receipt cancellations and refunds', 'scoped' => false],
+            'fees.approve'           => ['label' => 'Approve waivers, receipt cancellations and refunds', 'scoped' => false],
+            'fees.reports'           => ['label' => 'Due list and student ledger',       'scoped' => false],
         ],
 
         'Administration' => [
@@ -180,7 +182,7 @@ return [
                 'calendar.view', 'calendar.manage', 'calendar.close',
                 'attendance.view', 'attendance.reports', 'attendance.export', 'attendance.print', 'attendance.leave', 'attendance.leave_approve',
                 'hr.leave', 'hr.leave_approve',
-                'accounts.view',
+                'accounts.view', 'fees.view', 'fees.view_dues', 'fees.reports', 'fees.approve',
             ],
         ],
 
@@ -200,7 +202,7 @@ return [
             'abilities' => [
                 'students.view', 'classes.view',
                 'fees.view', 'fees.view_dues', 'fees.collect', 'fees.discount',
-                'fees.manage_structures', 'fees.reverse', 'fees.reports',
+                'fees.manage_structures', 'fees.reverse', 'fees.reports', 'fees.approve', 'fees.waive_late',
             ],
         ],
 
@@ -215,7 +217,7 @@ return [
             'description' => 'Looks up students and their dues, collects admission and other fees, reads finance reports.',
             'abilities' => [
                 'students.view', 'classes.view',
-                'fees.view', 'fees.view_dues', 'fees.collect', 'fees.reports',
+                'fees.view', 'fees.view_dues', 'fees.collect', 'fees.reports', 'fees.discount', 'fees.waive_late', 'fees.manage_structures', 'fees.reverse',
                 'students.admission_payments',
                 'accounts.view', 'accounts.setup', 'accounts.year_close',
             ],

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Exceptions\DuplicateStudentException;
-use App\Models\AdmissionFee;
+use App\Models\Fees\Receipt;
 use App\Models\AdmissionPayment;
 use App\Models\AuditLog;
 use App\Models\Certificate;
@@ -16,6 +16,9 @@ use App\Models\User;
 use App\Services\AdmissionPayments;
 use App\Services\CertificateService;
 use App\Services\DuesService;
+use App\Services\Fees\Admission;
+use App\Services\Fees\Approvals;
+use App\Services\Fees\Generator;
 use App\Services\OnlineAdmissionService;
 use App\Services\StudentRegistry;
 use App\Services\TransferService;
@@ -34,6 +37,7 @@ class AdmissionTransferCertificateTest extends TestCase
     private SchoolClass $class;
     private string $year;
     private int $n = 0;
+    private array $methods;
 
     protected function setUp(): void
     {
@@ -42,6 +46,7 @@ class AdmissionTransferCertificateTest extends TestCase
         $this->admin = $this->makeUser(User::ROLE_ADMIN);
         $this->class = $this->makeClass('Class 6', 'A');
         $this->year = (string) $this->class->academic_year;
+        $this->methods = $this->openBooks();
     }
 
     private function kid(string $name = 'Rahim Uddin', ?SchoolClass $class = null): Student
@@ -76,38 +81,48 @@ class AdmissionTransferCertificateTest extends TestCase
     // admission payments
     // ------------------------------------------------------------------
 
-    public function test_a_payment_gets_a_receipt_number_that_counts_up_and_is_never_reused(): void
+    public function test_collecting_admission_raises_the_due_and_uses_the_accounts_receipt(): void
     {
         $this->fee(1000);
         $a = $this->kid();
         $b = $this->kid();
-        $yy = substr($this->year, 2);
 
-        $p1 = $this->pay()->record($a, 400, 'cash', null, null, $this->admin);
-        $p2 = $this->pay()->record($b, 1000, 'bkash', 'TXN123', 'in full', $this->admin);
+        $r1 = $this->pay()->record($a, 400, $this->methods['cash'], null, null, $this->admin);
+        $r2 = $this->pay()->record($b, 1000, $this->methods['bkash'], 'TXN123', 'in full', $this->admin);
 
-        $this->assertSame("AD-{$yy}-000001", $p1->receipt_no);
-        $this->assertSame("AD-{$yy}-000002", $p2->receipt_no);
-        $this->assertSame('TXN123', $p2->reference);
-        $this->assertSame($this->admin->id, $p2->collected_by);
+        $this->assertMatchesRegularExpression('/^MR-\d{4}-000001$/', $r1->receipt_no);
+        $this->assertMatchesRegularExpression('/^MR-\d{4}-000002$/', $r2->receipt_no);
+        $this->assertSame('TXN123', DB::table('fee_receipt_payments')->where('fee_receipt_id', $r2->id)->value('reference'));
+        $this->assertSame(0, AdmissionPayment::count());
+        $this->assertSame(['1000.00', '600.00', "Admission {$this->year}"], array_values((array) DB::table('fee_dues')->where('student_id', $a->id)->first(['amount', 'balance', 'period_label'])));
+        $money = DB::table('journal_lines as l')->join('accounts as a', 'a.id', '=', 'l.account_id')->where(fn ($q) => $q->where('a.system_key', 'cash')->orWhere('a.code', 'T-BKASH'));
+        $this->assertSame('1400.00', $money->selectRaw('SUM(l.debit) s')->value('s'));
+        $this->assertSame(600.0, app(DuesService::class)->for($a)['total']);
 
-        $this->pay()->void($p2, $this->admin, 'Entered against the wrong student');
-        $p3 = $this->pay()->record($b, 1000, 'cash', null, null, $this->admin);
+        // a second instalment uses the same due
+        $this->pay()->record($a, 600, $this->methods['cash'], null, null, $this->admin);
+        $this->assertSame(1, DB::table('fee_dues')->where('student_id', $a->id)->count());
 
-        $this->assertSame("AD-{$yy}-000003", $p3->receipt_no);                              // 000002 stays with the void receipt
-        $this->assertNotNull(AdmissionPayment::find($p2->id));                              // nothing is deleted
+        // cancelled through Accounts, it is owed again and the same due takes the new payment
+        $approvals = app(Approvals::class);
+        $approvals->decide($approvals->requestCancel($r2, 'Wrong student', $this->admin), true, null, $this->admin);
+        $this->assertSame(1000.0, app(DuesService::class)->for($b)['total']);
+        $this->pay()->record($b, 1000, $this->methods['cash'], null, null, $this->admin);
+        $this->assertSame('cancelled', $r2->fresh()->status);
     }
 
     public function test_payments_are_validated(): void
     {
         $this->fee(1000);
         $s = $this->kid();
+        $cash = $this->methods['cash'];
 
         $bad = [
-            ['amount' => 0, 'method' => 'cash', 'field' => 'amount'],
-            ['amount' => -50, 'method' => 'cash', 'field' => 'amount'],
-            ['amount' => 100, 'method' => 'cheque', 'field' => 'method'],
-            ['amount' => 1500, 'method' => 'cash', 'field' => 'amount'],                     // more than is due
+            ['amount' => 0, 'method' => $cash, 'field' => 'amount'],
+            ['amount' => -50, 'method' => $cash, 'field' => 'amount'],
+            ['amount' => 100, 'method' => 999999, 'field' => 'method'],
+            ['amount' => 100, 'method' => $this->methods['bkash'], 'field' => 'method'],     // no transaction ID
+            ['amount' => 1500, 'method' => $cash, 'field' => 'amount'],                      // more than is due
         ];
 
         foreach ($bad as $case) {
@@ -119,33 +134,54 @@ class AdmissionTransferCertificateTest extends TestCase
             }
         }
 
-        $this->assertSame(0, AdmissionPayment::count());
+        // a refused payment leaves no due and no ledger entry behind
+        $this->assertSame([0, 0, 0], [DB::table('fee_dues')->count(), DB::table('fee_receipts')->count(), DB::table('journal_entries')->count()]);
 
-        $this->pay()->record($s, 600, 'cash', null, null, $this->admin);
+        $this->pay()->record($s, 600, $cash, null, null, $this->admin);
         $this->expectException(ValidationException::class);
-        $this->pay()->record($s, 500, 'cash', null, null, $this->admin);                    // only 400 is left
+        $this->pay()->record($s, 500, $cash, null, null, $this->admin);                    // only 400 is left
     }
 
-    public function test_a_voided_receipt_stops_counting_and_needs_a_reason(): void
+    public function test_earlier_receipts_still_count_and_are_never_charged_again(): void
     {
         $this->fee(1000);
-        $s = $this->kid();
-        $p = $this->pay()->record($s, 1000, 'cash', null, null, $this->admin);
-        $this->assertSame(0.0, app(DuesService::class)->for($s)['total']);
+        $full = $this->kid('Full');
+        $part = $this->kid('Part');
+        $none = $this->kid('None');
+        $old = fn (Student $s, float $amount, string $no) => AdmissionPayment::create(['receipt_no' => $no, 'student_id' => $s->id, 'profile_id' => $s->profile_id,
+            'academic_year' => $this->year, 'amount' => $amount, 'method' => 'cash', 'collected_by' => $this->admin->id, 'paid_at' => now()]);
+        $paid = $old($full, 1000, 'AD-1');
+        $old($part, 400, 'AD-2');
+        $this->assertSame(0.0, app(DuesService::class)->for($full)['total']);
+
+        $generator = app(Generator::class);
+        $raise = fn () => $generator->run($this->year, [$this->class->id], [Admission::headId()], $generator->period($this->year, ['frequency' => 'one_time']), now()->toDateString(), $this->admin);
+
+        $this->assertSame(2, $raise()['dues']);
+        $this->assertNull(Admission::due($full->id));                                          // already paid: nothing raised
+        $this->assertSame(['600.00', '1000.00'], [Admission::due($part->id)->amount, Admission::due($none->id)->amount]);
+        $this->assertSame([600.0, 1000.0], [app(DuesService::class)->for($part)['total'], app(DuesService::class)->for($none)['total']]);
+        $this->assertSame(0, $raise()['dues']);
+        $summary = $this->pay()->summary($this->year);
+        $this->assertSame([3000.0, 1400.0, 1600.0], [$summary['expected'], $summary['collected'], $summary['due']]);
 
         try {
-            $this->pay()->void($p, $this->admin, '  ');
+            $this->pay()->record($full, 100, $this->methods['cash'], null, null, $this->admin);
+            $this->fail('nothing is due');
+        } catch (ValidationException) {
+        }
+
+        // an earlier receipt can still be voided; then the fee is owed again
+        try {
+            $this->pay()->void($paid, $this->admin, '  ');
             $this->fail('a reason is needed');
         } catch (ValidationException) {
         }
 
-        $this->pay()->void($p, $this->admin, 'Cheque bounced');
-
-        $this->assertSame(1000.0, app(DuesService::class)->for($s)['total']);                // owes again
-        $this->assertSame('Cheque bounced', $p->fresh()->void_reason);
-
+        $this->pay()->void($paid, $this->admin, 'Cheque bounced');
+        $this->assertSame(1000.0, app(DuesService::class)->for($full)['total']);
         $this->expectException(ValidationException::class);                                  // cannot be voided twice
-        $this->pay()->void($p, $this->admin, 'again');
+        $this->pay()->void($paid, $this->admin, 'again');
     }
 
     public function test_the_summary_adds_up_by_method_class_and_date(): void
@@ -157,13 +193,17 @@ class AdmissionTransferCertificateTest extends TestCase
         $b = $this->kid('Bravo');                                                              // class 6, pays 400 bKash
         $c = $this->kid('Charlie', SchoolClass::where('class_name', 'Class 7')->first());      // class 7, pays nothing
 
-        $this->pay()->record($a, 1000, 'cash', null, null, $this->admin, now()->subDays(10));
-        $this->pay()->record($b, 400, 'bkash', 'T1', null, $this->admin, now()->subDay());
+        $this->travel(-10)->days();
+        $this->pay()->record($a, 1000, $this->methods['cash'], null, null, $this->admin);
+        $this->travelBack();
+        $this->travel(-1)->days();
+        $this->pay()->record($b, 400, $this->methods['bkash'], 'T1', null, $this->admin);
+        $this->travelBack();
 
         $all = $this->pay()->summary($this->year);
 
         $this->assertSame([4000.0, 1400.0, 2600.0], [$all['expected'], $all['collected'], $all['due']]);
-        $this->assertSame(['cash' => 1000.0, 'bkash' => 400.0], array_map(fn ($m) => $m['total'], $all['by_method']));
+        $this->assertEquals(['Cash' => 1000.0, 'bKash' => 400.0], array_map(fn ($m) => $m['total'], $all['by_method']));
         $this->assertSame('Class 6', $all['by_class'][0]['class']);
         $this->assertSame([2, 2000.0, 1400.0, 600.0], [$all['by_class'][0]['students'], $all['by_class'][0]['expected'], $all['by_class'][0]['collected'], $all['by_class'][0]['due']]);
         $this->assertSame('Class 7', $all['by_class'][1]['class']);
@@ -174,32 +214,28 @@ class AdmissionTransferCertificateTest extends TestCase
         $this->assertSame(600.0, $all['with_dues'][1]['due']);
 
         // a date range counts only the receipts inside it
-        $recent = $this->pay()->summary($this->year, null, now()->subDays(3)->toDateString(), now()->toDateString());
+        $recent = $this->pay()->summary($this->year, null, now()->subDays(3)->toDateString(), now()->addDay()->toDateString());
         $this->assertSame(400.0, $recent['collected']);
 
         // one method, one class
-        $this->assertSame(1000.0, $this->pay()->summary($this->year, null, null, null, 'cash')['collected']);
+        $this->assertSame(1000.0, $this->pay()->summary($this->year, null, null, null, 'Cash')['collected']);
         $this->assertSame(2000.0, $this->pay()->summary($this->year, 'Class 7')['expected']);
         $this->assertSame(1400.0, $this->pay()->summary($this->year, 'Class 6')['collected']);
     }
 
-    public function test_dues_also_count_the_school_fee_structures_charged_once_a_year(): void
+    public function test_dues_also_count_the_unpaid_school_fees(): void
     {
         $s = $this->kid();
-        DB::table('fee_structures')->insert([
-            ['class_id' => $this->class->id, 'academic_year' => $this->year, 'fee_name' => 'Annual', 'amount' => 3000, 'cycle' => 'yearly', 'is_active' => 1, 'created_at' => now(), 'updated_at' => now()],
-            ['class_id' => $this->class->id, 'academic_year' => $this->year, 'fee_name' => 'Tuition', 'amount' => 500, 'cycle' => 'monthly', 'is_active' => 1, 'created_at' => now(), 'updated_at' => now()],
-        ]);
-        $annual = DB::table('fee_structures')->where('fee_name', 'Annual')->value('id');
+        $due = fn (string $period, float $amount, float $waiver, float $paid) => DB::table('fee_dues')->insert(['student_id' => $s->id, 'profile_id' => $s->profile_id ?: $s->id,
+            'fee_head_id' => DB::table('fee_heads')->value('id'), 'class_id' => $this->class->id, 'academic_year' => $this->year, 'period_key' => $period, 'period_label' => $period,
+            'period_start' => "{$this->year}-01-01", 'due_date' => "{$this->year}-01-10", 'amount' => $amount, 'waiver' => $waiver, 'paid' => $paid, 'created_at' => now(), 'updated_at' => now()]);
+
+        $due('a', 3000, 300, 1200);
+        $due('b', 500, 0, 500);
 
         $dues = app(DuesService::class)->for($s);
-        $this->assertSame(3000.0, $dues['total']);                                           // the monthly fee is not counted
+        $this->assertSame(1500.0, $dues['total']);                                            // 3000 − 300 − 1200
         $this->assertSame('School fees', $dues['items'][0]['label']);
-
-        DB::table('student_fee_policies')->insert(['student_id' => $s->id, 'fee_structure_id' => $annual, 'academic_year' => $this->year, 'discount_type' => 'percent', 'discount_value' => 10, 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('fee_payments')->insert(['student_id' => $s->id, 'academic_year' => $this->year, 'amount' => 1200, 'collected_by' => $this->admin->id, 'paid_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
-
-        $this->assertSame(1500.0, app(DuesService::class)->for($s)['total']);                // 3000 − 10% − 1200
     }
 
     // ------------------------------------------------------------------
@@ -263,7 +299,7 @@ class AdmissionTransferCertificateTest extends TestCase
         $this->assertSame('active', $s->fresh()->status);
         $this->assertSame(0, Certificate::count());
 
-        $this->pay()->record($s, 1000, 'cash', null, null, $this->admin);
+        $this->pay()->record($s, 1000, $this->methods['cash'], null, null, $this->admin);
         $this->assertSame('cleared', $this->transfers()->recheck($t, $this->admin)->status);
 
         $this->assertSame('issued', $this->transfers()->approve($t, $this->admin)->status);
@@ -273,11 +309,11 @@ class AdmissionTransferCertificateTest extends TestCase
     {
         $this->fee(1000);
         $s = $this->kid();
-        $this->pay()->record($s, 1000, 'cash', null, null, $this->admin);
+        $this->pay()->record($s, 1000, $this->methods['cash'], null, null, $this->admin);
         $t = $this->transfers()->request($s, $this->admin);                                   // cleared
 
         // the payment is voided after the request, before the approval
-        $this->pay()->void(AdmissionPayment::firstOrFail(), $this->admin, 'Bounced');
+        app(Approvals::class)->decide(app(Approvals::class)->requestCancel(Receipt::firstOrFail(), 'Bounced', $this->admin), true, null, $this->admin);
 
         $this->expectException(ValidationException::class);
         $this->transfers()->approve($t, $this->admin);

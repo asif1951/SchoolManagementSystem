@@ -2,14 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\AdmissionFee;
-use App\Models\AdmissionPayment;
 use App\Models\OnlineApplication;
 use App\Models\Role;
 use App\Models\StudentProfile;
 use App\Models\User;
 use Database\Seeders\StudentModuleDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class StudentModuleSeederTest extends TestCase
@@ -51,8 +50,8 @@ class StudentModuleSeederTest extends TestCase
 
     public function test_fees_payments_and_applications_are_seeded(): void
     {
-        $this->assertGreaterThan(0, AdmissionFee::count());
-        $this->assertGreaterThan(0, AdmissionPayment::count());
+        $this->assertGreaterThan(0, $this->fees()->count());
+        $this->assertGreaterThan(0, DB::table('fee_receipts')->count());
         $this->assertSame(2, OnlineApplication::where('status', 'pending')->count());
     }
 
@@ -60,14 +59,20 @@ class StudentModuleSeederTest extends TestCase
     {
         $profile = StudentProfile::whereNotNull('brn')->first();
         $brn = $profile->brn;
-        AdmissionFee::query()->first()->update(['amount' => 7777]);
+        $first = $this->fees()->orderBy('id')->value('id');
+        DB::table('fee_amounts')->where('id', $first)->update(['amount' => 7777]);
 
-        $before = [StudentProfile::whereNotNull('brn')->count(), AdmissionPayment::count(), OnlineApplication::count(), AdmissionFee::count(), User::count()];
+        $before = [StudentProfile::whereNotNull('brn')->count(), DB::table('fee_receipts')->count(), OnlineApplication::count(), $this->fees()->count(), User::count()];
 
         $this->seed(StudentModuleDemoSeeder::class);
 
-        $this->assertSame($before, [StudentProfile::whereNotNull('brn')->count(), AdmissionPayment::count(), OnlineApplication::count(), AdmissionFee::count(), User::count()]);
+        $this->assertSame($before, [StudentProfile::whereNotNull('brn')->count(), DB::table('fee_receipts')->count(), OnlineApplication::count(), $this->fees()->count(), User::count()]);
         $this->assertSame($brn, $profile->fresh()->brn);
-        $this->assertSame('7777.00', AdmissionFee::query()->first()->fresh()->amount);
+        $this->assertSame('7777.00', DB::table('fee_amounts')->where('id', $first)->value('amount'));
+    }
+
+    private function fees()
+    {
+        return DB::table('fee_amounts')->where('fee_head_id', \App\Services\Fees\Admission::headId());
     }
 }

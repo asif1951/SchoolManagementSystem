@@ -75,6 +75,25 @@ trait MakesSchoolData
         return $e;
     }
 
+    /**
+     * What is needed to take money: a fiscal year around today and a bKash method beside cash.
+     *
+     * @return array{cash:int, bkash:int}  payment method ids
+     */
+    protected function openBooks(): array
+    {
+        \App\Models\Accounts\FiscalYear::firstOrCreate(['name' => 'Test year'], ['starts_on' => now()->subYear()->toDateString(), 'ends_on' => now()->addYear()->toDateString(), 'is_active' => true]);
+        $bkash = \App\Models\Accounts\PaymentMethod::where('kind', 'mobile_banking')->firstOrFail();
+
+        if (! $bkash->is_active) {
+            $ledger = \App\Models\Accounts\Account::create(['code' => 'T-BKASH', 'name_en' => 'bKash', 'type' => 'asset']);
+            $wallet = \App\Models\Accounts\CashAccount::create(['type' => 'wallet', 'name' => 'bKash', 'account_id' => $ledger->id, 'wallet_provider' => 'bKash', 'account_number' => '017']);
+            $bkash->update(['name' => 'bKash', 'cash_account_id' => $wallet->id, 'is_active' => true]);
+        }
+
+        return ['cash' => (int) \App\Models\Accounts\PaymentMethod::where('kind', 'cash')->value('id'), 'bkash' => $bkash->id];
+    }
+
     protected function makeStudent(SchoolClass $class, string $name = 'Test Student', array $attrs = []): Student
     {
         static $n = 0;

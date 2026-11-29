@@ -344,7 +344,7 @@ class ExamModuleTest extends TestCase
     public function test_admit_cards_hold_students_with_dues_until_a_reason_is_given(): void
     {
         $exam = $this->exam();
-        \App\Models\AdmissionFee::create(['academic_year' => (string) $this->class->academic_year, 'class_name' => $this->class->class_name, 'amount' => 500]);
+        app(\App\Services\AdmissionPayments::class)->setFees((string) $this->class->academic_year, [$this->class->class_name => 500]);
         $due = app(\App\Services\DuesService::class)->for($this->kids[0])['total'];
         $issue = fn (array $over = []) => $this->actingAs($this->admin)->post('/exam/admit-cards', $over + ['exam' => $exam->id, 'class' => $this->class->id, 'students' => [$this->kids[0]->id]]);
 

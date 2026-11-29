@@ -5,8 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Hr\Employee;
 use App\Models\Student;
 use App\Models\SchoolClass;
-use App\Models\FeePayment;
-use App\Models\FeeStructure;
 use App\Models\Notice;
 use App\Models\WebsiteEvent;
 use App\Models\User;
@@ -96,19 +94,7 @@ class DashboardController extends Controller
                 ->pluck('academic_year')
         );
 
-        $availableYears = $availableYears->merge(
-            FeeStructure::query()
-                ->whereNotNull('academic_year')
-                ->distinct()
-                ->pluck('academic_year')
-        );
-
-        $availableYears = $availableYears->merge(
-            FeePayment::query()
-                ->whereNotNull('academic_year')
-                ->distinct()
-                ->pluck('academic_year')
-        );
+        $availableYears = $availableYears->merge(DB::table('fee_dues')->distinct()->pluck('academic_year'));
 
         $availableYears = $availableYears->merge(
             Notice::query()
@@ -166,130 +152,28 @@ class DashboardController extends Controller
             ->whereYear('created_at', now()->year)
             ->count();
 
-        $paymentsToday = FeePayment::where('academic_year', (string) $selectedYear)
-            ->whereDate('paid_at', now()->toDateString())
-            ->count();
-
         // ============================================================
-        // ✅ FEE / FINANCE STATS
+        // ✅ FEE / FINANCE STATS (valid receipts and raised dues of the session)
         // ============================================================
-        $totalFeesCollected = (float) FeePayment::where('academic_year', (string) $selectedYear)->sum('amount');
+        $receipts = fn () => DB::table('fee_receipts as r')->join('students as s', 's.id', '=', 'r.student_id')->where('s.academic_year', (string) $selectedYear)->where('r.status', 'posted');
+        $dues = fn () => DB::table('fee_dues')->where('academic_year', (string) $selectedYear)->whereNull('cancelled_at');
 
-        $totalFeeStructures = FeeStructure::where('is_active', 1)->where('academic_year', (string) $selectedYear)->count();
-
+        $paymentsToday = $receipts()->where('r.date', now('Asia/Dhaka')->toDateString())->count();
+        $totalFeesCollected = (float) $receipts()->sum('r.total');
+        $totalFeeStructures = DB::table('fee_heads')->where('is_active', true)->count();
         $feesThisYear = $totalFeesCollected;
 
-        // ============================================================
-        // ✅ SELECTED YEAR FEE TOTAL (ANNUALIZED)
-        // ============================================================
-        $currentYearFeeTotal = 0;
-        $feeStructuresCollection = collect();
-        $monthsElapsed = $getMonthsElapsed($selectedYear);
-        $feeStructuresCollection = FeeStructure::where('is_active', 1)
-            ->where('academic_year', (string) $selectedYear)
-            ->get();
-        foreach ($feeStructuresCollection as $f) {
-            $cycle  = trim((string) $f->cycle);
-            $amount = (float) $f->amount;
-
-            $multiplier = match (strtolower($cycle)) {
-                'monthly'      => $monthsElapsed, // ✅ Dynamic months (10 or 12)
-                'quarterly'    => 4,
-                'half-yearly',
-                'half yearly'  => 2,
-                'term-wise',
-                'term wise'    => 3,
-                'yearly',
-                'annual'       => 1,
-                'one-time',
-                'one time'     => 1,
-                default        => 1,
-            };
-
-            $currentYearFeeTotal += $amount * $multiplier;
-        }
-
-        // ============================================================
-        // ✅ NET PAYABLE (AFTER DISCOUNT) — ✅ NEW
-        // ✅ Discount শুধু MONTHLY fee structure এর উপরে apply হবে
-        // ============================================================
-        $totalDiscount      = 0;
-        $discountedStudents = 0;
-        $policies = DB::table('student_fee_policies')
-            ->where('academic_year', (string) $selectedYear)
-            ->get();
-        // Build a map: fee_structure_id => structure info
-        $structureMap = $feeStructuresCollection->keyBy('id')->map(function ($f) use ($monthsElapsed) {
-            $cycle = strtolower(trim((string) $f->cycle));
-            $multiplier = match ($cycle) {
-                'monthly'      => $monthsElapsed, // ✅ Dynamic months
-                'quarterly'    => 4,
-                'half-yearly',
-                'half yearly'  => 2,
-                'term-wise',
-                'term wise'    => 3,
-                'yearly',
-                'annual'       => 1,
-                'one-time',
-                'one time'     => 1,
-                default        => 1,
-            };
-            return [
-                'id'         => $f->id,
-                'amount'     => (float) $f->amount,
-                'cycle'      => $cycle,
-                'multiplier' => $multiplier,
-                'annual'     => (float) $f->amount * $multiplier,
-                'is_monthly' => $cycle === 'monthly',  // ✅ only monthly flag
-            ];
-        });
-        foreach ($policies as $policy) {
-            $structure = $structureMap->get($policy->fee_structure_id);
-            if (! $structure) continue;
-
-            // ✅✅ ONLY MONTHLY fee structures get discount
-            if (! $structure['is_monthly']) continue;
-
-            $annualAmount = $structure['annual'];   // annualized monthly fee
-            $type         = strtolower(trim((string) $policy->discount_type));
-            $value        = (float) $policy->discount_value;
-
-            if ($type === 'percent' || $type === 'percentage') {
-                $totalDiscount += ($annualAmount * $value / 100);
-            } else {
-                // fixed / flat
-                $totalDiscount += $value;
-            }
-        }
-        // ✅ discounted students গোনা হবে শুধু monthly fee policy যাদের আছে
-        $discountedStudents = $policies
-            ->filter(function ($policy) use ($structureMap) {
-                $structure = $structureMap->get($policy->fee_structure_id);
-                return $structure && $structure['is_monthly'];
-            })
-            ->pluck('student_id')
-            ->unique()
-            ->count();
-
+        $billed = $dues()->selectRaw('COALESCE(SUM(amount), 0) AS amount, COALESCE(SUM(waiver + discount), 0) AS discount')->first();
+        $currentYearFeeTotal = (float) $billed->amount;
+        $totalDiscount = (float) $billed->discount;
+        $discountedStudents = $dues()->where(fn ($q) => $q->where('waiver', '>', 0)->orWhere('discount', '>', 0))->distinct()->count('student_id');
         $netPayable = max(0, $currentYearFeeTotal - $totalDiscount);
 
         // ============================================================
         // ✅ MONTHLY FEE COLLECTION
         // ============================================================
-        $monthlyFees = [];
-        $raw = FeePayment::query()
-            ->selectRaw("DATE_FORMAT(paid_at, '%Y-%m') as ym, SUM(amount) as total")
-            ->whereNotNull('paid_at')
-            ->where('academic_year', (string) $selectedYear)
-            ->groupBy('ym')
-            ->orderBy('ym')
-            ->limit(12)
-            ->get();
-        $monthlyFees = $raw->map(fn($r) => [
-            'month' => $r->ym,
-            'label' => \Carbon\Carbon::createFromFormat('Y-m', $r->ym)->format('M Y'),
-            'total' => (float) $r->total,
-        ])->toArray();
+        $monthlyFees = $receipts()->selectRaw("DATE_FORMAT(r.date, '%Y-%m') as ym, SUM(r.total) as total")->groupBy('ym')->orderBy('ym')->limit(12)->get()
+            ->map(fn ($r) => ['month' => $r->ym, 'label' => \Carbon\Carbon::createFromFormat('!Y-m', $r->ym)->format('M Y'), 'total' => (float) $r->total])->toArray();
 
         // ============================================================
         // ✅ STUDENTS PER CLASS
@@ -345,21 +229,11 @@ class DashboardController extends Controller
         // ============================================================
         // ✅ RECENT FEE PAYMENTS
         // ============================================================
-        $recentPayments = [];
-        $recentPayments = FeePayment::with('student:id,student_name,student_id,class_id', 'student.schoolClass:id,class_name')
-            ->where('academic_year', (string) $selectedYear)
-            ->orderByDesc('paid_at')
-            ->limit(5)
-            ->get()
-            ->map(fn($p) => [
-                'id'            => $p->id,
-                'amount'        => (float) $p->amount,
-                'paid_at'       => optional($p->paid_at)->toISOString(),
-                'academic_year' => $p->academic_year,
-                'student_name'  => $p->student?->student_name ?? '—',
-                'student_code'  => $p->student?->student_id ?? '—',
-                'class'         => $p->student?->schoolClass?->class_name ?? '—',
-            ])
+        $recentPayments = DB::table('fee_receipts as r')->join('students as s', 's.id', '=', 'r.student_id')->leftJoin('classes as c', 'c.id', '=', 's.class_id')
+            ->where('s.academic_year', (string) $selectedYear)->where('r.status', 'posted')->orderByDesc('r.id')->limit(5)
+            ->get(['r.id', 'r.total', 'r.created_at', 's.academic_year', 's.student_name', 's.student_id', 'c.class_name'])
+            ->map(fn ($p) => ['id' => $p->id, 'amount' => (float) $p->total, 'paid_at' => \Carbon\Carbon::parse($p->created_at)->toISOString(), 'academic_year' => $p->academic_year,
+                'student_name' => $p->student_name, 'student_code' => $p->student_id ?? '—', 'class' => $p->class_name ?? '—'])
             ->toArray();
 
         // ============================================================
@@ -418,21 +292,10 @@ class DashboardController extends Controller
         // ============================================================
         // ✅ FEE STRUCTURE SUMMARY
         // ============================================================
-        $feeSummary = [];
-        $feeSummary = FeeStructure::where('is_active', 1)
-            ->where('academic_year', (string) $selectedYear)
-            ->orderBy('class_id')
-            ->orderBy('fee_name')
-            ->limit(5)
-            ->get()
-            ->map(fn($f) => [
-                'id'            => $f->id,
-                'fee_name'      => $f->fee_name,
-                'amount'        => (float) $f->amount,
-                'cycle'         => $f->cycle,
-                'class_id'      => $f->class_id,
-                'academic_year' => $f->academic_year,
-            ])
+        $feeSummary = DB::table('fee_amounts as a')->join('fee_heads as h', 'h.id', '=', 'a.fee_head_id')->where('a.academic_year', (string) $selectedYear)
+            ->orderBy('a.class_name')->orderBy('h.sort_order')->limit(5)->get(['a.id', 'a.amount', 'a.class_name', 'a.academic_year', 'h.name_en', 'h.frequency'])
+            ->map(fn ($f) => ['id' => $f->id, 'fee_name' => "{$f->name_en} ({$f->class_name})", 'amount' => (float) $f->amount,
+                'cycle' => \App\Models\Fees\Head::FREQUENCIES[$f->frequency] ?? $f->frequency, 'class_id' => null, 'academic_year' => $f->academic_year])
             ->toArray();
 
         // ============================================================

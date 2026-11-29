@@ -95,7 +95,8 @@ class AccessControlTest extends TestCase
         $open = ['home', 'teachers', 'result', 'result.fetch', 'contact', 'contact.store', 'about', 'students.verify',
             'login', 'register', 'password.request', 'password.email', 'password.reset', 'password.store',
             'verification.notice', 'verification.verify', 'verification.send', 'storage.local',
-            'apply.show', 'apply.store', 'locale'];
+            'apply.show', 'apply.store', 'locale',
+            'receipt.verify'];                               // public by design: the QR code on a money receipt
 
         foreach (app('router')->getRoutes() as $route) {
             $name = $route->getName();
