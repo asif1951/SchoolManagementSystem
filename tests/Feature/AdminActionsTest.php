@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\ContactMessage;
 use App\Models\Notice;
 use App\Models\SchoolClass;
-use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -50,12 +49,14 @@ class AdminActionsTest extends TestCase
         $this->assertModelMissing($notice);
     }
 
-    public function test_teacher_profile_can_be_deleted(): void
+    public function test_the_website_shows_only_the_hr_people_switched_on(): void
     {
-        $teacher = Teacher::create(['name' => 'Mr. X', 'status' => 'active']);
+        $person = fn (array $d) => \App\Models\Hr\Employee::create($d + ['kind' => 'teacher', 'status' => 'active', 'phone' => '01712345678', 'email' => 'a@x.test']);
+        $person(['name_en' => 'Shown Sir', 'show_on_website' => true]);
+        $person(['name_en' => 'Hidden Sir', 'show_on_website' => false]);
+        $person(['name_en' => 'Gone Sir', 'show_on_website' => true, 'status' => 'retired']);
 
-        $this->actingAs($this->admin())->delete("/website-management/teachers-staff/{$teacher->id}")->assertSessionHas('success');
-        $this->assertModelMissing($teacher);
+        $this->get('/teachers')->assertOk()->assertInertia(fn ($page) => $page->has('teachers', 1)->where('teachers.0.name', 'Shown Sir')->where('teachers.0.phone', null)->where('teachers.0.email', null));
     }
 
     public function test_empty_class_can_be_deleted_via_both_class_screens(): void

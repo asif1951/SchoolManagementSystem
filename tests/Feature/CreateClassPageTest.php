@@ -29,7 +29,7 @@ class CreateClassPageTest extends TestCase
 
         $this->actingAs($admin)->post('/classes', [
             'className' => 'Class 2', 'classTitle' => 'Jamuna', 'section' => 'A, B', 'sectionTitle' => 'Rose, Lily',
-            'academicYear' => (string) now()->year, 'classTeacher' => $teacher->id, 'status' => 'active',
+            'academicYear' => (string) now()->year, 'classTeacher' => $teacher->employeeId(), 'status' => 'active',
         ])->assertSessionHasNoErrors();
 
         $a = SchoolClass::where('class_name', 'Class 2')->where('section', 'A')->firstOrFail();

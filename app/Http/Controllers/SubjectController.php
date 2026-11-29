@@ -102,7 +102,7 @@ class SubjectController extends Controller
         $inUse = DB::table('results')->where('subject', $subject->name)->exists()
             || DB::table('exam_marks')->where('subject_id', $subject->id)->exists()
             || DB::table('employees')->where('subject_id', $subject->id)->exists()
-            || DB::table('class_subject_teachers')->where('subject', $subject->name)->exists();
+            || DB::table('class_subject_teachers')->where('subject_id', $subject->id)->exists();
 
         if ($inUse) {
             return back()->with('error', "\"{$subject->name}\" already has marks or teacher records, so it cannot be deleted. Deactivate it instead.");

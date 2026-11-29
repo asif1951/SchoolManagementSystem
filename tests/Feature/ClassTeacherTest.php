@@ -40,7 +40,7 @@ class ClassTeacherTest extends TestCase
         $history = $class->teacherAssignments()->get();
 
         $this->assertCount(2, $history);
-        $this->assertSame($keshob->id, $class->fresh()->class_teacher_id);
+        $this->assertSame($keshob->employeeId(), $class->fresh()->class_teacher_id);
 
         $old = $history->firstWhere('teacher_name', 'Asif');
         $this->assertSame('2026-07-01', $old->ends_on->toDateString());   // Asif's stint ended
@@ -98,7 +98,7 @@ class ClassTeacherTest extends TestCase
 
         $payload = fn (User $t) => [
             'className' => 'Class 6', 'section' => 'A', 'academicYear' => (string) $class->academic_year,
-            'classTeacher' => $t->id, 'status' => 'active', 'subjects' => ['Math'],
+            'classTeacher' => $t->employeeId(), 'status' => 'active', 'subjects' => ['Math'],
         ];
 
         $this->actingAs($admin)->put("/classesmanagement/{$class->id}", $payload($keshob))
@@ -106,7 +106,7 @@ class ClassTeacherTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertSessionHas('success');
 
-        $this->assertSame($keshob->id, $class->fresh()->class_teacher_id);
+        $this->assertSame($keshob->employeeId(), $class->fresh()->class_teacher_id);
         $this->assertSame(2, $class->teacherAssignments()->count());
     }
 
@@ -119,7 +119,7 @@ class ClassTeacherTest extends TestCase
         foreach ([$parent, $gone] as $bad) {
             $this->actingAs($admin)->post('/classesmanagement', [
                 'className' => 'Class 6', 'section' => 'A', 'academicYear' => '2026',
-                'classTeacher' => $bad->id, 'status' => 'active', 'subjects' => ['Math'],
+                'classTeacher' => $bad->employeeId(), 'status' => 'active', 'subjects' => ['Math'],
             ])->assertSessionHasErrors('classTeacher');
         }
 
@@ -134,7 +134,7 @@ class ClassTeacherTest extends TestCase
 
         $this->actingAs($admin)->post('/classes', [
             'className' => 'Class 6', 'section' => 'A', 'academicYear' => '2027',
-            'classTeacher' => $teacher->id, 'status' => 'active', 'subjects' => ['Math'],
+            'classTeacher' => $teacher->employeeId(), 'status' => 'active', 'subjects' => ['Math'],
         ])->assertSessionHasNoErrors();
 
         $this->assertSame(2, SchoolClass::where('class_name', 'Class 6')->count());
@@ -159,7 +159,9 @@ class ClassTeacherTest extends TestCase
 
         $asif->delete();
 
-        $this->assertNull($class->fresh()->class_teacher_id);
-        $this->assertSame('Asif', $class->teacherAssignments()->first()->teacher_name);   // name snapshot kept
+        // the login is gone; the person, their class and the history stay in HR
+        $this->assertSame('Asif', $class->fresh()->class_teacher);
+        $this->assertSame('Asif', $class->teacherAssignments()->first()->teacher_name);
+        $this->assertNull(\App\Models\Hr\Employee::where('name_en', 'Asif')->value('user_id'));
     }
 }

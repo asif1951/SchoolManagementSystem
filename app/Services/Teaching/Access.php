@@ -23,7 +23,7 @@ class Access
 
     public static function viewPlan(User $u, TeachingPlan $p): bool
     {
-        return self::seesAll($u) || ($u->canDo('teaching.own') && $p->teacher_id === $u->id);
+        return self::seesAll($u) || ($u->canDo('teaching.own') && $p->teacher_id === $u->employeeId());
     }
 
     public static function editPlan(User $u, TeachingPlan $p): bool
@@ -34,12 +34,18 @@ class Access
     /** may write the plans and daily log of this teacher */
     public static function writeFor(User $u, int $teacherId): bool
     {
-        return $u->canDo('teaching.manage_all') || ($u->canDo('teaching.own') && $teacherId === $u->id);
+        return $u->canDo('teaching.manage_all') || ($u->canDo('teaching.own') && $teacherId === $u->employeeId());
+    }
+
+    /** lesson plans belong to the login that wrote them */
+    public static function writeOwn(User $u, int $ownerId): bool
+    {
+        return $u->canDo('teaching.manage_all') || ($u->canDo('teaching.own') && $ownerId === $u->id);
     }
 
     /** the teacher id a list must be limited to: null = everyone */
     public static function limitTo(User $u): ?int
     {
-        return self::seesAll($u) ? null : $u->id;
+        return self::seesAll($u) ? null : $u->employeeId();
     }
 }

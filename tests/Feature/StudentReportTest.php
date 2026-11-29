@@ -108,6 +108,7 @@ class StudentReportTest extends TestCase
         $this->kid($this->six);
         $this->kid($this->seven);
         $teacher = $this->userWith(['students.reports:own']);
+        $this->hrRecord($teacher);
         $this->six->assignTeacher($teacher);
 
         $this->actingAs($teacher)->get(route('sm.reports.index', ['session' => $this->year]))->assertInertia(fn (Assert $p) => $p->where('rows.total', 1));

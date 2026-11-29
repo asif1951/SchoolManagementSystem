@@ -51,7 +51,7 @@ class RoutineLogicTest extends TestCase
 
     private function place(string $subject, int $day, int $period, ?User $t = null): void
     {
-        $this->svc->setCell($this->class, $day, $this->p[$period]->id, $subject, null, $t?->id);
+        $this->svc->setCell($this->class, $day, $this->p[$period]->id, $subject, null, $t?->employeeId());
     }
 
     private function refused(callable $fn, string $contains): void
@@ -158,7 +158,7 @@ class RoutineLogicTest extends TestCase
 
         // a routine made before the rule existed: two Religion periods on one day, written straight into the table
         $routine = $this->svc->routineFor($this->class);
-        ClassRoutineSlot::create(['class_routine_id' => $routine->id, 'day' => 0, 'period_id' => $this->p[1]->id + 100000 > 0 ? $this->p[2]->id : 0, 'subject_id' => Subject::where('name', 'Religion')->value('id'), 'teacher_id' => $this->sir->id]);
+        ClassRoutineSlot::create(['class_routine_id' => $routine->id, 'day' => 0, 'period_id' => $this->p[1]->id + 100000 > 0 ? $this->p[2]->id : 0, 'subject_id' => Subject::where('name', 'Religion')->value('id'), 'teacher_id' => $this->sir->employeeId()]);
 
         $check = $this->svc->grid($this->class)['plan_check'];
 
@@ -198,12 +198,12 @@ class RoutineLogicTest extends TestCase
         $this->svc->saveClassPeriods($b, [['name' => '1st', 'starts_at' => '10:50', 'ends_at' => '11:30'], ['name' => '2nd', 'starts_at' => '11:30', 'ends_at' => '12:10']]);
         $firstOfB = $this->svc->periodsForClass($b)->first();
         // (placing it there is refused: the clash is caught at once)
-        $this->refused(fn () => $this->svc->setCell($b, 0, $firstOfB->id, 'Math', null, $this->madam->id), 'already teaches');
+        $this->refused(fn () => $this->svc->setCell($b, 0, $firstOfB->id, 'Math', null, $this->madam->employeeId()), 'already teaches');
         $this->assertSame([], $this->svc->teacherClashes());
 
         // but if the periods are changed AFTER both are placed, the double booking appears and is reported
         $this->svc->saveClassPeriods($b, [['name' => '1st', 'starts_at' => '12:30', 'ends_at' => '13:10'], ['name' => '2nd', 'starts_at' => '13:10', 'ends_at' => '13:50']]);
-        $this->svc->setCell($b, 0, $this->svc->periodsForClass($b)->first()->id, 'Math', null, $this->madam->id);
+        $this->svc->setCell($b, 0, $this->svc->periodsForClass($b)->first()->id, 'Math', null, $this->madam->employeeId());
         $this->assertSame([], $this->svc->teacherClashes());
 
         // changing the periods so that she would be in two places is refused, and nothing is changed
@@ -223,7 +223,7 @@ class RoutineLogicTest extends TestCase
 
         // 9B's draft moves her away, but its published routine still has her on Sunday 1st
         $this->svc->setCell($this->class, 0, $this->p[0]->id, null, null, null);
-        $this->svc->setCell($b, 0, $this->p[0]->id, 'Math', null, $this->madam->id);
+        $this->svc->setCell($b, 0, $this->p[0]->id, 'Math', null, $this->madam->employeeId());
 
         $this->refused(fn () => $this->svc->publish($b, $this->admin), 'cannot be in two classes');
 
@@ -237,20 +237,20 @@ class RoutineLogicTest extends TestCase
         $next = $this->makeClass('Class 9', 'B', null, ['subjects' => ['Math'], 'academic_year' => '2031']);
         $this->place('Math', 0, 0, $this->madam);
 
-        $this->svc->setCell($next, 0, $this->p[0]->id, 'Math', null, $this->madam->id);
+        $this->svc->setCell($next, 0, $this->p[0]->id, 'Math', null, $this->madam->employeeId());
 
         $this->assertSame([], $this->svc->teacherClashes());
-        $this->assertSame(1, $this->svc->teacherGrid($this->madam->id, false, '2031')['periods_per_week']);
+        $this->assertSame(1, $this->svc->teacherGrid($this->madam->employeeId(), false, '2031')['periods_per_week']);
     }
 
     public function test_the_editor_is_told_who_is_busy_in_each_period(): void
     {
         $b = $this->makeClass('Class 8', 'A', null, ['subjects' => ['Math']]);
-        $this->svc->setCell($b, 0, $this->p[0]->id, 'Math', null, $this->madam->id);
+        $this->svc->setCell($b, 0, $this->p[0]->id, 'Math', null, $this->madam->employeeId());
 
         $busy = $this->svc->grid($this->class)['busy'];
 
-        $this->assertStringContainsString('8', $busy["0-{$this->p[0]->id}"][$this->madam->id]);
+        $this->assertStringContainsString('8', $busy["0-{$this->p[0]->id}"][$this->madam->employeeId()]);
         $this->assertArrayNotHasKey("0-{$this->p[1]->id}", $busy);
     }
 
@@ -363,7 +363,7 @@ class RoutineLogicTest extends TestCase
 
         $this->assertSame('Math', $this->at(0, 0));
         $this->assertSame('Religion', $this->at(1, 1));
-        $this->assertSame($this->sir->id, $this->svc->grid($this->class)['cells']["1-{$this->p[1]->id}"]['teacher_id']);
+        $this->assertSame($this->sir->employeeId(), $this->svc->grid($this->class)['cells']["1-{$this->p[1]->id}"]['teacher_id']);
         $this->assertSame(2, ClassRoutineSlot::count());
     }
 
@@ -380,7 +380,7 @@ class RoutineLogicTest extends TestCase
     public function test_a_drag_that_would_double_book_a_teacher_changes_nothing(): void
     {
         $b = $this->makeClass('Class 8', 'A', null, ['subjects' => ['Math']]);
-        $this->svc->setCell($b, 1, $this->p[1]->id, 'Math', null, $this->sir->id);
+        $this->svc->setCell($b, 1, $this->p[1]->id, 'Math', null, $this->sir->employeeId());
         $this->place('Religion', 0, 0, $this->sir);
         $this->place('Math', 1, 1, $this->madam);
 
@@ -420,8 +420,8 @@ class RoutineLogicTest extends TestCase
     {
         $this->place('Math', 0, 0, $this->madam);
         $b = $this->makeClass('Class 8', 'A', null, ['subjects' => ['Math']]);
-        $this->svc->setCell($b, 2, $this->p[0]->id, 'Math', null, $this->sir->id);
-        $row = fn (int $d, int $p, ?string $s, ?User $t = null) => ['day' => $d, 'period_id' => $this->p[$p]->id, 'subject' => $s, 'label' => null, 'teacher_id' => $t?->id];
+        $this->svc->setCell($b, 2, $this->p[0]->id, 'Math', null, $this->sir->employeeId());
+        $row = fn (int $d, int $p, ?string $s, ?User $t = null) => ['day' => $d, 'period_id' => $this->p[$p]->id, 'subject' => $s, 'label' => null, 'teacher_id' => $t?->employeeId()];
 
         // the second change double-books Religion Sir: the first must not be saved either
         $this->actingAs($this->admin)->put(route('routine.cells', $this->class), ['changes' => [$row(1, 0, 'Math', $this->madam), $row(2, 0, 'Religion', $this->sir)]])

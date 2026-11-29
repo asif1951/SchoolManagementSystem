@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Hr\Employee;
 use App\Models\SchoolClass;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -50,9 +50,10 @@ class ClassesmanagementController extends Controller
         $allowedSortFields = ['class_name', 'section', 'academic_year', 'class_teacher', 'status', 'created_at'];
 
         if ($sortField === 'class_teacher') {
-            $query->leftJoin('users as ct', 'ct.id', '=', 'classes.class_teacher_id')
+            $query->leftJoin('class_teacher_assignments as cta', fn ($j) => $j->on('cta.class_id', '=', 'classes.id')->whereNull('cta.ends_on'))
+                ->leftJoin('employees as ct', 'ct.id', '=', 'cta.teacher_id')
                 ->select('classes.*')
-                ->orderBy('ct.name', $sortDirection);
+                ->orderBy('ct.name_en', $sortDirection);
         } elseif (in_array($sortField, $allowedSortFields, true)) {
             $query->orderBy('classes.' . $sortField, $sortDirection);
         } else {
@@ -62,10 +63,7 @@ class ClassesmanagementController extends Controller
         // ✅ Pagination — 10 per page + preserve query string
         $classes = $query->paginate(10)->withQueryString();
 
-        $teachers = User::where('role', 'teacher')
-            ->where('status', 'active')
-            ->select('id', 'name', 'email')
-            ->get();
+        $teachers = Employee::teacherOptions();
 
         return Inertia::render('classesmanagement', [
             'classes' => $classes,
@@ -95,7 +93,7 @@ class ClassesmanagementController extends Controller
             'section' => 'nullable|string|max:200',
             'sectionTitle' => 'nullable|string|max:400',
             'academicYear' => 'required|string|max:10',
-            'classTeacher' => ['required', 'integer', \Illuminate\Validation\Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'teacher')->where('status', 'active'))],
+            'classTeacher' => ['required', 'integer', \Illuminate\Validation\Rule::exists('employees', 'id')->where(fn ($q) => $q->where('kind', 'teacher')->where('status', 'active'))],
             'status' => 'required|in:active,inactive',
             'subjects' => 'nullable|array',
             'subjects.*' => 'nullable|string|max:100',
@@ -114,7 +112,7 @@ class ClassesmanagementController extends Controller
             'status'         => $validated['status'],
             'max_students'   => $validated['maxStudents'] ?? null,
             'description'    => $validated['description'] ?? null,
-        ], $validated['section'] ?? null, $validated['subjects'] ?? [], User::find($validated['classTeacher']), $request->user(), $validated['sectionTitle'] ?? null);
+        ], $validated['section'] ?? null, $validated['subjects'] ?? [], Employee::find($validated['classTeacher']), $request->user(), $validated['sectionTitle'] ?? null);
 
         if (! $result['created']) {
             return redirect()
@@ -141,7 +139,7 @@ class ClassesmanagementController extends Controller
             'section' => 'nullable|string|max:50',
             'sectionTitle' => 'nullable|string|max:100',
             'academicYear' => 'required|string|max:10',
-            'classTeacher' => ['required', 'integer', \Illuminate\Validation\Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', 'teacher')->where('status', 'active'))],
+            'classTeacher' => ['required', 'integer', \Illuminate\Validation\Rule::exists('employees', 'id')->where(fn ($q) => $q->where('kind', 'teacher')->where('status', 'active'))],
             'status' => 'required|in:active,inactive',
             'subjects' => 'nullable|array',
             'subjects.*' => 'nullable|string|max:100',
@@ -184,7 +182,7 @@ class ClassesmanagementController extends Controller
         $class->syncSubjects($validated['subjects'] ?? []);
 
         // No-op when the teacher did not change; otherwise closes the old stint and opens a new one.
-        $class->assignTeacher(User::find($validated['classTeacher']), $request->user());
+        $class->assignTeacher(Employee::find($validated['classTeacher']), $request->user());
 
         return redirect()
             ->route('classesmanagement.index', ['academic_year' => $validated['academicYear']])

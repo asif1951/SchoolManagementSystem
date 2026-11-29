@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Hr\Employee;
 use App\Models\ClassRoutine;
 use App\Models\ClassRoutineSlot;
 use App\Models\RoutinePeriod;
@@ -355,7 +356,7 @@ class RoutineService
 
     private function describeClashes(array $pairs): array
     {
-        $names = User::whereIn('id', array_column($pairs, 'teacher'))->pluck('name', 'id');
+        $names = Employee::names(array_column($pairs, 'teacher'));
         $ids = array_merge(array_map(fn ($p) => $p['a']['class'], $pairs), array_map(fn ($p) => $p['b']['class'], $pairs));
         $classes = SchoolClass::whereIn('id', array_unique($ids))->get()->keyBy('id');
 
@@ -698,13 +699,13 @@ class RoutineService
         $lists = $class->currentSubjectTeacherLists();
 
         return array_map(function ($n) use ($rows, $lists) {
-            $t = ($lists->get($n) ?? collect())->filter(fn ($a) => $a->user_id)->unique('user_id')->values();
+            $t = ($lists->get($n) ?? collect())->filter(fn ($a) => $a->teacher_id)->unique('teacher_id')->values();
 
             return [
                 'name' => $n, 'subject_id' => $rows[$n]->id ?? null, 'short' => $rows[$n]->short_name ?? null,
                 // the main teacher (the first assigned), all the teachers, and their names for display
-                'teacher_id' => $t->first()?->user_id, 'teacher' => $t->pluck('teacher_name')->implode(', ') ?: null,
-                'teachers' => $t->map(fn ($a) => ['id' => (int) $a->user_id, 'name' => $a->teacher_name])->all(),
+                'teacher_id' => $t->first()?->teacher_id, 'teacher' => $t->pluck('teacher_name')->implode(', ') ?: null,
+                'teachers' => $t->map(fn ($a) => ['id' => $a->teacher_id, 'name' => $a->teacher_name])->all(),
             ];
         }, $names);
     }
@@ -722,7 +723,7 @@ class RoutineService
         $slots = $published ? collect($routine->published_slots ?? []) : $this->draftSlots($routine);
 
         $subjectNames = Subject::whereIn('id', $slots->pluck('subject_id')->filter()->unique())->get(['id', 'name', 'short_name'])->keyBy('id');
-        $teacherNames = User::whereIn('id', $slots->pluck('teacher_id')->filter()->unique())->pluck('name', 'id');
+        $teacherNames = Employee::names($slots->pluck('teacher_id'));
 
         // every teacher of each subject, so a cell can name them all (the one taking the period is listed first)
         $subjectList = $this->subjectsOf($class);
@@ -833,14 +834,14 @@ class RoutineService
             $this->assertWithinPlan($class, $routine, $subject, $subjectId, $day, $periodId);
         }
 
-        if ($teacherId !== null && ! User::where('id', $teacherId)->where('role', User::ROLE_TEACHER)->where('status', User::STATUS_ACTIVE)->exists()) {
+        if ($teacherId !== null && ! Employee::teachers()->whereKey($teacherId)->exists()) {
             throw ValidationException::withMessages(['teacher_id' => 'Choose an active teacher.']);
         }
 
         DB::transaction(function () use ($class, $routine, $period, $day, $periodId, $subjectId, $label, $teacherId) {
             if ($teacherId !== null) {
                 // two people saving the same teacher at the same moment are handled one after the other
-                User::whereKey($teacherId)->lockForUpdate()->first(['id']);
+                Employee::whereKey($teacherId)->lockForUpdate()->first(['id']);
 
                 if ($clash = $this->clash($teacherId, $day, $period, $routine->id, $class->academic_year)) {
                     throw ValidationException::withMessages(['teacher_id' => "Not allowed: {$clash['teacher']} already teaches {$clash['class']} on " . self::DAYS[$day]['en'] . " at {$clash['time']}. A teacher cannot be in two classes at the same time."]);
@@ -865,7 +866,7 @@ class RoutineService
             ->join('routine_periods as p', 'p.id', '=', 'class_routine_slots.period_id')
             ->join('class_routines as r', 'r.id', '=', 'class_routine_slots.class_routine_id')
             ->join('classes as c', 'c.id', '=', 'r.class_id')
-            ->join('users as u', 'u.id', '=', 'class_routine_slots.teacher_id')
+            ->join('employees as u', 'u.id', '=', 'class_routine_slots.teacher_id')
             ->where('class_routine_slots.teacher_id', $teacherId)
             ->where('class_routine_slots.day', $day)
             ->where('p.is_break', false)
@@ -873,7 +874,7 @@ class RoutineService
             ->where('p.ends_at', '>', $period->starts_at)
             ->when($exceptRoutineId, fn ($q) => $q->where('class_routine_slots.class_routine_id', '!=', $exceptRoutineId))
             ->when($year, fn ($q) => $q->where('c.academic_year', $year))
-            ->select('c.id as class_id', 'u.name as teacher', 'p.starts_at', 'p.ends_at')
+            ->select('c.id as class_id', 'u.name_en as teacher', 'p.starts_at', 'p.ends_at')
             ->first();
 
         if (! $row) {
@@ -904,7 +905,7 @@ class RoutineService
 
         DB::transaction(function () use ($class, $routine, $periods, $days, $subjects, $changes, $fail) {
             $teacherIds = array_values(array_unique(array_filter(array_map(fn ($c) => (int) ($c['teacher_id'] ?? 0), $changes))));
-            $teachers = User::whereIn('id', $teacherIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $teachers = Employee::whereIn('id', $teacherIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $already = $routine->slots()->pluck('teacher_id')->filter()->flip();
             $before = $this->draftSlots($routine);
 
@@ -938,7 +939,7 @@ class RoutineService
                 if ($teacherId) {
                     $t = $teachers[$teacherId] ?? null;
 
-                    if (! $t || (! isset($already[$teacherId]) && ($t->role !== User::ROLE_TEACHER || $t->status !== User::STATUS_ACTIVE))) {
+                    if (! $t || (! isset($already[$teacherId]) && ($t->kind !== 'teacher' || $t->status !== 'active'))) {
                         $fail("{$where}: choose an active teacher.");
                     }
 
@@ -1087,10 +1088,10 @@ class RoutineService
         }
 
         $subjectId = Subject::where('name', $subject)->value('id');
-        $remaining = $class->currentSubjectTeacherLists()->get($subject, collect())->pluck('user_id')->filter()->map(fn ($i) => (int) $i)->values()->all();
+        $remaining = $class->currentSubjectTeacherLists()->get($subject, collect())->pluck('teacher_id')->filter()->values()->all();
         $periods = $this->periodsForClass($class)->keyBy('id');
         $changed = 0;
-        $names = User::whereIn('id', $remaining)->pluck('name', 'id');
+        $names = Employee::names($remaining);
 
         $replacement = function (int $day, int $periodId, bool $published = false) use ($remaining, $periods, $routine, $class): ?int {
             $period = $periods[$periodId] ?? null;
@@ -1169,7 +1170,7 @@ class RoutineService
             $other = $this->clash($x['teacher_id'], $x['day'], $p, $routine->id, $class->academic_year);
             $where = $other ? "{$other['class']} (draft)" : (($c = $this->publishedClash($x['teacher_id'], $x['day'], $p, $class)) ? "{$c} (its published routine: publish that class's changes first)" : null);
 
-            $where && $found[] = User::find($x['teacher_id'])?->name . ' on ' . self::DAYS[$x['day']]['en'] . " {$p->name} period is also in {$where}";
+            $where && $found[] = Employee::find($x['teacher_id'])?->name . ' on ' . self::DAYS[$x['day']]['en'] . " {$p->name} period is also in {$where}";
         }
 
         if ($found) {
@@ -1215,7 +1216,7 @@ class RoutineService
     public function teacherGrid(int $teacherId, bool $published, ?string $year = null): array
     {
         $inYear = $year ? SchoolClass::where('academic_year', $year)->pluck('id')->flip() : null;
-        $teacher = User::find($teacherId);
+        $teacher = Employee::find($teacherId);
         $days = $this->workingDays();
         $rows = [];                     // [day, period_id, class_id, subject_id, label]
 

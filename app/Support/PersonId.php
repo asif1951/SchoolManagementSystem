@@ -112,7 +112,7 @@ final class PersonId
     {
         $taken = [];
 
-        foreach ([['users', 'uid'], ['teachers', 'uid'], ['students', 'student_id']] as [$table, $column]) {
+        foreach (self::holders() as [$table, $column]) {
             foreach (array_chunk($ids, 5000) as $part) {
                 foreach (DB::table($table)->whereIn($column, $part)->pluck($column) as $id) {
                     $taken[(string) $id] = true;
@@ -160,8 +160,12 @@ final class PersonId
 
     private static function taken(string $id): bool
     {
-        return DB::table('users')->where('uid', $id)->exists()
-            || DB::table('teachers')->where('uid', $id)->exists()
-            || DB::table('students')->where('student_id', $id)->exists();
+        return collect(self::holders())->contains(fn ($h) => DB::table($h[0])->where($h[1], $id)->exists());
+    }
+
+    /** the tables that hold person IDs (older migrations run before the HR table exists) */
+    private static function holders(): array
+    {
+        return array_merge([['users', 'uid'], ['students', 'student_id']], \Illuminate\Support\Facades\Schema::hasTable('employees') ? [['employees', 'uid']] : [['teachers', 'uid']]);
     }
 }

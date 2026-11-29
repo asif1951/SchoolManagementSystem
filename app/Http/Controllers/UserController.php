@@ -95,6 +95,10 @@ class UserController extends Controller
             'status'   => 'required|string|in:active,inactive,pending,suspended',
         ]);
 
+        if ($validated['role'] === User::ROLE_TEACHER) {
+            return back()->withErrors(['role' => 'A teacher login is created from the teacher\'s HR profile (HR → Teacher Management).']);
+        }
+
         User::create([
             'name'     => $validated['name'],
             'email'    => $validated['email'],
@@ -127,6 +131,10 @@ class UserController extends Controller
         // if ($user->id === auth()->id() && $validated['role'] !== User::ROLE_ADMIN) {
         //     return redirect()->back()->with('error', 'You cannot change your own admin role.');
         // }
+
+        if ($validated['role'] === User::ROLE_TEACHER && $user->role !== User::ROLE_TEACHER && ! $user->employee()->exists()) {
+            return back()->withErrors(['role' => 'Only someone with an HR record can be made a teacher. Link this account on their HR profile first.']);
+        }
 
         $user->name = $validated['name'];
         $user->email = $validated['email'];

@@ -56,10 +56,9 @@ abstract class TeachingController extends Controller
         return session()->only(['success', 'error']);
     }
 
-    /** @return array<int,array{id:int,name:string}> active teachers */
+    /** @return array<int,array{id:int,name:string}> current teachers */
     protected function teachers(): array
     {
-        return User::query()->toBase()->where('role', User::ROLE_TEACHER)->where('status', User::STATUS_ACTIVE)->orderBy('name')->get(['id', 'name'])
-            ->map(fn ($t) => ['id' => (int) $t->id, 'name' => $t->name])->all();
+        return \App\Models\Hr\Employee::teacherOptions()->all();
     }
 }

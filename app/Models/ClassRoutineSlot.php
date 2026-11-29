@@ -27,6 +27,6 @@ class ClassRoutineSlot extends Model
 
     public function teacher()
     {
-        return $this->belongsTo(User::class, 'teacher_id');
+        return $this->belongsTo(\App\Models\Hr\Employee::class, 'teacher_id');
     }
 }

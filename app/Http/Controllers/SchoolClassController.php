@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Hr\Employee;
 use App\Models\SchoolClass;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
@@ -18,12 +18,7 @@ class SchoolClassController extends Controller
         $classes = SchoolClass::visibleTo(request()->user(), 'classes.view')->latest()->paginate(10);
 
         // Get only active users whose role is teacher
-        $teachers = User::query()
-            ->where('role', 'teacher')
-            ->where('status', 'active')
-            ->select('id', 'name', 'email')
-            ->orderBy('name')
-            ->get();
+        $teachers = Employee::teacherOptions();
 
         return Inertia::render('classes', [
             'classes' => $classes,
@@ -75,7 +70,7 @@ class SchoolClassController extends Controller
             'classTeacher' => [
                 'required',
                 'integer',
-                'exists:users,id',
+                'exists:employees,id',
             ],
 
             'status' => [
@@ -109,11 +104,7 @@ class SchoolClassController extends Controller
         ]);
 
         try {
-            $teacher = User::query()
-                ->where('id', $validated['classTeacher'])
-                ->where('role', 'teacher')
-                ->where('status', 'active')
-                ->first();
+            $teacher = Employee::teachers()->find($validated['classTeacher']);
 
             if (!$teacher) {
                 return redirect()
@@ -173,12 +164,7 @@ class SchoolClassController extends Controller
      */
     public function edit(SchoolClass $class)
     {
-        $teachers = User::query()
-            ->where('role', 'teacher')
-            ->where('status', 'active')
-            ->select('id', 'name', 'email')
-            ->orderBy('name')
-            ->get();
+        $teachers = Employee::teacherOptions();
 
         return Inertia::render('edit', [
             'class' => $class,
@@ -216,7 +202,7 @@ class SchoolClassController extends Controller
             'classTeacher' => [
                 'required',
                 'integer',
-                'exists:users,id',
+                'exists:employees,id',
             ],
 
             'status' => [
@@ -270,11 +256,7 @@ class SchoolClassController extends Controller
         }
 
         try {
-            $teacher = User::query()
-                ->where('id', $validated['classTeacher'])
-                ->where('role', 'teacher')
-                ->where('status', 'active')
-                ->first();
+            $teacher = Employee::teachers()->find($validated['classTeacher']);
 
             if (!$teacher) {
                 return redirect()
@@ -342,12 +324,7 @@ class SchoolClassController extends Controller
      */
     public function getTeachers()
     {
-        $teachers = User::query()
-            ->where('role', 'teacher')
-            ->where('status', 'active')
-            ->select('id', 'name', 'email')
-            ->orderBy('name')
-            ->get();
+        $teachers = Employee::teacherOptions();
 
         return response()->json($teachers);
     }

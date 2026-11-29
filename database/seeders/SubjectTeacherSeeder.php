@@ -3,13 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\SchoolClass;
-use App\Models\Teacher;
-use App\Models\User;
+use App\Models\Hr\Employee;
 use Illuminate\Database\Seeder;
 
 /**
  * Decides who teaches each subject of each class. A teacher is matched to subjects by
- * their specialty (the "department" of their staff profile), so one Math teacher
+ * their specialty (the subject of their HR record), so one Math teacher
  * teaches Mathematics across several classes. Work is spread evenly inside each specialty.
  * A subject that already has a teacher is left alone.
  */
@@ -24,16 +23,15 @@ class SubjectTeacherSeeder extends Seeder
 
         $year = (string) (config('demo.year') ?: now()->year);
 
-        $users = User::query()->where('role', User::ROLE_TEACHER)->where('status', User::STATUS_ACTIVE)->get()->keyBy('email');
+        $everyone = Employee::teachers()->with('subject:id,name')->orderBy('website_order')->orderBy('id')->get();
 
         $bySpecialty = [];
-        foreach (Teacher::query()->whereNotNull('email')->orderBy('order')->get(['email', 'department']) as $profile) {
-            if ($user = $users->get($profile->email)) {
-                $bySpecialty[$profile->department][] = $user;
+        foreach ($everyone as $teacher) {
+            if ($teacher->subject) {
+                $bySpecialty[$teacher->subject->name][] = $teacher;
             }
         }
 
-        $everyone = $users->values();
         $turn     = [];
         $assigned = 0;
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Routine;
 
+use App\Models\Hr\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\ClassRoutine;
 use App\Models\RoutinePeriod;
@@ -126,7 +127,7 @@ class RoutineController extends Controller
             'plan' => $this->routines->planFor($class),
             'classes' => $mine,
             'others' => $others,
-            'teachers' => User::where('role', User::ROLE_TEACHER)->where('status', User::STATUS_ACTIVE)->orderBy('name')->get(['id', 'name']),
+            'teachers' => Employee::teacherOptions(),
             'flash' => session()->only(['success', 'error']),
         ]);
     }
@@ -424,7 +425,7 @@ class RoutineController extends Controller
         $this->authorizeRead($request);
         $manage = $this->canManage($request);
 
-        $teacherId = $manage ? (int) $request->input('teacher', 0) : $request->user()->id;
+        $teacherId = $manage ? (int) $request->input('teacher', 0) : max(0, $request->user()->employeeId());
         $published = $manage ? $request->input('source') !== 'draft' : true;
 
         $years = $this->years();
@@ -432,7 +433,7 @@ class RoutineController extends Controller
 
         return Inertia::render('Routine/Teachers', [
             'years' => $years, 'session' => $year,
-            'teachers' => $manage ? User::where('role', User::ROLE_TEACHER)->where('status', User::STATUS_ACTIVE)->orderBy('name')->get(['id', 'name']) : [],
+            'teachers' => $manage ? Employee::teacherOptions() : [],
             'teacherId' => $teacherId ?: null,
             'source' => $published ? 'published' : 'draft',
             'grid' => $teacherId ? $this->routines->teacherGrid($teacherId, $published, $year) : null,
@@ -440,10 +441,10 @@ class RoutineController extends Controller
         ]);
     }
 
-    public function printTeacher(Request $request, User $teacher, TabulationBuilder $school)
+    public function printTeacher(Request $request, Employee $teacher, TabulationBuilder $school)
     {
         $this->authorizeRead($request);
-        abort_unless($this->canManage($request) || $teacher->id === $request->user()->id, 403);
+        abort_unless($this->canManage($request) || $teacher->id === $request->user()->employeeId(), 403);
 
         $published = $this->canManage($request) ? $request->input('source') !== 'draft' : true;
         $info = $school->school();

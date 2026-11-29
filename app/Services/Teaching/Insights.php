@@ -73,13 +73,13 @@ class Insights
         $today ??= Calendar::today();
 
         return DB::table('teaching_plan_items as i')->join('teaching_plans as p', 'p.id', '=', 'i.plan_id')->join('syllabus_chapters as ch', 'ch.id', '=', 'i.chapter_id')
-            ->join('classes as c', 'c.id', '=', 'p.class_id')->join('subjects as s', 's.id', '=', 'p.subject_id')->join('users as u', 'u.id', '=', 'p.teacher_id')
+            ->join('classes as c', 'c.id', '=', 'p.class_id')->join('subjects as s', 's.id', '=', 'p.subject_id')->join('employees as u', 'u.id', '=', 'p.teacher_id')
             ->where('p.academic_year', $year)->where('i.ends_on', '<', $today)->where('i.progress', '<', 100)
             ->when($filters['teacher'] ?? null, fn ($q, $v) => $q->where('p.teacher_id', $v))
             ->when($filters['class'] ?? null, fn ($q, $v) => $q->where('p.class_id', $v))
             ->when($filters['subject'] ?? null, fn ($q, $v) => $q->where('p.subject_id', $v))
             ->orderBy('i.ends_on')->orderBy('i.id')
-            ->select(['i.id', 'i.plan_id', 'i.ends_on', 'i.progress', 'ch.name as chapter', 's.name as subject', 'u.name as teacher', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title']);
+            ->select(['i.id', 'i.plan_id', 'i.ends_on', 'i.progress', 'ch.name as chapter', 's.name as subject', 'u.name_en as teacher', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title']);
     }
 
     /** the longest overdue chapters, for the progress screen */
@@ -194,15 +194,15 @@ class Insights
     /** @return array<int,string> */
     public function names(array $ids): array
     {
-        return DB::table('users')->whereIn('id', array_unique($ids))->pluck('name', 'id')->all();
+        return DB::table('employees')->whereIn('id', array_unique($ids))->pluck('name_en', 'id')->all();
     }
 
     /** what each teacher did in a date range */
     public function activity(string $from, string $to, ?int $teacherId = null)
     {
-        return DB::table('teaching_logs as l')->join('users as u', 'u.id', '=', 'l.teacher_id')->whereBetween('l.log_date', [$from, $to])
-            ->when($teacherId, fn ($q) => $q->where('l.teacher_id', $teacherId))->groupBy('l.teacher_id', 'u.name')->orderBy('u.name')
-            ->selectRaw("u.name as teacher, COUNT(*) entries, SUM(l.held) held, SUM(l.held = 0) not_held, SUM(l.kind = 'extra') extra, SUM(l.substitute_id IS NOT NULL) substituted,
+        return DB::table('teaching_logs as l')->join('employees as u', 'u.id', '=', 'l.teacher_id')->whereBetween('l.log_date', [$from, $to])
+            ->when($teacherId, fn ($q) => $q->where('l.teacher_id', $teacherId))->groupBy('l.teacher_id', 'u.name_en')->orderBy('u.name_en')
+            ->selectRaw("u.name_en as teacher, COUNT(*) entries, SUM(l.held) held, SUM(l.held = 0) not_held, SUM(l.kind = 'extra') extra, SUM(l.substitute_id IS NOT NULL) substituted,
                          SUM(l.homework) homework, SUM(l.understanding = 'revision') revision, MAX(l.log_date) last_on");
     }
 }

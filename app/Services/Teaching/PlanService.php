@@ -2,6 +2,7 @@
 
 namespace App\Services\Teaching;
 
+use App\Models\Hr\Employee;
 use App\Models\AuditLog;
 use App\Models\SchoolClass;
 use App\Models\Subject;
@@ -28,8 +29,10 @@ class PlanService
     }
 
     /** make the plan with every chapter of the syllabus; the teacher then only sets dates */
-    public function create(SchoolClass $class, Subject $subject, User $teacher): TeachingPlan
+    public function create(SchoolClass $class, Subject $subject, Employee|User $teacher): TeachingPlan
     {
+        $teacher = Employee::of($teacher);
+
         if (! in_array($subject->name, $class->subjects, true)) {
             $this->fail('subject_not_in_class');
         }
@@ -221,8 +224,10 @@ class PlanService
      * Start a plan from another one: last year's, or another section's. Chapters are matched by name, dates move by the
      * difference in years.
      */
-    public function copy(TeachingPlan $source, SchoolClass $class, User $teacher): TeachingPlan
+    public function copy(TeachingPlan $source, SchoolClass $class, Employee|User $teacher): TeachingPlan
     {
+        $teacher = Employee::of($teacher);
+
         $subject = Subject::findOrFail($source->subject_id);
         $plan = TeachingPlan::where(['class_id' => $class->id, 'subject_id' => $subject->id, 'teacher_id' => $teacher->id])->first()
             ?? $this->create($class, $subject, $teacher);
@@ -365,7 +370,7 @@ class PlanService
 
     private function tell(TeachingPlan $plan, User $by, string $key): void
     {
-        $teacher = User::find($plan->teacher_id);
+        $teacher = User::find(Employee::whereKey($plan->teacher_id)->value('user_id'));
 
         if ($teacher && $teacher->id !== $by->id) {
             $teacher->notify(new TeachingNotice($key, ['name' => $by->name], "/teaching/plans/{$plan->id}"));

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Hr\Employee;
 use App\Models\ClassSubjectTeacher;
 use App\Models\SchoolClass;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -49,54 +49,51 @@ class SubjectTeacherController extends Controller
                 'class_teacher' => $c->class_teacher,
                 'subjects'      => collect($c->subjects ?? [])->map(fn ($subject) => [
                     'name'        => $subject,
-                    'teacher_ids' => ($bySubject->get($subject) ?? collect())->pluck('user_id')->filter()->map(fn ($i) => (int) $i)->values(),
-                    'teacher_id'  => $bySubject->get($subject)?->first()?->user_id,
+                    'teacher_ids' => ($bySubject->get($subject) ?? collect())->pluck('teacher_id')->values(),
+                    'teacher_id'  => $bySubject->get($subject)?->first()?->teacher_id,
                 ])->values(),
             ];
         })->values();
 
-        $teachers = User::query()
-            ->where('role', User::ROLE_TEACHER)
-            ->where('status', User::STATUS_ACTIVE)
-            ->orderBy('name')
-            ->get(['id', 'name']);
+        $teachers = Employee::teacherOptions();
 
         // workload: how many class-subjects each teacher has this year
         $load = ClassSubjectTeacher::query()
             ->whereIn('class_id', $classes->pluck('id'))
             ->whereNull('ends_on')
-            ->selectRaw('user_id, COUNT(*) AS total')
-            ->groupBy('user_id')
-            ->pluck('total', 'user_id');
+            ->toBase()
+            ->selectRaw('teacher_id, COUNT(*) AS total')
+            ->groupBy('teacher_id')
+            ->pluck('total', 'teacher_id');
 
         return Inertia::render('SubjectTeachers', [
             'year'     => $year,
             'years'    => $years,
             'classes'  => $payload,
-            'teachers' => $teachers->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'load' => (int) ($load[$t->id] ?? 0)]),
+            'teachers' => $teachers->map(fn ($t) => ['id' => $t['id'], 'name' => $t['name'], 'load' => (int) ($load[$t['id']] ?? 0)]),
             'flash'    => session()->only(['success', 'error']),
         ]);
     }
 
     /**
-     * Set the teachers of one subject of one class: `user_ids` is the whole list (empty = nobody). The older single
-     * `user_id` still works and means "this one teacher only".
+     * Set the teachers of one subject of one class: `teacher_ids` is the whole list (empty = nobody). The single
+     * `teacher_id` works and means "this one teacher only".
      */
     public function assign(Request $request)
     {
-        $active = Rule::exists('users', 'id')->where(fn ($q) => $q->where('role', User::ROLE_TEACHER)->where('status', User::STATUS_ACTIVE));
+        $active = Rule::exists('employees', 'id')->where(fn ($q) => $q->where('kind', 'teacher')->where('status', 'active'));
 
         $validated = $request->validate([
             'class_id'   => ['required', 'integer', 'exists:classes,id'],
             'subject'    => ['required', 'string', 'max:100'],
-            'user_id'    => ['nullable', 'integer', $active],
-            'user_ids'   => ['nullable', 'array', 'max:10'],
-            'user_ids.*' => ['integer', $active],
+            'teacher_id'    => ['nullable', 'integer', $active],
+            'teacher_ids'   => ['nullable', 'array', 'max:10'],
+            'teacher_ids.*' => ['integer', $active],
         ]);
 
         $class = SchoolClass::findOrFail($validated['class_id']);
-        $ids = array_key_exists('user_ids', $validated) ? ($validated['user_ids'] ?? []) : (($validated['user_id'] ?? null) ? [$validated['user_id']] : []);
-        $teachers = User::whereIn('id', $ids)->get()->sortBy(fn ($u) => array_search($u->id, $ids))->values();
+        $ids = array_key_exists('teacher_ids', $validated) ? ($validated['teacher_ids'] ?? []) : (($validated['teacher_id'] ?? null) ? [$validated['teacher_id']] : []);
+        $teachers = Employee::whereIn('id', $ids)->get()->sortBy(fn ($e) => array_search($e->id, $ids))->values();
 
         try {
             $moved = $class->setSubjectTeachers($validated['subject'], $teachers, $request->user());
@@ -140,7 +137,7 @@ class SubjectTeacherController extends Controller
     public function history(SchoolClass $class)
     {
         return response()->json(
-            $class->subjectAssignments()->get(['subject', 'teacher_name', 'starts_on', 'ends_on'])
+            $class->subjectAssignments()->get()
                 ->map(fn ($a) => [
                     'subject'      => $a->subject,
                     'teacher_name' => $a->teacher_name,

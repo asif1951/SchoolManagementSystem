@@ -100,7 +100,7 @@ class ShiftMediumTest extends TestCase
         $teacher = $this->makeUser(User::ROLE_TEACHER);
         $year    = (string) now()->year;
         $form    = fn (array $over = []) => array_merge([
-            'className' => 'Class 7', 'section' => 'A, B', 'academicYear' => $year, 'classTeacher' => $teacher->id, 'status' => 'active',
+            'className' => 'Class 7', 'section' => 'A, B', 'academicYear' => $year, 'classTeacher' => $teacher->employeeId(), 'status' => 'active',
             'shiftId' => $this->day->id, 'mediumId' => $this->english->id,
         ], $over);
 
@@ -127,7 +127,7 @@ class ShiftMediumTest extends TestCase
         $day     = $this->classIn($this->day, $this->bangla);
 
         $edit = fn (SchoolClass $c, array $over) => $this->actingAs($this->admin)->put("/classesmanagement/{$c->id}", array_merge([
-            'className' => 'Class 6', 'section' => 'A', 'academicYear' => (string) now()->year, 'classTeacher' => $teacher->id,
+            'className' => 'Class 6', 'section' => 'A', 'academicYear' => (string) now()->year, 'classTeacher' => $teacher->employeeId(),
             'status' => 'active', 'shiftId' => $c->shift_id, 'mediumId' => $c->medium_id,
         ], $over));
 

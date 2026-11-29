@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Student;
-use App\Models\Teacher;
 use App\Models\User;
 use App\Support\PersonId;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -67,13 +66,13 @@ class PersonIdTest extends TestCase
         $this->assertSame("{$this->yy}2", substr($uid, 0, 3));                    // still the number it was born with
     }
 
-    public function test_a_staff_profile_shares_the_ID_of_the_account_with_the_same_email(): void
+    public function test_an_hr_record_shares_the_ID_of_the_account_with_the_same_email(): void
     {
-        $user    = $this->makeUser(User::ROLE_TEACHER, ['email' => 'sir@school.test']);
-        $profile = Teacher::create(['name' => 'Sir', 'email' => 'sir@school.test', 'status' => 'active']);
-        $other   = Teacher::create(['name' => 'No account', 'status' => 'active']);
+        $user    = $this->makeUser(User::ROLE_CASHIER, ['email' => 'sir@school.test']);
+        $record  = \App\Models\Hr\Employee::create(['kind' => 'staff', 'name_en' => 'Sir', 'email' => 'sir@school.test']);
+        $other   = \App\Models\Hr\Employee::create(['kind' => 'staff', 'name_en' => 'No account']);
 
-        $this->assertSame($user->uid, $profile->uid);
+        $this->assertSame($user->uid, $record->uid);
         $this->assertNotSame($user->uid, $other->uid);
         $this->assertMatchesRegularExpression('/^\d{8}$/', $other->uid);
     }

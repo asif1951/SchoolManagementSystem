@@ -12,11 +12,12 @@ const form = useForm({
     ...Object.fromEntries([...text, ...(props.canSalary ? money : [])].map((k) => [k, p[k] ?? ''])),
     gender: p.gender ?? '', designation_id: p.designation_id ?? '', ...(props.kind === 'teachers' ? { subject_id: p.subject_id ?? '' } : {}),
     education: (p.education ?? []).map((e) => ({ ...e })), photo: null, signature: null,
+    show_on_website: !!p.show_on_website, website_contact: !!p.website_contact, website_order: p.website_order ?? 0, bio: p.bio ?? '',
 })
 const same = () => { form.permanent_address = form.present_address }
 const save = () => {
     // files need a POST; the method field makes it an update
-    form.transform((d) => ({ ...d, ...(props.person ? { _method: 'put' } : {}) }))
+    form.transform((d) => ({ ...d, show_on_website: d.show_on_website ? 1 : 0, website_contact: d.website_contact ? 1 : 0, ...(props.person ? { _method: 'put' } : {}) }))
         .post(props.person ? route('hr.people.update', [props.kind, props.person.id]) : route('hr.people.store', props.kind), { forceFormData: true, preserveScroll: true })
 }
 </script>
@@ -66,6 +67,13 @@ const save = () => {
                 <label><span class="field-label">Branch</span><input v-model="form.bank_branch" class="field" maxlength="100"></label>
                 <label><span class="field-label">Account name</span><input v-model="form.bank_account_name" class="field" maxlength="150"></label>
                 <label><span class="field-label">Account number</span><input v-model="form.bank_account_no" class="field" maxlength="40"></label>
+            </fieldset>
+            <fieldset class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
+                <legend class="px-1 text-sm font-semibold">Public website</legend>
+                <label class="flex items-center gap-2 text-sm"><input v-model="form.show_on_website" type="checkbox"> Show on the website's Teachers page</label>
+                <label class="flex items-center gap-2 text-sm"><input v-model="form.website_contact" type="checkbox" :disabled="!form.show_on_website"> Also publish the mobile and email</label>
+                <label><span class="field-label">Display order (1 and 2 are featured)</span><input v-model="form.website_order" type="number" min="0" class="field" :disabled="!form.show_on_website"></label>
+                <label class="sm:col-span-2"><span class="field-label">Short introduction</span><textarea v-model="form.bio" rows="2" class="field" maxlength="2000" :disabled="!form.show_on_website" /></label>
             </fieldset>
             <ul v-if="Object.keys(form.errors).length" class="rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert"><li v-for="(e, k) in form.errors" :key="k">{{ e }}</li></ul>
             <p class="text-xs text-slate-500">{{ person ? '' : 'Documents can be uploaded on the profile after saving.' }}</p>

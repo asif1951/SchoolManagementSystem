@@ -157,3 +157,23 @@ Each one is a deliberate choice; change it here first if you want it different.
 103. Student attendance is the only attendance module and there is no payroll, so teacher/staff leave marks no attendance and deducts no pay.
 104. Sidebar menus whose pages have sections open in two steps (HR and Exam Module).
 
+
+
+## Teachers come from HR (redesign, 2026-11-30; replaces item 92 and parts of earlier items)
+
+105. HR (`employees`) is the one record of a person. `users` is only the login, linked by `employees.user_id` (optional). Class teachers, subject teachers, routine, teaching plans, logs and attendance point to the HR record; who did an action (assigned, approved, entered) stays a login.
+106. Subject teachers are stored by subject id. The current class teacher is the open row of `class_teacher_assignments`; there is no column on the class. The website's separate `teachers` table is gone: the public pages show current HR people with "Show on website", and publish mobile/email only when switched on.
+107. The migration `2027_01_01_100000` makes an HR record for every teacher account and website profile and keeps every assignment. It cannot be rolled back: back up first. Records it makes may be Incomplete (no gender, joining date…); they cannot take leave until completed.
+108. Teacher logins are created or linked on the HR profile (needs `hr.manage` and `users.manage`). The Users screen cannot make a teacher without an HR record.
+109. Marking someone as left ends their class duty and subjects on that date, takes them out of routines (another teacher of the subject takes periods where free) and, unless unticked, makes the login inactive. Past plans, logs and history stay theirs. A teacher without a login can be given work.
+110. Lesson plans belong to the login that wrote them.
+
+
+## Accounts module, section 1: ledger core (2026-11-30)
+
+111. Only `App\Services\Accounts\Posting` writes journal entries; the models refuse other saves and all deletes. The database also refuses a line that is not exactly one positive debit or credit. A query-builder write would bypass the application guard.
+112. A voucher number is given when an entry is posted (drafts have none), one series per type per fiscal year, `{PREFIX}-{YEAR}-{SEQ:4}` by default, YEAR being the year the fiscal year starts. Format and prefixes are in `account_settings`; their screen comes with Setup.
+113. The fiscal year follows from the entry's date. Locked periods are rows of `ledger_locks` (account and date range), filled later by bank reconciliation.
+114. A reversal is dated today unless given, cannot precede the original, and cannot itself be reversed. The original keeps its lines, is marked reversed, and still counts in balances (the two cancel out).
+115. `posting_key` (not in the request) stops the same business event being recorded twice; a reversal frees it.
+116. A rejected journal goes back to draft with the remarks in the audit log. Who may approve is decided by the approval rules of section 6.

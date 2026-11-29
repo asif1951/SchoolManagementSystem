@@ -24,7 +24,7 @@ class SubjectModuleTest extends TestCase
     {
         return array_merge([
             'className' => 'Class 9', 'section' => 'A', 'academicYear' => (string) now()->year,
-            'classTeacher' => ($teacher ?? $this->makeUser(User::ROLE_TEACHER))->id,
+            'classTeacher' => ($teacher ?? $this->makeUser(User::ROLE_TEACHER))->employeeId(),
             'status' => 'active', 'subjects' => $subjects,
         ], $extra);
     }
@@ -70,7 +70,7 @@ class SubjectModuleTest extends TestCase
         $this->actingAs($this->admin())->put("/subjects/{$subject->id}", ['name' => 'Mathematics'])->assertSessionHasNoErrors();
 
         $this->assertSame('Mathematics', DB::table('results')->value('subject'));
-        $this->assertSame('Mathematics', ClassSubjectTeacher::where('class_id', $class->id)->whereNull('ends_on')->value('subject'));
+        $this->assertSame('Mathematics', ClassSubjectTeacher::where('class_id', $class->id)->whereNull('ends_on')->first()->subject);
         $this->assertContains('Mathematics', $class->fresh()->subjects);
     }
 
@@ -138,7 +138,7 @@ class SubjectModuleTest extends TestCase
 
         // Math was removed -> its subject-teacher stint is closed, history kept
         $this->assertNull($class->fresh()->currentSubjectTeachers()->get('Math'));
-        $this->assertSame(1, ClassSubjectTeacher::where('class_id', $class->id)->where('subject', 'Math')->whereNotNull('ends_on')->count());
+        $this->assertSame(1, ClassSubjectTeacher::where('class_id', $class->id)->ofSubject('Math')->whereNotNull('ends_on')->count());
     }
 
     public function test_class_screens_offer_only_active_subjects(): void

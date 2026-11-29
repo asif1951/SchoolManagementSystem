@@ -36,18 +36,18 @@ class MultiTeacherSubjectTest extends TestCase
 
     private function open(string $subject = 'Science')
     {
-        return ClassSubjectTeacher::where('class_id', $this->class->id)->where('subject', $subject)->whereNull('ends_on');
+        return ClassSubjectTeacher::where('class_id', $this->class->id)->ofSubject($subject)->whereNull('ends_on');
     }
 
     public function test_a_subject_can_have_two_teachers_at_once(): void
     {
         $this->class->setSubjectTeachers('Science', [$this->physics, $this->chemistry], $this->admin);
 
-        $this->assertSame([$this->physics->id, $this->chemistry->id], $this->open()->orderBy('id')->pluck('user_id')->all());
+        $this->assertSame([$this->physics->employeeId(), $this->chemistry->employeeId()], $this->open()->orderBy('id')->pluck('teacher_id')->all());
 
         $lists = $this->class->currentSubjectTeacherLists();
         $this->assertCount(2, $lists['Science']);
-        $this->assertSame($this->physics->id, $this->class->currentSubjectTeachers()['Science']->user_id);     // the main one is the first assigned
+        $this->assertSame($this->physics->employeeId(), $this->class->currentSubjectTeachers()['Science']->teacher_id);     // the main one is the first assigned
     }
 
     public function test_changing_the_list_only_records_what_changed(): void
@@ -59,8 +59,8 @@ class MultiTeacherSubjectTest extends TestCase
         $this->assertSame($before, ClassSubjectTeacher::count());
 
         $this->class->setSubjectTeachers('Science', [$this->physics]);                            // Chemistry leaves
-        $this->assertSame([$this->physics->id], $this->open()->pluck('user_id')->all());
-        $this->assertSame(1, ClassSubjectTeacher::where('subject', 'Science')->whereNotNull('ends_on')->count());   // her stint is closed, not deleted
+        $this->assertSame([$this->physics->employeeId()], $this->open()->pluck('teacher_id')->all());
+        $this->assertSame(1, ClassSubjectTeacher::query()->ofSubject('Science')->whereNotNull('ends_on')->count());   // her stint is closed, not deleted
 
         $this->class->setSubjectTeachers('Science', []);                                          // nobody
         $this->assertSame(0, $this->open()->count());
@@ -72,7 +72,7 @@ class MultiTeacherSubjectTest extends TestCase
 
         $this->class->assignSubjectTeacher('Science', $this->chemistry);
 
-        $this->assertSame([$this->chemistry->id], $this->open()->pluck('user_id')->all());
+        $this->assertSame([$this->chemistry->employeeId()], $this->open()->pluck('teacher_id')->all());
     }
 
     public function test_a_subject_not_in_the_class_is_refused(): void
@@ -93,20 +93,20 @@ class MultiTeacherSubjectTest extends TestCase
     {
         $post = fn (array $d) => $this->actingAs($this->admin)->post(route('subject-teachers.assign'), ['class_id' => $this->class->id, 'subject' => 'Science'] + $d);
 
-        $post(['user_ids' => [$this->physics->id, $this->chemistry->id]])->assertSessionHas('success');
+        $post(['teacher_ids' => [$this->physics->employeeId(), $this->chemistry->employeeId()]])->assertSessionHas('success');
         $this->assertSame(2, $this->open()->count());
 
         $this->actingAs($this->admin)->get(route('subject-teachers.index', ['year' => (string) $this->class->academic_year]))
-            ->assertInertia(fn (Assert $p) => $p->where('classes.0.subjects.0.teacher_ids', [$this->physics->id, $this->chemistry->id]));
+            ->assertInertia(fn (Assert $p) => $p->where('classes.0.subjects.0.teacher_ids', [$this->physics->employeeId(), $this->chemistry->employeeId()]));
 
-        $post(['user_id' => $this->physics->id])->assertSessionHas('success');             // the older single form
-        $this->assertSame([$this->physics->id], $this->open()->pluck('user_id')->all());
+        $post(['teacher_id' => $this->physics->employeeId()])->assertSessionHas('success');             // the older single form
+        $this->assertSame([$this->physics->employeeId()], $this->open()->pluck('teacher_id')->all());
 
-        $post(['user_ids' => []])->assertSessionHas('success');
+        $post(['teacher_ids' => []])->assertSessionHas('success');
         $this->assertSame(0, $this->open()->count());
 
         $inactive = $this->makeUser(User::ROLE_TEACHER, ['status' => User::STATUS_SUSPENDED ?? 'inactive']);
-        $post(['user_ids' => [$inactive->id]])->assertSessionHasErrors('user_ids.0');
+        $post(['teacher_ids' => [$inactive->employeeId()]])->assertSessionHasErrors('teacher_ids.0');
     }
 
     public function test_the_teachers_are_copied_to_the_next_year(): void
@@ -116,7 +116,7 @@ class MultiTeacherSubjectTest extends TestCase
         SchoolClass::ensureForYear(((int) $this->class->academic_year) + 1);
 
         $next = SchoolClass::where('class_name', 'Class 9')->where('academic_year', (string) (((int) $this->class->academic_year) + 1))->firstOrFail();
-        $this->assertSame([$this->physics->id, $this->chemistry->id], ClassSubjectTeacher::where('class_id', $next->id)->whereNull('ends_on')->orderBy('id')->pluck('user_id')->all());
+        $this->assertSame([$this->physics->employeeId(), $this->chemistry->employeeId()], ClassSubjectTeacher::where('class_id', $next->id)->whereNull('ends_on')->orderBy('id')->pluck('teacher_id')->all());
     }
 
     // ---- the routine -----------------------------------------------------------------------------------------------
@@ -135,9 +135,9 @@ class MultiTeacherSubjectTest extends TestCase
 
         $science = collect(app(RoutineService::class)->subjectsOf($this->class))->firstWhere('name', 'Science');
 
-        $this->assertSame($this->physics->id, $science['teacher_id']);
+        $this->assertSame($this->physics->employeeId(), $science['teacher_id']);
         $this->assertSame('Physics Sir, Chemistry Madam', $science['teacher']);
-        $this->assertSame([$this->physics->id, $this->chemistry->id], array_column($science['teachers'], 'id'));
+        $this->assertSame([$this->physics->employeeId(), $this->chemistry->employeeId()], array_column($science['teachers'], 'id'));
     }
 
     public function test_a_subjects_periods_are_shared_between_its_teachers(): void
@@ -152,8 +152,8 @@ class MultiTeacherSubjectTest extends TestCase
 
         $by = ClassRoutineSlot::query()->selectRaw('teacher_id, COUNT(*) n')->groupBy('teacher_id')->pluck('n', 'teacher_id');
         $this->assertSame(8, $by->sum());
-        $this->assertEqualsWithDelta(4, $by[$this->physics->id], 1);
-        $this->assertEqualsWithDelta(4, $by[$this->chemistry->id], 1);
+        $this->assertEqualsWithDelta(4, $by[$this->physics->employeeId()], 1);
+        $this->assertEqualsWithDelta(4, $by[$this->chemistry->employeeId()], 1);
     }
 
     public function test_a_second_teacher_takes_the_periods_the_first_cannot(): void
@@ -202,7 +202,7 @@ class MultiTeacherSubjectTest extends TestCase
         $this->class->setSubjectTeachers('Science', [$this->physics, $this->chemistry]);
         $period = $svc->periodsForClass($this->class)->first();
 
-        $svc->setCell($this->class, 0, $period->id, 'Science', null, $this->chemistry->id);          // Chemistry Madam takes this period
+        $svc->setCell($this->class, 0, $period->id, 'Science', null, $this->chemistry->employeeId());          // Chemistry Madam takes this period
 
         $cell = $svc->grid($this->class)['cells']["0-{$period->id}"];
         $this->assertSame('Chemistry Madam', $cell['teacher']);                                         // who really takes it
@@ -222,26 +222,26 @@ class MultiTeacherSubjectTest extends TestCase
         $this->class->setSubjectTeachers('Science', [$this->physics, $this->chemistry, $third]);
         $periods = $svc->periodsForClass($this->class)->values();
 
-        $svc->setCell($this->class, 0, $periods[0]->id, 'Science', null, $this->chemistry->id);
-        $svc->setCell($this->class, 1, $periods[1]->id, 'Science', null, $this->physics->id);
+        $svc->setCell($this->class, 0, $periods[0]->id, 'Science', null, $this->chemistry->employeeId());
+        $svc->setCell($this->class, 1, $periods[1]->id, 'Science', null, $this->physics->employeeId());
         $svc->publish($this->class, $this->admin);
 
         // physics is busy in another class at Sunday's 1st period, so he cannot take over there
         $other = $this->makeClass('Class 8', 'A', null, ['subjects' => ['Bangla']]);
         $other->setSubjectTeachers('Bangla', [$this->physics]);
-        $svc->setCell($other, 0, $periods[0]->id, 'Bangla', null, $this->physics->id);
+        $svc->setCell($other, 0, $periods[0]->id, 'Bangla', null, $this->physics->employeeId());
 
         $moved = $this->class->setSubjectTeachers('Science', [$this->physics, $third]);          // Chemistry Madam is removed
 
         $this->assertSame(2, $moved['changed']);                                                   // her period, in the draft and in the published copy
         $this->assertSame(['Third Sir' => 1], $moved['moved']);
         $draft = $svc->grid($this->class)['cells'];
-        $this->assertSame($third->id, $draft["0-{$periods[0]->id}"]['teacher_id']);                // physics was busy then: the third teacher takes it
-        $this->assertSame($this->physics->id, $draft["1-{$periods[1]->id}"]['teacher_id']);        // untouched
+        $this->assertSame($third->employeeId(), $draft["0-{$periods[0]->id}"]['teacher_id']);                // physics was busy then: the third teacher takes it
+        $this->assertSame($this->physics->employeeId(), $draft["1-{$periods[1]->id}"]['teacher_id']);        // untouched
         $this->assertNotContains('Chemistry Madam', $draft["0-{$periods[0]->id}"]['all_teachers']);
 
         $published = $svc->grid($this->class, true)['cells'];
-        $this->assertSame($third->id, $published["0-{$periods[0]->id}"]['teacher_id']);            // the published routine no longer names her either
+        $this->assertSame($third->employeeId(), $published["0-{$periods[0]->id}"]['teacher_id']);            // the published routine no longer names her either
         $this->assertFalse($svc->grid($this->class)['changed']);                                   // and this is not an edit waiting to be published
     }
 
@@ -251,7 +251,7 @@ class MultiTeacherSubjectTest extends TestCase
         $svc = app(RoutineService::class);
         $this->class->setSubjectTeachers('Science', [$this->physics]);
         $p = $svc->periodsForClass($this->class)->first();
-        $svc->setCell($this->class, 0, $p->id, 'Science', null, $this->physics->id);
+        $svc->setCell($this->class, 0, $p->id, 'Science', null, $this->physics->employeeId());
 
         $r = $this->class->setSubjectTeachers('Science', []);
         $this->assertSame(['Sunday 1st'], $r['without']);                                          // the screen can say which period is left without a teacher
@@ -267,13 +267,13 @@ class MultiTeacherSubjectTest extends TestCase
         $this->bell();
         $svc = app(RoutineService::class);
         $this->class->setSubjectTeachers('Science', [$this->physics, $this->chemistry]);
-        $svc->setCell($this->class, 0, $svc->periodsForClass($this->class)->first()->id, 'Science', null, $this->chemistry->id);
+        $svc->setCell($this->class, 0, $svc->periodsForClass($this->class)->first()->id, 'Science', null, $this->chemistry->employeeId());
 
-        $this->actingAs($this->admin)->post(route('subject-teachers.assign'), ['class_id' => $this->class->id, 'subject' => 'Science', 'user_ids' => [$this->physics->id]])
+        $this->actingAs($this->admin)->post(route('subject-teachers.assign'), ['class_id' => $this->class->id, 'subject' => 'Science', 'teacher_ids' => [$this->physics->employeeId()]])
             ->assertSessionHas('success', fn ($m) => str_contains($m, 'In the routine, 1 period is now taken by Physics Sir'));
 
         // a change that takes nobody off the routine says nothing about it
-        $this->actingAs($this->admin)->post(route('subject-teachers.assign'), ['class_id' => $this->class->id, 'subject' => 'Science', 'user_ids' => [$this->physics->id, $this->chemistry->id]])
+        $this->actingAs($this->admin)->post(route('subject-teachers.assign'), ['class_id' => $this->class->id, 'subject' => 'Science', 'teacher_ids' => [$this->physics->employeeId(), $this->chemistry->employeeId()]])
             ->assertSessionHas('success', fn ($m) => ! str_contains($m, 'routine'));
     }
 }

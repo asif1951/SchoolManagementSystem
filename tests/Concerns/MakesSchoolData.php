@@ -13,10 +13,31 @@ trait MakesSchoolData
 {
     protected function makeUser(string $role = User::ROLE_USER, array $attrs = []): User
     {
-        return User::factory()->create(array_merge([
+        $user = User::factory()->create(array_merge([
             'role'   => $role,
             'status' => User::STATUS_ACTIVE,
         ], $attrs));
+
+        if ($role === User::ROLE_TEACHER) {
+            $this->hrRecord($user);
+        }
+
+        return $user;
+    }
+
+    /** the HR record behind an account (made once) */
+    protected function hrRecord(User $user, array $attrs = []): \App\Models\Hr\Employee
+    {
+        $record = \App\Models\Hr\Employee::where('user_id', $user->id)->first();
+
+        if (! $record) {
+            $record = new \App\Models\Hr\Employee($attrs + ['user_id' => $user->id, 'kind' => 'teacher', 'name_en' => $user->name, 'status' => $user->status === User::STATUS_ACTIVE ? 'active' : 'resigned']);
+            // an HR id is never the login's id: code that confuses the two must fail
+            $record->id = max((int) \App\Models\Hr\Employee::max('id'), $user->id) + 1000;
+            $record->save();
+        }
+
+        return $record;
     }
 
     /** Pass `teacher: $user` (or attrs['teacher']) to make that user the class teacher. */
@@ -36,6 +57,7 @@ trait MakesSchoolData
         $class->syncSubjects($subjects);
 
         if ($teacher) {
+            $this->hrRecord($teacher);
             $class->assignTeacher($teacher);
         }
 

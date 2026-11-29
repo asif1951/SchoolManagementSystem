@@ -2,6 +2,7 @@
 
 namespace App\Services\Attendance;
 
+use App\Models\Hr\Employee;
 use App\Models\Attendance\Leave;
 use App\Models\Attendance\Record;
 use App\Models\Attendance\Session;
@@ -44,7 +45,7 @@ class Register
         $slots = collect($routine->published_slots ?? $routine->slots()->get()->toArray())->where('day', $weekday);
         $periods = RoutinePeriod::whereIn('id', $slots->pluck('period_id'))->get()->keyBy('id');
         $subjects = DB::table('subjects')->whereIn('id', $slots->pluck('subject_id')->filter())->pluck('name', 'id');
-        $teachers = User::whereIn('id', $slots->pluck('teacher_id')->filter())->pluck('name', 'id');
+        $teachers = Employee::names($slots->pluck('teacher_id'));
         $sessions = Session::where(['class_id' => $class->id, 'mode' => 'period'])->whereDate('date', $date)->with('takenBy:id,name')->get()->keyBy('slot_key');
         $today = AcademicCalendar::today();
         $out = [];
@@ -92,7 +93,7 @@ class Register
         $recorded = Session::where('class_id', $class->id)->whereDate('date', $date)->orderBy('id')->get();
         // what is already recorded for the date decides; otherwise the mode in force that day
         $mode = $recorded->first()?->mode ?? $this->modes->for($class->id, $date);
-        $periods = $mode === 'period' ? array_map(fn ($p) => $p + ['mine' => $p['teacher_id'] === $user->id], $this->periods($class, $date, $day)) : [];
+        $periods = $mode === 'period' ? array_map(fn ($p) => $p + ['mine' => $p['teacher_id'] === $user->employeeId()], $this->periods($class, $date, $day)) : [];
         $slot = $mode === 'period' ? collect($periods)->firstWhere('period_id', $periodId) : null;
         $session = $mode === 'daily' ? $recorded->firstWhere('slot_key', 0) : ($slot ? $recorded->firstWhere('slot_key', $slot['period_id']) : null);
 
@@ -261,7 +262,7 @@ class Register
                     $session = Session::create([
                         'class_id' => $class->id, 'academic_year' => $class->academic_year, 'date' => $date, 'mode' => $sheet['mode'], 'slot_key' => $slot['period_id'] ?? 0,
                         'day_type' => $sheet['day']['working'] ? ($sheet['day']['type'] === 'makeup' ? 'makeup' : 'working') : $sheet['day']['type'],
-                        'substitute' => $slot && $slot['teacher_id'] && $slot['teacher_id'] !== $user->id,
+                        'substitute' => $slot && $slot['teacher_id'] && $slot['teacher_id'] !== $user->employeeId(),
                         'late_submission' => $sheet['mode'] === 'daily' && $deadline && ($date < $local->toDateString() || $local->format('H:i') > $deadline),
                         'taken_by' => $user->id, 'submitted_at' => $now,
                     ] + ($slot ? array_intersect_key($slot, array_flip(['period_id', 'period_name', 'starts_at', 'ends_at', 'subject_id', 'subject_name', 'teacher_id', 'teacher_name'])) : []));
@@ -320,15 +321,17 @@ class Register
     /** a submitted period counts as "class held" in the Daily Teaching Log, so it is not entered twice */
     private function markClassHeld(User $user, Session $s): void
     {
-        if (! $s->subject_id || ! $s->period_id || ! ($s->teacher_id || $user->isTeacher())) {
+        $me = $user->employeeId() > 0 ? $user->employeeId() : null;
+
+        if (! $s->subject_id || ! $s->period_id || ! ($s->teacher_id || $me)) {
             return;
         }
 
-        $teacher = $s->teacher_id ?? $user->id;
+        $teacher = $s->teacher_id ?? $me;
 
         $added = DB::table('teaching_logs')->insertOrIgnore([
             'log_date' => $s->date->toDateString(), 'class_id' => $s->class_id, 'period_id' => $s->period_id,
-            'subject_id' => $s->subject_id, 'teacher_id' => $teacher, 'substitute_id' => $s->substitute && $user->isTeacher() ? $user->id : null, 'kind' => 'regular',
+            'subject_id' => $s->subject_id, 'teacher_id' => $teacher, 'substitute_id' => $s->substitute ? $me : null, 'kind' => 'regular',
             'plan_id' => TeachingPlan::where(['teacher_id' => $teacher, 'class_id' => $s->class_id, 'subject_id' => $s->subject_id])->value('id'),
             'held' => true, 'coverage' => 0, 'note' => __('attendance.class_held_note'), 'created_by' => $user->id, 'created_at' => now(), 'updated_at' => now(),
         ]);

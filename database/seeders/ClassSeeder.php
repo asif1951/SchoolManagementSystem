@@ -4,7 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\SchoolClass;
 use App\Models\StudyGroup;
-use App\Models\User;
+use App\Models\ClassTeacherAssignment;
+use App\Models\Hr\Employee;
 use Illuminate\Database\Seeder;
 
 /**
@@ -22,7 +23,7 @@ class ClassSeeder extends Seeder
 
         $year     = (string) (config('demo.year') ?: now()->year);
         $groups   = StudyGroup::pluck('id', 'name');
-        $teachers = User::query()->where('role', User::ROLE_TEACHER)->where('status', User::STATUS_ACTIVE)->orderBy('id')->get();
+        $teachers = Employee::teachers()->orderBy('id')->get();
 
         $plan = [];
         for ($n = 1; $n <= 8; $n++) {
@@ -39,7 +40,7 @@ class ClassSeeder extends Seeder
         }
 
         // prefer teachers who are not yet a class teacher anywhere
-        $busy  = SchoolClass::query()->whereNotNull('class_teacher_id')->pluck('class_teacher_id')->flip();
+        $busy  = ClassTeacherAssignment::query()->current()->pluck('teacher_id')->flip();
         $free  = $teachers->reject(fn ($t) => $busy->has($t->id))->values();
         $pool  = $free->isNotEmpty() ? $free : $teachers;
         $taken = 0;

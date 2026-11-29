@@ -2,6 +2,7 @@
 
 namespace App\Services\Teaching;
 
+use App\Models\Hr\Employee;
 use App\Models\AuditLog;
 use App\Models\RoutinePeriod;
 use App\Models\Teaching\TeachingLog;
@@ -263,7 +264,7 @@ class DailyLog
 
         $substitute = ! empty($d['substitute_id']) ? (int) $d['substitute_id'] : null;
 
-        if ($substitute && ($substitute === $teacherId || ! User::whereKey($substitute)->where('role', User::ROLE_TEACHER)->exists())) {
+        if ($substitute && ($substitute === $teacherId || ! Employee::whereKey($substitute)->where('kind', 'teacher')->exists())) {
             $this->fail('bad_substitute');
         }
 

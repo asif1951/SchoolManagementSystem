@@ -28,12 +28,12 @@ class TeachingLog extends Model
 
     public function teacher()
     {
-        return $this->belongsTo(User::class, 'teacher_id');
+        return $this->belongsTo(\App\Models\Hr\Employee::class, 'teacher_id');
     }
 
     public function substitute()
     {
-        return $this->belongsTo(User::class, 'substitute_id');
+        return $this->belongsTo(\App\Models\Hr\Employee::class, 'substitute_id');
     }
 
     public function item()

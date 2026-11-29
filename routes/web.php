@@ -173,10 +173,6 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::delete('/notices/{notice}', [NoticeController::class, 'destroy'])->name('notices.destroy');
         Route::post('/notices/{notice}/toggle-featured', [NoticeController::class, 'toggleFeatured'])->name('notices.toggle-featured');
 
-        Route::get('/teachers-staff', [TeacherController::class, 'index'])->name('teachers-staff');
-        Route::post('/teachers-staff', [TeacherController::class, 'store'])->name('teachers-staff.store');
-        Route::post('/teachers-staff/{teacher}', [TeacherController::class, 'update'])->name('teachers-staff.update');
-        Route::delete('/teachers-staff/{teacher}', [TeacherController::class, 'destroy'])->name('teachers-staff.destroy');
 
         Route::inertia('/gallery', 'WebsiteManagement/Gallery')->name('gallery');
     });

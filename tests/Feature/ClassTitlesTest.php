@@ -18,7 +18,7 @@ class ClassTitlesTest extends TestCase
     {
         $teacher = $this->makeUser(User::ROLE_TEACHER);
 
-        return $over + ['className' => 'Class 1', 'section' => 'A', 'academicYear' => (string) now()->year, 'classTeacher' => $teacher->id, 'status' => 'active'];
+        return $over + ['className' => 'Class 1', 'section' => 'A', 'academicYear' => (string) now()->year, 'classTeacher' => $teacher->employeeId(), 'status' => 'active'];
     }
 
     public function test_titles_are_optional_and_labels_fall_back_to_the_names(): void
@@ -57,11 +57,11 @@ class ClassTitlesTest extends TestCase
         $admin = $this->makeUser(User::ROLE_ADMIN);
         $teacher = $this->makeUser(User::ROLE_TEACHER);
 
-        $this->actingAs($admin)->post(route('classesmanagement.store'), $this->payload(['classTeacher' => $teacher->id]))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('classesmanagement.store'), $this->payload(['classTeacher' => $teacher->employeeId()]))->assertSessionHasNoErrors();
         $class = SchoolClass::where('class_name', 'Class 1')->firstOrFail();
         $this->assertNull($class->class_title);
 
-        $edit = fn (array $o) => $this->actingAs($admin)->put(route('classesmanagement.update', $class->id), $this->payload(['classTeacher' => $teacher->id] + $o))->assertSessionHasNoErrors();
+        $edit = fn (array $o) => $this->actingAs($admin)->put(route('classesmanagement.update', $class->id), $this->payload(['classTeacher' => $teacher->employeeId()] + $o))->assertSessionHasNoErrors();
 
         $edit(['classTitle' => 'Podma', 'sectionTitle' => 'Rose']);
         $this->assertSame(['Podma', 'Rose'], [$class->fresh()->class_title, $class->fresh()->section_title]);

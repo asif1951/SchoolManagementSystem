@@ -3,7 +3,7 @@ import Shell from '@/Components/Exams/Shell.vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 
-const props = defineProps({ kind: String, person: Object, documents: Array, trainings: Array, leftStatuses: Object, can: Object })
+const props = defineProps({ kind: String, person: Object, documents: Array, trainings: Array, leftStatuses: Object, can: Object, login: Object, workload: Object, roles: Array })
 const teachers = computed(() => props.kind === 'teachers')
 const active = computed(() => props.person.status === 'active')
 const rows = (list) => list.filter(([, v]) => v !== null && v !== '' && v !== undefined)
@@ -16,9 +16,12 @@ const blocks = computed(() => {
     ]
 })
 const leaving = ref(false)
-const move = useForm({ status: 'retired', left_on: new Date().toISOString().slice(0, 10), leaving_reason: '' })
+const move = useForm({ status: 'retired', left_on: new Date().toISOString().slice(0, 10), leaving_reason: '', login: true })
+const holds = computed(() => !!props.workload && (props.workload.class_teacher.length + props.workload.subjects.length + props.workload.periods > 0))
+const account = useForm({ email: props.person.email ?? '', password: '', role: props.kind === 'teachers' ? 'teacher' : '' })
+const giveLogin = () => account.post(route('hr.people.login', [props.kind, props.person.id]), { preserveScroll: true, onSuccess: () => account.reset('password') })
 const leave = () => move.post(route('hr.people.status', [props.kind, props.person.id]), { preserveScroll: true, onSuccess: () => { leaving.value = false } })
-const rejoin = () => { if (window.confirm(`Move ${props.person.name_en} back to the current list?`)) router.post(route('hr.people.status', [props.kind, props.person.id]), { status: 'active' }, { preserveScroll: true }) }
+const rejoin = () => { if (window.confirm(`Move ${props.person.name_en} back to the current list${props.login ? ' and switch the login on again' : ''}?`)) router.post(route('hr.people.status', [props.kind, props.person.id]), { status: 'active', login: !!props.login }, { preserveScroll: true }) }
 const doc = useForm({ title: '', file: null })
 const picker = ref(null)
 const upload = () => doc.post(route('hr.people.documents.store', [props.kind, props.person.id]), { preserveScroll: true, forceFormData: true, onSuccess: () => { doc.reset(); picker.value.value = '' } })
@@ -40,9 +43,33 @@ const removeDoc = (d) => { if (window.confirm(`Remove "${d.title}"?`)) router.de
             <label><span class="field-label">Left as</span><select v-model="move.status" class="field"><option v-for="(label, k) in leftStatuses" :key="k" :value="k">{{ label }}</option></select></label>
             <label><span class="field-label">Leaving date</span><input v-model="move.left_on" type="date" class="field" required></label>
             <label class="sm:col-span-3"><span class="field-label">Reason</span><textarea v-model="move.leaving_reason" rows="2" class="field" maxlength="500" required /></label>
+            <div v-if="holds" class="rounded-md border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-950 sm:col-span-3">
+                <p class="font-semibold">This will be handed back; give it to someone else afterwards.</p>
+                <p v-if="workload.class_teacher.length"><b>Class teacher:</b> {{ workload.class_teacher.join(', ') }}</p>
+                <p v-if="workload.subjects.length"><b>Subjects:</b> {{ workload.subjects.join(' · ') }}</p>
+                <p v-if="workload.periods"><b>Routine periods:</b> {{ workload.periods }} (another teacher of the subject takes them where free)</p>
+            </div>
+            <label v-if="login" class="flex items-center gap-2 text-sm sm:col-span-3"><input v-model="move.login" type="checkbox"> Switch off the login ({{ login.email }})</label>
             <p v-for="(e, k) in move.errors" :key="k" class="text-sm text-red-700 sm:col-span-3">{{ e }}</p>
             <div class="flex gap-2 sm:col-span-3"><button type="submit" class="btn btn-primary" :disabled="move.processing">Move to old list</button><button type="button" class="btn" @click="leaving = false">Cancel</button></div>
         </form>
+
+        <p v-if="person.incomplete" class="mb-3 rounded-md border border-yellow-300 bg-yellow-50 px-4 py-2.5 text-sm text-yellow-950"><b>Incomplete record.</b> Add the gender, mobile, designation and joining date (Edit). Leave cannot be applied until then.</p>
+        <section class="mb-4 rounded-lg border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+            <h2 class="mb-1 font-semibold">Login</h2>
+            <p v-if="login">{{ login.email }} · role {{ login.role }} <span class="badge ml-1" :class="login.status === 'active' ? 'bg-green-100 text-green-900' : 'bg-slate-200 text-slate-700'">{{ login.status }}</span></p>
+            <template v-else-if="can.accounts && active">
+                <p class="mb-2 text-slate-500">No login yet. Give an email and password to make one, or the email of an existing account to link it.</p>
+                <form class="flex flex-wrap items-end gap-2" @submit.prevent="giveLogin">
+                    <label><span class="field-label">Email</span><input v-model="account.email" type="email" class="field !w-64" required></label>
+                    <label><span class="field-label">Password (new account)</span><input v-model="account.password" type="password" minlength="8" class="field" autocomplete="new-password"></label>
+                    <label><span class="field-label">Role</span><select v-model="account.role" class="field" required><option value="" disabled>Choose</option><option v-for="r in roles" :key="r.slug" :value="r.slug">{{ r.name }}</option></select></label>
+                    <button type="submit" class="btn btn-primary" :disabled="account.processing">Create or link</button>
+                </form>
+                <p v-for="(e, k) in account.errors" :key="k" class="mt-1 text-red-700">{{ e }}</p>
+            </template>
+            <p v-else class="text-slate-500">No login.</p>
+        </section>
 
         <div class="grid gap-4 lg:grid-cols-[14rem_1fr]">
             <aside class="self-start rounded-lg border border-slate-200 bg-white p-4 text-center dark:border-slate-800 dark:bg-slate-900">

@@ -9,6 +9,7 @@ use App\Models\Teaching\LessonPlan;
 use App\Models\Teaching\SyllabusChapter;
 use App\Models\Teaching\TeachingLog;
 use App\Models\Teaching\TeachingPlan;
+use App\Models\Hr\Employee;
 use App\Models\User;
 use App\Notifications\TeachingNotice;
 use App\Services\RoutineService;
@@ -86,12 +87,12 @@ class TeachingPlanDemoSeeder extends Seeder
 
     private function assignments(string $year)
     {
-        return DB::table('class_subject_teachers as t')->join('classes as c', 'c.id', '=', 't.class_id')->join('subjects as s', 's.name', '=', 't.subject')
-            ->join('users as u', 'u.id', '=', 't.user_id')->whereNull('t.ends_on')->where('c.academic_year', $year)->where('u.status', User::STATUS_ACTIVE)
+        return DB::table('class_subject_teachers as t')->join('classes as c', 'c.id', '=', 't.class_id')->join('subjects as s', 's.id', '=', 't.subject_id')
+            ->join('employees as u', 'u.id', '=', 't.teacher_id')->whereNull('t.ends_on')->where('c.academic_year', $year)->where('u.status', 'active')
             // classes that have a routine first, so the daily log has something to show
             ->leftJoin('class_routines as r', 'r.class_id', '=', 'c.id')
             ->orderByRaw('r.id IS NULL')->orderBy('c.id')->orderBy('s.id')->limit(self::MAX_PLANS)
-            ->get(['t.class_id', 's.id as subject_id', 's.name as subject', 't.user_id', 'c.class_name']);
+            ->get(['t.class_id', 's.id as subject_id', 's.name as subject', 't.teacher_id', 'c.class_name']);
     }
 
     /** an empty school: demo teachers, classes, subject teachers and a published routine */
@@ -116,7 +117,7 @@ class TeachingPlanDemoSeeder extends Seeder
                     $i = ($k + $n + $day) % count($subjects);
 
                     try {
-                        $routines->setCell($class, $day, $period->id, $subjects[$i], null, $teachers->get($subjects[$i])?->user_id);
+                        $routines->setCell($class, $day, $period->id, $subjects[$i], null, $teachers->get($subjects[$i])?->teacher_id);
                     } catch (ValidationException) {
                         // the teacher is busy with a routine that was there before: leave the period empty
                     }
@@ -125,7 +126,7 @@ class TeachingPlanDemoSeeder extends Seeder
 
             if ($routines->grid($class)['filled'] > 0) {
                 try {
-                    $routines->publish($class, User::find($teachers->first()->user_id));
+                    $routines->publish($class, User::find(Employee::whereKey($teachers->first()->teacher_id)->value('user_id')) ?? $this->headTeacher());
                 } catch (ValidationException) {
                     // stays a draft; the daily log reads the draft then
                 }
@@ -170,11 +171,11 @@ class TeachingPlanDemoSeeder extends Seeder
         $made = collect();
 
         foreach ($assignments->values() as $n => $a) {
-            if (TeachingPlan::where(['class_id' => $a->class_id, 'subject_id' => $a->subject_id, 'teacher_id' => $a->user_id])->exists()) {
+            if (TeachingPlan::where(['class_id' => $a->class_id, 'subject_id' => $a->subject_id, 'teacher_id' => $a->teacher_id])->exists()) {
                 continue;
             }
 
-            $plan = app(PlanService::class)->create(SchoolClass::find($a->class_id), Subject::find($a->subject_id), User::find($a->user_id));
+            $plan = app(PlanService::class)->create(SchoolClass::find($a->class_id), Subject::find($a->subject_id), Employee::find($a->teacher_id));
             app(Scheduler::class)->auto($plan);
 
             // compared with the calendar: ahead, on track, a little behind, far behind
@@ -204,7 +205,7 @@ class TeachingPlanDemoSeeder extends Seeder
         $daily = app(DailyLog::class);
         $calendar = app(Calendar::class);
         $days = $calendar->teachingDays(Carbon::parse($today)->subDays(30)->toDateString(), Carbon::parse($today)->subDay()->toDateString());
-        $teachers = User::where('role', User::ROLE_TEACHER)->where('status', User::STATUS_ACTIVE)->orderBy('id')->pluck('id');
+        $teachers = Employee::teachers()->orderBy('id')->pluck('id');
         $reasons = ['School event', 'Teacher absent', 'Exam', 'Holiday'];
         $count = 0;
 
@@ -256,6 +257,12 @@ class TeachingPlanDemoSeeder extends Seeder
         return $count;
     }
 
+    /** the login of a teacher, for the records that name who did something */
+    private function loginOf(int $employeeId): ?int
+    {
+        return Employee::whereKey($employeeId)->value('user_id');
+    }
+
     /** one log; a routine period already logged is left alone */
     private function log(TeachingPlan $plan, string $date, ?int $periodId, array $data): bool
     {
@@ -264,7 +271,7 @@ class TeachingPlanDemoSeeder extends Seeder
         }
 
         TeachingLog::create($data + ['log_date' => $date, 'class_id' => $plan->class_id, 'subject_id' => $plan->subject_id, 'teacher_id' => $plan->teacher_id,
-            'period_id' => $periodId, 'kind' => $periodId ? 'regular' : 'extra', 'plan_id' => $plan->id, 'created_by' => $plan->teacher_id]);
+            'period_id' => $periodId, 'kind' => $periodId ? 'regular' : 'extra', 'plan_id' => $plan->id, 'created_by' => $this->loginOf($plan->teacher_id)]);
 
         return true;
     }
@@ -281,7 +288,7 @@ class TeachingPlanDemoSeeder extends Seeder
             }
 
             foreach ($item->chapter->topics->take(2)->values() as $n => $topic) {
-                $lesson = LessonPlan::firstOrCreate(['owner_id' => $plan->teacher_id, 'class_id' => $plan->class_id, 'subject_id' => $plan->subject_id, 'topic_id' => $topic->id, 'is_template' => false], [
+                $lesson = LessonPlan::firstOrCreate(['owner_id' => $this->loginOf($plan->teacher_id), 'class_id' => $plan->class_id, 'subject_id' => $plan->subject_id, 'topic_id' => $topic->id, 'is_template' => false], [
                     'chapter_id' => $item->chapter_id, 'title' => $topic->name, 'duration' => 40, 'lesson_date' => Carbon::parse($today)->addDays($n + 1)->toDateString(),
                     'objectives' => "Students understand the main idea of {$topic->name}.", 'outcomes' => 'Students can explain it with an example.',
                     'method' => 'Short explanation, questions, group practice.', 'materials' => 'Textbook, board, work sheet.', 'assessment' => 'Three oral questions at the end.',
@@ -291,7 +298,7 @@ class TeachingPlanDemoSeeder extends Seeder
             }
 
             if ($k < 2) {
-                $template = LessonPlan::firstOrCreate(['owner_id' => $plan->teacher_id, 'subject_id' => $plan->subject_id, 'is_template' => true, 'title' => $k ? 'Revision class' : 'New topic class'], [
+                $template = LessonPlan::firstOrCreate(['owner_id' => $this->loginOf($plan->teacher_id), 'subject_id' => $plan->subject_id, 'is_template' => true, 'title' => $k ? 'Revision class' : 'New topic class'], [
                     'duration' => 40, 'objectives' => 'State what students should learn.', 'method' => '5 min recap, 20 min teaching, 10 min practice, 5 min questions.', 'assessment' => 'Exit questions.',
                 ]);
                 $count += $template->wasRecentlyCreated ? 1 : 0;
@@ -324,7 +331,7 @@ class TeachingPlanDemoSeeder extends Seeder
 
             $kind = in_array($status, ['approved', 'returned'], true) ? $status : 'comment';
             $plan->reviews()->create(['user_id' => $head->id, 'kind' => $kind, 'body' => $comment]);
-            User::find($plan->teacher_id)?->notify(new TeachingNotice($kind === 'comment' ? 'notify.review' : "notify.{$kind}", ['name' => $head->name], "/teaching/plans/{$plan->id}"));
+            User::find($this->loginOf($plan->teacher_id))?->notify(new TeachingNotice($kind === 'comment' ? 'notify.review' : "notify.{$kind}", ['name' => $head->name], "/teaching/plans/{$plan->id}"));
         }
     }
 }

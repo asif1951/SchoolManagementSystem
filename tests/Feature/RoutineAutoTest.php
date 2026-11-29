@@ -208,7 +208,7 @@ class RoutineAutoTest extends TestCase
         $c = $this->section('Class 6', 'A', ['Math' => [3, 1], 'English' => [3, 1]]);
         $p = $this->svc->periodsForClass($c)->where('is_break', false)->values();
 
-        $this->svc->setCell($c, 0, $p[0]->id, 'Math', null, $this->t['math']->id);                // placed by hand
+        $this->svc->setCell($c, 0, $p[0]->id, 'Math', null, $this->t['math']->employeeId());                // placed by hand
 
         $r = $this->gen->run(collect([$c]), ['seed' => 2, 'keep_existing' => true]);
         $this->gen->apply($r, collect([$c]), true);
@@ -249,7 +249,7 @@ class RoutineAutoTest extends TestCase
         $this->gen->apply($r, collect([$a]), false);
 
         $perDay = [];
-        foreach ($this->load()[$this->t['math']->id] ?? [] as $s) {
+        foreach ($this->load()[$this->t['math']->employeeId()] ?? [] as $s) {
             $perDay[$s[0]] = ($perDay[$s[0]] ?? 0) + 1;
         }
 
@@ -264,8 +264,8 @@ class RoutineAutoTest extends TestCase
         $c = $this->section('Class 6', 'A', ['Math' => [2, 1]]);
         $common = $this->svc->periodsForClass($c)->where('is_break', false)->values();
 
-        $this->svc->setCell($c, 0, $common[0]->id, 'Math', null, $this->t['math']->id);
-        $this->svc->setCell($c, 1, $common[2]->id, 'Math', null, $this->t['math']->id);
+        $this->svc->setCell($c, 0, $common[0]->id, 'Math', null, $this->t['math']->employeeId());
+        $this->svc->setCell($c, 1, $common[2]->id, 'Math', null, $this->t['math']->employeeId());
         $this->svc->publish($c, $this->admin);
         $this->assertSame('common', $this->svc->periodSource($c));
 
@@ -294,7 +294,7 @@ class RoutineAutoTest extends TestCase
     {
         $c = $this->section('Class 6', 'A', ['Math' => [2, 1]]);
         $p = $this->svc->periodsForClass($c)->where('is_break', false)->values();
-        $this->svc->setCell($c, 0, $p[4]->id, 'Math', null, $this->t['math']->id);               // the 5th period
+        $this->svc->setCell($c, 0, $p[4]->id, 'Math', null, $this->t['math']->employeeId());               // the 5th period
         $this->svc->publish($c, $this->admin);
 
         $this->svc->saveClassPeriods($c, [['name' => '1st', 'starts_at' => '09:00', 'ends_at' => '09:45'], ['name' => '2nd', 'starts_at' => '09:45', 'ends_at' => '10:30']]);   // only two now
@@ -431,16 +431,16 @@ class RoutineAutoTest extends TestCase
         $first = $this->svc->periodsForClass($eight)->where('is_break', false)->values();
 
         // by hand: Sunday's 1st period in Class 8, then the same time in Class 9 is refused, with the reason
-        $this->svc->setCell($eight, 0, $first[0]->id, 'Bangla', null, $shadhon->id);
+        $this->svc->setCell($eight, 0, $first[0]->id, 'Bangla', null, $shadhon->employeeId());
 
         try {
-            $this->svc->setCell($nine, 0, $first[0]->id, 'Bangla', null, $shadhon->id);
+            $this->svc->setCell($nine, 0, $first[0]->id, 'Bangla', null, $shadhon->employeeId());
             $this->fail('Mr Shadhon was put in two classes at once');
         } catch (\Illuminate\Validation\ValidationException $e) {
             $this->assertStringContainsString('Mr Shadhon already teaches Class 8 A on Sunday', $e->errors()['teacher_id'][0]);
         }
 
-        $this->svc->setCell($nine, 0, $first[1]->id, 'Bangla', null, $shadhon->id);          // the next period is free: fine
+        $this->svc->setCell($nine, 0, $first[1]->id, 'Bangla', null, $shadhon->employeeId());          // the next period is free: fine
         $this->svc->clearAll($eight);
         $this->svc->clearAll($nine);
 
@@ -453,6 +453,6 @@ class RoutineAutoTest extends TestCase
         $this->gen->apply($r, collect([$eight, $nine]), false);
 
         $this->assertNoTeacherIsInTwoPlaces();
-        $this->assertSame(12, count($this->load()[$shadhon->id]));                            // all 12 Bangla periods placed, none overlapping
+        $this->assertSame(12, count($this->load()[$shadhon->employeeId()]));                            // all 12 Bangla periods placed, none overlapping
     }
 }

@@ -82,11 +82,11 @@ class SubjectTeacherTest extends TestCase
         $newTeacher = $this->makeUser(User::ROLE_TEACHER, ['name' => 'Selim']);
 
         $assign = fn (?int $id) => $this->actingAs($this->admin)->post('/subject-teachers', [
-            'class_id' => $this->class->id, 'subject' => 'Math', 'user_id' => $id,
+            'class_id' => $this->class->id, 'subject' => 'Math', 'teacher_id' => $id,
         ]);
 
-        $assign($newTeacher->id)->assertSessionHas('success');
-        $this->assertSame($newTeacher->id, $this->class->currentSubjectTeachers()->get('Math')->user_id);
+        $assign($newTeacher->employeeId())->assertSessionHas('success');
+        $this->assertSame($newTeacher->employeeId(), $this->class->currentSubjectTeachers()->get('Math')->teacher_id);
 
         // Rahim lost the subject -> loses access to the sheet
         $exam = \App\Models\Exam::create(['academic_year' => (string) $this->class->academic_year, 'name' => 'Final Examination', 'status' => 'open']);
@@ -96,7 +96,7 @@ class SubjectTeacherTest extends TestCase
         $assign(null)->assertSessionHas('success');
         $this->assertNull($this->class->currentSubjectTeachers()->get('Math'));
 
-        $history = ClassSubjectTeacher::where('class_id', $this->class->id)->where('subject', 'Math')->orderBy('id')->pluck('teacher_name')->all();
+        $history = ClassSubjectTeacher::where('class_id', $this->class->id)->ofSubject('Math')->orderBy('id')->get()->pluck('teacher_name')->all();
         $this->assertSame(['Rahim', 'Selim'], $history);   // both stints kept
     }
 
@@ -105,15 +105,15 @@ class SubjectTeacherTest extends TestCase
         $parent = $this->makeUser(User::ROLE_USER);
 
         // not a teacher account
-        $this->actingAs($this->admin)->post('/subject-teachers', ['class_id' => $this->class->id, 'subject' => 'Math', 'user_id' => $parent->id])
-            ->assertSessionHasErrors('user_id');
+        $this->actingAs($this->admin)->post('/subject-teachers', ['class_id' => $this->class->id, 'subject' => 'Math', 'teacher_id' => $parent->employeeId()])
+            ->assertSessionHasErrors('teacher_id');
 
         // a subject the class does not have
-        $this->actingAs($this->admin)->post('/subject-teachers', ['class_id' => $this->class->id, 'subject' => 'Astrology', 'user_id' => $this->mathTeacher->id])
+        $this->actingAs($this->admin)->post('/subject-teachers', ['class_id' => $this->class->id, 'subject' => 'Astrology', 'teacher_id' => $this->mathTeacher->employeeId()])
             ->assertSessionHas('error');
 
         // teachers cannot assign teachers
-        $this->actingAs($this->classTeacher)->post('/subject-teachers', ['class_id' => $this->class->id, 'subject' => 'Math', 'user_id' => null])
+        $this->actingAs($this->classTeacher)->post('/subject-teachers', ['class_id' => $this->class->id, 'subject' => 'Math', 'teacher_id' => null])
             ->assertForbidden();
         $this->actingAs($this->classTeacher)->get('/subject-teachers')->assertForbidden();
         $this->actingAs($this->admin)->get('/subject-teachers')->assertOk();
@@ -124,7 +124,7 @@ class SubjectTeacherTest extends TestCase
         $this->class->assignSubjectTeacher('Math', $this->mathTeacher);
         $this->class->assignSubjectTeacher('Math', $this->mathTeacher);
 
-        $this->assertSame(1, ClassSubjectTeacher::where('class_id', $this->class->id)->where('subject', 'Math')->count());
+        $this->assertSame(1, ClassSubjectTeacher::where('class_id', $this->class->id)->ofSubject('Math')->count());
     }
 
     public function test_next_years_classes_inherit_the_subject_teachers(): void

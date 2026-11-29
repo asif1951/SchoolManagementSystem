@@ -71,7 +71,7 @@ class RoutineTest extends TestCase
 
     public function test_a_cell_takes_a_class_subject_and_its_teacher(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
 
         $cell = $this->svc->grid($this->a)['cells']["0-{$this->p1->id}"];
         $this->assertSame('Math', $cell['subject']);
@@ -83,10 +83,10 @@ class RoutineTest extends TestCase
         $grid = $this->svc->grid($this->a);
         $byName = collect($grid['subjects'])->keyBy('name');
 
-        $this->assertSame($this->rahim->id, $byName['Math']['teacher_id']);
-        $this->assertSame($this->karim->id, $byName['English']['teacher_id']);
+        $this->assertSame($this->rahim->employeeId(), $byName['Math']['teacher_id']);
+        $this->assertSame($this->karim->employeeId(), $byName['English']['teacher_id']);
         $this->assertSame($this->karim->name, $grid['class']['class_teacher']);
-        $this->assertSame($this->rahim->id, collect($this->svc->grid($this->b)['subjects'])->keyBy('name')['English']['teacher_id']);   // section B differs
+        $this->assertSame($this->rahim->employeeId(), collect($this->svc->grid($this->b)['subjects'])->keyBy('name')['English']['teacher_id']);   // section B differs
     }
 
     public function test_only_the_classes_own_subjects_real_periods_and_working_days_are_accepted(): void
@@ -110,10 +110,10 @@ class RoutineTest extends TestCase
 
     public function test_a_teacher_cannot_be_in_two_classes_at_the_same_time(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
 
         try {
-            $this->cellOf($this->b, 0, $this->p1, 'Math', $this->rahim->id);
+            $this->cellOf($this->b, 0, $this->p1, 'Math', $this->rahim->employeeId());
             $this->fail('the clash should be refused');
         } catch (ValidationException $e) {
             $this->assertStringContainsString($this->rahim->name, $e->errors()['teacher_id'][0]);
@@ -121,8 +121,8 @@ class RoutineTest extends TestCase
         }
 
         // another period, or another day, is fine
-        $this->cellOf($this->b, 0, $this->p2, 'Math', $this->rahim->id);
-        $this->cellOf($this->b, 1, $this->p1, 'Math', $this->rahim->id);
+        $this->cellOf($this->b, 0, $this->p2, 'Math', $this->rahim->employeeId());
+        $this->cellOf($this->b, 1, $this->p1, 'Math', $this->rahim->employeeId());
         $this->assertSame(3, ClassRoutineSlot::count());
     }
 
@@ -137,16 +137,16 @@ class RoutineTest extends TestCase
         $d1 = RoutinePeriod::create(['shift_id' => $day->id, 'name' => '1st', 'starts_at' => '10:20', 'ends_at' => '11:00', 'sort_order' => 1]);
         $m2 = RoutinePeriod::create(['shift_id' => $morning->id, 'name' => '2nd', 'starts_at' => '10:40', 'ends_at' => '11:20', 'sort_order' => 1]);
 
-        $this->svc->setCell($this->a->fresh(), 0, $m2->id, 'Math', null, $this->rahim->id);
+        $this->svc->setCell($this->a->fresh(), 0, $m2->id, 'Math', null, $this->rahim->employeeId());
 
         $this->expectException(ValidationException::class);
-        $this->svc->setCell($this->b->fresh(), 0, $d1->id, 'Math', null, $this->rahim->id);
+        $this->svc->setCell($this->b->fresh(), 0, $d1->id, 'Math', null, $this->rahim->employeeId());
     }
 
     public function test_clearing_a_cell_and_replacing_it(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
-        $this->cellOf($this->a, 0, $this->p1, 'English', $this->karim->id);          // replaces
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
+        $this->cellOf($this->a, 0, $this->p1, 'English', $this->karim->employeeId());          // replaces
         $this->assertSame(1, ClassRoutineSlot::count());
         $this->assertSame('English', $this->svc->grid($this->a)['cells']["0-{$this->p1->id}"]['subject']);
 
@@ -165,9 +165,9 @@ class RoutineTest extends TestCase
 
     public function test_copying_a_day_keeps_the_teachers_free_and_reports_what_it_skipped(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
-        $this->cellOf($this->a, 0, $this->p2, 'English', $this->karim->id);
-        $this->cellOf($this->b, 1, $this->p1, 'Math', $this->rahim->id);               // rahim is busy in 6B on Monday, 1st
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
+        $this->cellOf($this->a, 0, $this->p2, 'English', $this->karim->employeeId());
+        $this->cellOf($this->b, 1, $this->p1, 'Math', $this->rahim->employeeId());               // rahim is busy in 6B on Monday, 1st
 
         $r = $this->svc->copyDay($this->a, 0, [1, 2]);
 
@@ -179,19 +179,19 @@ class RoutineTest extends TestCase
 
     public function test_copying_from_a_sister_section_uses_this_sections_own_subject_teachers(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'English', $this->karim->id);
-        $this->cellOf($this->a, 0, $this->p2, 'Math', $this->rahim->id);
+        $this->cellOf($this->a, 0, $this->p1, 'English', $this->karim->employeeId());
+        $this->cellOf($this->a, 0, $this->p2, 'Math', $this->rahim->employeeId());
 
         $r = $this->svc->copyFromClass($this->b, $this->a);
 
         $cells = $this->svc->grid($this->b)['cells'];
-        $this->assertSame($this->rahim->id, $cells["0-{$this->p1->id}"]['teacher_id']);      // 6B's English teacher is rahim, not karim
+        $this->assertSame($this->rahim->employeeId(), $cells["0-{$this->p1->id}"]['teacher_id']);      // 6B's English teacher is rahim, not karim
         $this->assertSame('English', $cells["0-{$this->p1->id}"]['subject']);
     }
 
     public function test_publishing_freezes_a_copy_and_later_edits_wait_for_the_next_publish(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
         $this->assertFalse($this->svc->grid($this->a)['published']);
 
         $this->svc->publish($this->a, $this->admin);
@@ -199,7 +199,7 @@ class RoutineTest extends TestCase
         $this->assertTrue($g['published']);
         $this->assertFalse($g['changed']);
 
-        $this->cellOf($this->a, 0, $this->p2, 'English', $this->karim->id);             // an edit after publishing
+        $this->cellOf($this->a, 0, $this->p2, 'English', $this->karim->employeeId());             // an edit after publishing
         $this->assertTrue($this->svc->grid($this->a)['changed']);
         $this->assertCount(1, $this->svc->grid($this->a, true)['cells']);             // what people see is unchanged
         $this->assertCount(2, $this->svc->grid($this->a)['cells']);
@@ -221,15 +221,15 @@ class RoutineTest extends TestCase
 
     public function test_the_teachers_week_is_collected_across_classes(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
-        $this->cellOf($this->b, 0, $this->p2, 'Math', $this->rahim->id);
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
+        $this->cellOf($this->b, 0, $this->p2, 'Math', $this->rahim->employeeId());
         $this->svc->publish($this->a, $this->admin);
 
-        $draft = $this->svc->teacherGrid($this->rahim->id, false);
+        $draft = $this->svc->teacherGrid($this->rahim->employeeId(), false);
         $this->assertSame(2, $draft['periods_per_week']);
         $this->assertCount(2, $draft['columns']);
 
-        $published = $this->svc->teacherGrid($this->rahim->id, true);          // only 6A is published
+        $published = $this->svc->teacherGrid($this->rahim->employeeId(), true);          // only 6A is published
         $this->assertSame(1, $published['periods_per_week']);
         $this->assertSame('Class 6 A', array_values($published['cells'])[0][0]['class']);
     }
@@ -262,7 +262,7 @@ class RoutineTest extends TestCase
 
     public function test_editing_periods_keeps_the_subjects_placed_in_them(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
 
         $this->svc->savePeriods(null, [
             ['name' => '1st', 'starts_at' => '09:00', 'ends_at' => '09:45'],      // the same period, new time
@@ -292,18 +292,18 @@ class RoutineTest extends TestCase
     {
         $url = route('routine.cell', $this->a);
 
-        $this->actingAs($this->admin)->put($url, ['day' => 0, 'period_id' => $this->p1->id, 'subject' => 'Math', 'teacher_id' => $this->rahim->id])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put($url, ['day' => 0, 'period_id' => $this->p1->id, 'subject' => 'Math', 'teacher_id' => $this->rahim->employeeId()])->assertSessionHasNoErrors();
         $this->assertSame(1, ClassRoutineSlot::count());
 
-        $this->actingAs($this->admin)->put(route('routine.cell', $this->b), ['day' => 0, 'period_id' => $this->p1->id, 'subject' => 'Math', 'teacher_id' => $this->rahim->id])
+        $this->actingAs($this->admin)->put(route('routine.cell', $this->b), ['day' => 0, 'period_id' => $this->p1->id, 'subject' => 'Math', 'teacher_id' => $this->rahim->employeeId()])
             ->assertSessionHasErrors('teacher_id');
         $this->assertSame(1, ClassRoutineSlot::count());
     }
 
     public function test_the_list_shows_every_class_to_the_admin_and_only_published_ones_to_a_teacher(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
-        $this->cellOf($this->b, 0, $this->p2, 'Math', $this->rahim->id);
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
+        $this->cellOf($this->b, 0, $this->p2, 'Math', $this->rahim->employeeId());
         $this->svc->publish($this->a, $this->admin);
 
         $this->actingAs($this->admin)->get(route('routine.index', ['session' => (string) $this->a->academic_year]))
@@ -315,23 +315,23 @@ class RoutineTest extends TestCase
 
     public function test_a_teacher_prints_only_published_routines_and_only_their_own_timetable(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
-        $this->cellOf($this->b, 0, $this->p2, 'Math', $this->rahim->id);
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
+        $this->cellOf($this->b, 0, $this->p2, 'Math', $this->rahim->employeeId());
         $this->svc->publish($this->a, $this->admin);
 
         $this->actingAs($this->rahim)->get(route('routine.print', $this->a))->assertOk()->assertSee('Class Routine')->assertSee('Math');
         $this->actingAs($this->rahim)->get(route('routine.print', $this->b))->assertNotFound();                           // not published
-        $this->actingAs($this->rahim)->get(route('routine.teachers.print', $this->rahim))->assertOk();
-        $this->actingAs($this->rahim)->get(route('routine.teachers.print', $this->karim))->assertForbidden();
+        $this->actingAs($this->rahim)->get(route('routine.teachers.print', $this->rahim->employeeId()))->assertOk();
+        $this->actingAs($this->rahim)->get(route('routine.teachers.print', $this->karim->employeeId()))->assertForbidden();
 
         // a teacher's own page shows only them, whatever is asked for
-        $this->actingAs($this->rahim)->get(route('routine.teachers', ['teacher' => $this->karim->id]))
-            ->assertInertia(fn (Assert $p) => $p->where('teacherId', $this->rahim->id)->where('grid.periods_per_week', 1));
+        $this->actingAs($this->rahim)->get(route('routine.teachers', ['teacher' => $this->karim->employeeId()]))
+            ->assertInertia(fn (Assert $p) => $p->where('teacherId', $this->rahim->employeeId())->where('grid.periods_per_week', 1));
     }
 
     public function test_the_admin_can_print_the_draft_and_the_print_is_marked_as_one(): void
     {
-        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->id);
+        $this->cellOf($this->a, 0, $this->p1, 'Math', $this->rahim->employeeId());
 
         $this->actingAs($this->admin)->get(route('routine.print', ['class' => $this->a->id, 'source' => 'draft']))
             ->assertOk()->assertSee('DRAFT')->assertSee('Math')->assertSee($this->a->full_label);

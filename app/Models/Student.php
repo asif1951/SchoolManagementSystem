@@ -207,6 +207,7 @@ class Student extends Model
 
         return array_filter([
             'marks'            => max($count('exam_marks'), $count('results')),
+            'ledger entries'   => $count('journal_lines'),
             'attendance days'  => $count('attendance_records') + $count('attendances'),
             'leave applications' => $count('student_leaves'),
             'fee payments'     => \Illuminate\Support\Facades\Schema::hasTable('fee_payments') ? $count('fee_payments') : 0,

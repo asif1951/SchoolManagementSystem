@@ -232,7 +232,6 @@ const navigation = [
             { name: 'Website Settings', icon: 'website-settings', route: '/website-management/settings' },
             { name: 'Home Page', icon: 'home-page', route: '/website-management/home-page' },
             { name: 'About School', icon: 'about-school', route: '/website-management/about-school' },
-            { name: 'Teachers & Staff', icon: 'teachers-staff', route: '/website-management/teachers-staff' },
             { name: 'Notices', icon: 'notices', route: '/website-management/notices' },
             { name: 'Events', icon: 'events', route: '/website-management/events' },
             { name: 'Contact Information', icon: 'contact-info', route: '/website-management/contact-info' },

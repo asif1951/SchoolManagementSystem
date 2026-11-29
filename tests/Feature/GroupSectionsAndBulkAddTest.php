@@ -37,7 +37,7 @@ class GroupSectionsAndBulkAddTest extends TestCase
     {
         return $this->actingAs($this->admin)->post('/classesmanagement', array_merge([
             'className' => 'Class 9', 'section' => 'A', 'academicYear' => $this->year,
-            'classTeacher' => $this->teacher->id, 'status' => 'active', 'subjects' => ['Physics'],
+            'classTeacher' => $this->teacher->employeeId(), 'status' => 'active', 'subjects' => ['Physics'],
         ], $extra));
     }
 
@@ -53,7 +53,7 @@ class GroupSectionsAndBulkAddTest extends TestCase
 
         $this->assertSame(['A', 'B', 'C'], $classes->pluck('section')->all());
         $this->assertTrue($classes->every(fn ($c) => $c->study_group_id === $this->science->id));
-        $this->assertTrue($classes->every(fn ($c) => $c->class_teacher_id === $this->teacher->id));
+        $this->assertTrue($classes->every(fn ($c) => $c->class_teacher_id === $this->teacher->employeeId()));
         $this->assertTrue($classes->every(fn ($c) => $c->subjects === ['Physics']));
     }
 

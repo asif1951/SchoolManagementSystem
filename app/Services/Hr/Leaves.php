@@ -97,6 +97,7 @@ class Leaves
 
         $employee->status === 'active' || $this->fail('employee_id', 'This person is no longer working here.');
         $type->is_active && $type->fits($employee) || $this->fail('leave_type_id', 'This leave type is not available to this person.');
+        ! $employee->incomplete || $this->fail('employee_id', 'Complete this person\'s HR record (gender, mobile, designation and joining date) first.');
         $d['starts_on'] >= $employee->joining_date->toDateString() || $this->fail('starts_on', 'The leave starts before the joining date.');
         ! $type->needs_document || $document || $this->fail('document', "{$type->name_en} needs a supporting document.");
 
@@ -232,7 +233,7 @@ class Leaves
     public function today(): array
     {
         return DB::table('employee_leave_days as d')->join('employee_leaves as l', 'l.id', '=', 'd.leave_id')->join('employees as e', 'e.id', '=', 'l.employee_id')
-            ->join('hr_options as o', 'o.id', '=', 'e.designation_id')->join('leave_types as t', 't.id', '=', 'l.leave_type_id')->leftJoin('employees as s', 's.id', '=', 'l.substitute_id')
+            ->leftJoin('hr_options as o', 'o.id', '=', 'e.designation_id')->join('leave_types as t', 't.id', '=', 'l.leave_type_id')->leftJoin('employees as s', 's.id', '=', 'l.substitute_id')
             ->where('d.date', AcademicCalendar::today())->where('l.status', 'approved')->orderBy('e.kind', 'desc')->orderBy('e.name_en')
             ->get(['e.id', 'e.kind', 'e.name_en as name', 'o.name as designation', 't.name_en as type', 'l.ends_on', 'l.half_day', 's.name_en as substitute'])
             ->map(fn ($r) => ['id' => $r->id, 'kind' => $r->kind, 'name' => $r->name, 'designation' => $r->designation, 'type' => $r->type, 'until' => substr($r->ends_on, 0, 10),

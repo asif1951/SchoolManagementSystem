@@ -9,6 +9,7 @@ use App\Models\Hr\HrOption;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\Hr\Files;
+use App\Services\Hr\Staffing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -54,6 +55,7 @@ class EmployeeController extends Controller
             'designation' => (int) $request->input('designation') ?: '', 'subject' => (int) $request->input('subject') ?: '',
             'gender' => in_array($request->input('gender'), ['Male', 'Female', 'Other'], true) ? $request->input('gender') : '',
             'status' => $old && isset(Employee::LEFT[(string) $request->input('status')]) ? $request->input('status') : '',
+            'incomplete' => $request->boolean('incomplete') ? 1 : '',
         ];
 
         $rows = Employee::query()->with(['designation:id,name', 'subject:id,name'])->where('kind', $type)
@@ -66,11 +68,12 @@ class EmployeeController extends Controller
             ->when($f['subject'], fn ($q, $v) => $q->where('subject_id', $v))
             ->when($f['gender'], fn ($q, $v) => $q->where('gender', $v))
             ->when($f['status'], fn ($q, $v) => $q->where('status', $v))
+            ->when($f['incomplete'], fn ($q) => $q->where(fn ($w) => $w->whereNull('gender')->orWhereNull('phone')->orWhereNull('designation_id')->orWhereNull('joining_date')))
             ->when($old, fn ($q) => $q->orderByDesc('left_on'))->orderBy('name_en')->orderBy('id')
             ->paginate(25)->withQueryString()
             ->through(fn (Employee $e) => ['id' => $e->id, 'uid' => $e->uid, 'name' => $e->name_en, 'name_bn' => $e->name_bn, 'photo' => $e->photo, 'phone' => $e->phone,
                 'designation' => $e->designation?->name, 'subject' => $e->subject?->name, 'joining_date' => $e->joining_date?->toDateString(), 'mpo_index' => $e->mpo_index,
-                'status' => $e->status, 'left_on' => $e->left_on?->toDateString(), 'leaving_reason' => $e->leaving_reason]);
+                'status' => $e->status, 'left_on' => $e->left_on?->toDateString(), 'leaving_reason' => $e->leaving_reason, 'incomplete' => $e->incomplete, 'login' => (bool) $e->user_id]);
 
         return Inertia::render('Hr/People', [
             'kind' => $kind, 'old' => $old, 'filters' => $f, 'people' => $rows, 'leftStatuses' => Employee::LEFT,
@@ -89,7 +92,7 @@ class EmployeeController extends Controller
 
         if ($employee) {
             $data = $employee->only(['id', 'uid', 'name_en', 'name_bn', 'father_name', 'mother_name', 'gender', 'religion', 'nid', 'phone', 'email', 'present_address', 'permanent_address',
-                'photo', 'designation_id', 'subject_id', 'mpo_index', 'education', ...($money ? Employee::MONEY : [])])
+                'photo', 'designation_id', 'subject_id', 'mpo_index', 'education', 'show_on_website', 'website_contact', 'website_order', 'bio', ...($money ? Employee::MONEY : [])])
                 + ['date_of_birth' => $employee->date_of_birth?->toDateString(), 'joining_date' => $employee->joining_date?->toDateString(), 'has_signature' => (bool) $employee->signature];
         }
 
@@ -139,6 +142,7 @@ class EmployeeController extends Controller
             'education.*.result' => ['nullable', 'string', 'max:50'],
             'photo' => ['nullable', 'file', 'max:' . (int) config('student.photo_max_kb', 2048)],
             'signature' => ['nullable', 'file', 'max:' . (int) config('student.photo_max_kb', 2048)],
+            'show_on_website' => ['sometimes', 'boolean'], 'website_contact' => ['sometimes', 'boolean'], 'website_order' => ['nullable', 'integer', 'between:0,65000'], 'bio' => ['nullable', 'string', 'max:2000'],
         ];
 
         if ($money) {
@@ -157,6 +161,7 @@ class EmployeeController extends Controller
         $d = $request->validate($rules, ['nid.regex' => 'The NID number has 10, 13 or 17 digits.']);
         $d['phone'] = $this->mobile($d['phone']);
         $d['education'] = array_values($d['education'] ?? []);
+        $d['website_order'] = (int) ($d['website_order'] ?? $employee->website_order);
         unset($d['photo'], $d['signature']);
 
         $new = [];
@@ -181,6 +186,8 @@ class EmployeeController extends Controller
                 $changed = array_keys($employee->getDirty());
                 $employee->save();
                 $changed && AuditLog::record($employee, $created ? 'hr.created' : 'hr.updated', ['fields' => $changed], $user->id);
+                // the login shows the same name
+                $employee->user_id && $employee->user?->forceFill(['name' => $employee->name_en])->save();
             });
         } catch (\Throwable $e) {
             foreach ($new as $disk => $path) {
@@ -213,7 +220,7 @@ class EmployeeController extends Controller
         return redirect()->route('hr.people.show', [$kind, $e])->with('success', 'Saved.');
     }
 
-    public function show(Request $request, string $kind, Employee $employee)
+    public function show(Request $request, string $kind, Employee $employee, Staffing $staffing)
     {
         $user = $this->need($request, 'hr.view', 'hr.manage');
         $e = $this->mine($kind, $employee)->load(['designation:id,name', 'subject:id,name', 'documents', 'trainings']);
@@ -227,31 +234,70 @@ class EmployeeController extends Controller
                 'date_of_birth' => $e->date_of_birth?->toDateString(), 'joining_date' => $e->joining_date?->toDateString(), 'left_on' => $e->left_on?->toDateString(),
             ];
 
+        $accounts = $manage && $user->canDo('users.manage');
+
         return Inertia::render('Hr/Person', [
-            'kind' => $kind, 'person' => $data, 'leftStatuses' => Employee::LEFT,
+            'kind' => $kind, 'person' => $data + ['incomplete' => $e->incomplete, 'show_on_website' => $e->show_on_website], 'leftStatuses' => Employee::LEFT,
+            'login' => $e->user ? ['email' => $e->user->email, 'role' => $e->user->role, 'status' => $e->user->status] : null,
+            'workload' => $manage ? $staffing->workload($e) : null,
+            'roles' => $accounts && ! $e->user ? \App\Models\Role::query()->when(! $user->isAdmin(), fn ($q) => $q->where('slug', '!=', User::ROLE_ADMIN))->orderBy('name')->get(['slug', 'name']) : [],
             // files hold private details, so only those who manage records may open them
             'documents' => $manage ? $e->documents->map(fn ($d) => ['id' => $d->id, 'title' => $d->title, 'file_name' => $d->file_name, 'added' => $d->created_at?->toDateString()]) : [],
             'trainings' => $e->trainings->map(fn ($t) => $t->only(['id', 'name', 'organizer', 'duration', 'venue', 'is_master_trainer', 'certificate_name'])
                 + ['starts_on' => $t->starts_on->toDateString(), 'ends_on' => $t->ends_on->toDateString()]),
-            'can' => ['manage' => $manage, 'salary' => $money],
+            'can' => ['manage' => $manage, 'salary' => $money, 'accounts' => $accounts],
         ]);
     }
 
-    /** move a person between current and old; nothing is ever deleted */
-    public function status(Request $request, string $kind, Employee $employee)
+    /**
+     * Move a person between current and old; nothing is ever deleted. Leaving hands back their class duty, subjects and
+     * periods, and (unless told otherwise) switches their login off.
+     */
+    public function status(Request $request, string $kind, Employee $employee, Staffing $staffing)
     {
         $user = $this->need($request, 'hr.manage');
         $e = $this->mine($kind, $employee);
         $d = $request->validate([
             'status' => ['required', Rule::in(['active', ...array_keys(Employee::LEFT)])],
-            'left_on' => ['exclude_if:status,active', 'required', 'date_format:Y-m-d', 'after_or_equal:' . $e->joining_date->toDateString(), 'before_or_equal:today'],
+            'left_on' => ['exclude_if:status,active', 'required', 'date_format:Y-m-d', ...($e->joining_date ? ['after_or_equal:' . $e->joining_date->toDateString()] : []), 'before_or_equal:today'],
             'leaving_reason' => ['exclude_if:status,active', 'required', 'string', 'max:500'],
+            'login' => ['sometimes', 'boolean'],              // leaving: switch it off; returning: switch it on again
         ]);
-        $before = $e->only(['status', 'left_on', 'leaving_reason']);
-        $e->update($d['status'] === 'active' ? ['status' => 'active', 'left_on' => null, 'leaving_reason' => null] : $d);
-        AuditLog::record($e, 'hr.status', ['from' => $before, 'to' => $d], $user->id);
+        $leaving = $d['status'] !== 'active';
+        $switch = (bool) ($d['login'] ?? $leaving);
+        unset($d['login']);
 
-        return back()->with('success', $d['status'] === 'active' ? "{$e->name_en} is back among the current " . ($e->kind === 'teacher' ? 'teachers' : 'staff') . '.' : "{$e->name_en} moved to the old list.");
+        if ($leaving && $switch && $e->user_id === $user->id) {
+            throw ValidationException::withMessages(['status' => 'You cannot switch off your own login.']);
+        }
+
+        if ($leaving && $switch && $e->user?->isAdmin() && ! $user->isAdmin()) {
+            throw ValidationException::withMessages(['status' => 'Only an administrator can switch off an administrator account.']);
+        }
+
+        DB::transaction(function () use ($e, $d, $user, $leaving, $switch, $staffing) {
+            $before = $e->only(['status', 'left_on', 'leaving_reason']);
+            $e->update($leaving ? $d : ['status' => 'active', 'left_on' => null, 'leaving_reason' => null]);
+            $leaving && $staffing->release($e, $d['left_on'], $user);
+            $switch && $e->user?->forceFill(['status' => $leaving ? User::STATUS_INACTIVE : User::STATUS_ACTIVE])->save();
+            AuditLog::record($e, 'hr.status', ['from' => $before, 'to' => $d, 'login_changed' => $switch && $e->user_id], $user->id);
+        });
+
+        return back()->with('success', $leaving ? "{$e->name_en} moved to the old list." : "{$e->name_en} is back among the current " . ($e->kind === 'teacher' ? 'teachers' : 'staff') . '.');
+    }
+
+    public function login(Request $request, string $kind, Employee $employee, Staffing $staffing)
+    {
+        $user = $this->need($request, 'hr.manage');
+        abort_unless($user->canDo('users.manage'), 403);
+        $e = $this->mine($kind, $employee);
+        $d = $request->validate([
+            'email' => ['required', 'email', 'max:150'], 'password' => ['nullable', 'string', 'min:8', 'max:100'],
+            'role' => ['required', Rule::exists('roles', 'slug'), ...($user->isAdmin() ? [] : [Rule::notIn([User::ROLE_ADMIN])])],
+        ]);
+        $account = $staffing->giveLogin($e, $d, $user);
+
+        return back()->with('success', "{$e->name_en} can now sign in as {$account->email}.");
     }
 
     public function signature(Request $request, string $kind, Employee $employee)

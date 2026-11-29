@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Hr\Employee;
 use App\Models\Student;
 use App\Models\SchoolClass;
-use App\Models\Teacher;
 use App\Models\FeePayment;
 use App\Models\FeeStructure;
 use App\Models\Notice;
@@ -146,7 +146,7 @@ class DashboardController extends Controller
         // ============================================================
         $totalStudents  = Student::where('status', 'active')->where('academic_year', (string) $selectedYear)->count();
 
-        $totalTeachers  = Teacher::where('status', 'active')->count();
+        $totalTeachers  = Employee::teachers()->count();
         $totalClasses   = SchoolClass::where('status', 'active')->where('academic_year', (string) $selectedYear)->count();
         $totalUsers     = User::where('status', 'active')->count();
 
@@ -161,7 +161,7 @@ class DashboardController extends Controller
             ->whereYear('created_at', now()->year)
             ->count();
 
-        $teachersThisMonth = Teacher::where('status', 'active')
+        $teachersThisMonth = Employee::teachers()
             ->whereMonth('created_at', now()->month)
             ->whereYear('created_at', now()->year)
             ->count();
@@ -402,16 +402,16 @@ class DashboardController extends Controller
         // ✅ TOP TEACHERS
         // ============================================================
         $topTeachers = [];
-        $topTeachers = Teacher::where('status', 'active')
-            ->orderBy('order')
+        $topTeachers = Employee::teachers()->with(['designation:id,name', 'subject:id,name'])
+            ->orderByDesc('show_on_website')->orderBy('website_order')->orderBy('name_en')
             ->limit(4)
             ->get()
-            ->map(fn($t) => [
+            ->map(fn ($t) => [
                 'id'          => $t->id,
                 'name'        => $t->name,
                 'photo'       => $t->photo,
-                'designation' => $t->designation,
-                'department'  => $t->department,
+                'designation' => $t->designation?->name,
+                'department'  => $t->subject?->name,
             ])
             ->toArray();
 
@@ -472,7 +472,7 @@ class DashboardController extends Controller
                 'time'     => optional($latestClass->created_at)->diffForHumans() ?? '—',
             ];
         }
-        $latestTeacher = Teacher::whereYear('created_at', $selectedYear)
+        $latestTeacher = Employee::where('kind', 'teacher')->whereYear('created_at', $selectedYear)
             ->orderByDesc('created_at')
             ->first();
         if ($latestTeacher) {

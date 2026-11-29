@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Hr\Employee;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -20,17 +21,7 @@ class PublicAboutController extends Controller
         $settings = DB::table('website_settings')->first();
 
         // ---------- Teachers preview (top 4 active) ----------
-        $teachers = Cache::remember('about_teachers_preview_v2', 60, function () {
-            // Base columns
-            $columns = ['id', 'name', 'designation', 'department', 'qualification', 'photo', 'phone', 'email'];
-
-            return DB::table('teachers')
-                ->where('status', 'active')
-                ->orderBy('order', 'asc')
-                ->orderBy('name', 'asc')
-                ->limit(4)
-                ->get($columns);
-        });
+        $teachers = Cache::remember('about_teachers_preview_v3', 60, fn () => \App\Models\Hr\Employee::website()->take(4)->values());
 
         // ---------- Stats (same as Welcome) ----------
         $currentYear = (int) date('Y');
@@ -41,10 +32,7 @@ class PublicAboutController extends Controller
         $q->where('status', 'active');
         $totalStudents = $q->count();
 
-        $totalTeachers = 0;
-        $q = DB::table('teachers');
-        $q->where('status', 'active');
-        $totalTeachers = $q->count();
+        $totalTeachers = Employee::teachers()->count();
 
         $totalClasses = 0;
         $q = DB::table('classes');
@@ -73,16 +61,7 @@ class PublicAboutController extends Controller
                 'core_values' => $about->core_values       ?? null,
             ] : null,
 
-            'teachers' => $teachers->map(fn ($t) => [
-                'id'            => $t->id,
-                'name'          => $t->name,
-                'designation'   => $t->designation,
-                'department'    => $t->department,
-                'qualification' => $t->qualification,
-                'photo'         => $t->photo,
-                'phone'         => $t->phone ?? null,
-                'email'         => $t->email ?? null,
-            ])->values(),
+            'teachers' => $teachers,
 
             'stats' => [
                 'students'          => $totalStudents,

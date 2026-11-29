@@ -54,7 +54,7 @@ class RoutineSeederTest extends TestCase
         $empty->assignSubjectTeacher('Math', $teacher);
         $svc = app(RoutineService::class);
         $svc->ensureDefaultPeriods();
-        $svc->setCell($mine, 0, $svc->periodsForClass($mine)->first()->id, 'Math', null, $teacher->id);
+        $svc->setCell($mine, 0, $svc->periodsForClass($mine)->first()->id, 'Math', null, $teacher->employeeId());
 
         $this->seed(RoutineDemoSeeder::class);
 

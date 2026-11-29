@@ -38,7 +38,7 @@ class AttendanceTest extends TestCase
         parent::setUp();
         Carbon::setTestNow(self::TODAY . ' 08:00:00');
         $this->setUpTeaching();                                             // Sunday–Thursday; maths by Karim, English by Salma
-        $this->class->update(['class_teacher_id' => $this->teacher->id]);
+        $this->class->assignTeacher($this->teacher);
         $this->teacher = $this->teacher->fresh();
         $this->a = $this->pupil('Amina', '1');
         $this->b = $this->pupil('Babul', '2');

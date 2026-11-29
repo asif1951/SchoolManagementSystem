@@ -27,7 +27,7 @@ class LogController extends TeachingController
         $date = (string) $request->input('date', $today);
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && strtotime($date) ? min($date, $today) : $today;
         $seesAll = Access::seesAll($user);
-        $teacherId = $seesAll ? ((int) $request->input('teacher') ?: $user->id) : $user->id;
+        $teacherId = $seesAll ? ((int) $request->input('teacher') ?: $user->employeeId()) : $user->employeeId();
         $closed = collect($calendar->closedRanges($date, $date))->pluck(2)->all();
 
         return Inertia::render('Teaching/DailyLog', [
@@ -37,7 +37,7 @@ class LogController extends TeachingController
             'canWrite' => Access::writeFor($user, $teacherId) && $this->log->editable($user, $date, $today),
             'locked' => Access::writeFor($user, $teacherId) && ! $this->log->editable($user, $date, $today),
             ...$this->log->day($teacherId, $date),
-            'todo' => $teacherId === $user->id && $user->canDo('teaching.own') ? $this->todo($user, $today, $insights, $rows) : null,
+            'todo' => $teacherId === $user->employeeId() && $teacherId > 0 && $user->canDo('teaching.own') ? $this->todo($user, $today, $insights, $rows) : null,
             'unread' => $this->notices($user),
             'flash' => $this->flash(),
         ]);
@@ -48,13 +48,13 @@ class LogController extends TeachingController
     {
         $year = substr($today, 0, 4);
         $from = Carbon::parse($today)->subDays((int) Settings::get('edit_window_days'))->toDateString();
-        $behind = $rows->plans($year, ['teacher' => $user->id])->whereIn('p.health', ['red', 'amber'])->orderBy('p.gap')->limit(4)->get()->all();
+        $behind = $rows->plans($year, ['teacher' => $user->employeeId()])->whereIn('p.health', ['red', 'amber'])->orderBy('p.gap')->limit(4)->get()->all();
 
         return [
             'session' => $year,
-            'missing' => count($rows->missing($year, $user->id, 60)),
-            'plans' => DB::table('teaching_plans')->where('teacher_id', $user->id)->where('academic_year', $year)->count(),
-            'pending' => collect($insights->pending($from, Carbon::parse($today)->subDay()->toDateString(), $user->id))->take(7)->values(),
+            'missing' => count($rows->missing($year, $user->employeeId(), 60)),
+            'plans' => DB::table('teaching_plans')->where('teacher_id', $user->employeeId())->where('academic_year', $year)->count(),
+            'pending' => collect($insights->pending($from, Carbon::parse($today)->subDay()->toDateString(), $user->employeeId()))->take(7)->values(),
             'behind' => $rows->present($behind),
         ];
     }

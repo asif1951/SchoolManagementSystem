@@ -49,7 +49,7 @@ class TeachingPlanTest extends TestCase
     public function test_a_teacher_cannot_plan_a_subject_that_is_not_theirs(): void
     {
         $this->actingAs($this->other)->post(route('teaching.plans.store'), ['class_id' => $this->class->id, 'subject_id' => $this->math->id])->assertForbidden();
-        $this->actingAs($this->other)->post(route('teaching.plans.store'), ['class_id' => $this->class->id, 'subject_id' => $this->math->id, 'teacher_id' => $this->teacher->id])->assertForbidden();
+        $this->actingAs($this->other)->post(route('teaching.plans.store'), ['class_id' => $this->class->id, 'subject_id' => $this->math->id, 'teacher_id' => $this->teacher->employeeId()])->assertForbidden();
     }
 
     public function test_auto_schedule_uses_only_teaching_days_in_order_and_by_periods(): void
@@ -210,7 +210,7 @@ class TeachingPlanTest extends TestCase
         $this->actingAs($this->other)->post(route('teaching.plans.schedule', $plan))->assertForbidden();
         $this->actingAs($this->other)->post(route('teaching.plans.copy', $plan), ['direction' => 'from', 'other' => $plan->id])->assertForbidden();
         $this->actingAs($this->other)->delete(route('teaching.plans.destroy', $plan))->assertForbidden();
-        $this->actingAs($this->other)->get(route('teaching.plans', ['session' => '2026', 'teacher' => $this->teacher->id]))
+        $this->actingAs($this->other)->get(route('teaching.plans', ['session' => '2026', 'teacher' => $this->teacher->employeeId()]))
             ->assertInertia(fn (Assert $p) => $p->has('plans.data', 0));
 
         // the head sees but does not edit; the admin does both

@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\Hr\Employee;
 use App\Models\ClassRoutineSlot;
 use App\Models\RoutinePlan;
 use App\Models\SchoolClass;
 use App\Models\Subject;
-use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -198,7 +198,7 @@ class RoutineGenerator
         }
 
         // ---- the answer ------------------------------------------------------------------------------------------------
-        $teacherNames = User::whereIn('id', array_filter(array_keys($load)))->pluck('name', 'id');
+        $teacherNames = Employee::names(array_keys($load));
 
         foreach ($cls as $cid => $c) {
             $names = $c['subjects'];

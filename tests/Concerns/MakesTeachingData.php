@@ -47,7 +47,7 @@ trait MakesTeachingData
         $p = $svc->periodsForClass($class)->where('is_break', false)->values()[$period];
 
         foreach ($days as $d) {
-            $svc->setCell($class, $d, $p->id, $subject, null, $teacher->id);
+            $svc->setCell($class, $d, $p->id, $subject, null, $teacher->employeeId());
         }
     }
 

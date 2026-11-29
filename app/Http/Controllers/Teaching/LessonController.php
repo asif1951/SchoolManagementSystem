@@ -28,7 +28,7 @@ class LessonController extends TeachingController
         $page = LessonPlan::query()->with(['subject:id,name', 'owner:id,name', 'chapter:id,name'])
             ->where('is_template', $tab === 'templates')
             // templates are shared for reading; lesson plans are the owner's (or visible to those who see all)
-            ->when($only && $tab === 'lessons', fn ($w) => $w->where('owner_id', $only))
+            ->when($only && $tab === 'lessons', fn ($w) => $w->where('owner_id', $user->id))
             ->when($q !== '', fn ($w) => $w->where('title', 'like', "%{$q}%"))
             ->orderByDesc('lesson_date')->orderByDesc('id')->simplePaginate(25)->withQueryString();
 
@@ -47,8 +47,8 @@ class LessonController extends TeachingController
         }
 
         // the classes and subjects the user may write for
-        $mine = DB::table('class_subject_teachers as t')->join('classes as c', 'c.id', '=', 't.class_id')->join('subjects as s', 's.name', '=', 't.subject')
-            ->whereNull('t.ends_on')->when(! $user->canDo('teaching.manage_all'), fn ($w) => $w->where('t.user_id', $user->id))
+        $mine = DB::table('class_subject_teachers as t')->join('classes as c', 'c.id', '=', 't.class_id')->join('subjects as s', 's.id', '=', 't.subject_id')
+            ->whereNull('t.ends_on')->when(! $user->canDo('teaching.manage_all'), fn ($w) => $w->where('t.teacher_id', $user->employeeId()))
             ->distinct()->orderByDesc('c.academic_year')->orderBy('c.class_name')->orderBy('c.section')->limit(300)
             ->get(['c.id as class_id', 's.id as subject_id', 's.name as subject', 'c.academic_year', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title'])
             ->map(fn ($r) => ['class_id' => (int) $r->class_id, 'subject_id' => (int) $r->subject_id, 'label' => "{$r->subject} · {$this->rows->label($r)} · {$r->academic_year}"]);
@@ -58,7 +58,7 @@ class LessonController extends TeachingController
             'lessons' => ['data' => collect($page->items())->map(fn (LessonPlan $l) => $l->only(['id', 'title', 'class_id', 'subject_id', 'chapter_id', 'topic_id', 'log_id', 'duration', 'is_template', ...LessonPlan::TEXTS]) + [
                 'lesson_date' => $l->lesson_date?->toDateString(), 'subject' => $l->subject?->name, 'owner' => $l->owner?->name, 'chapter' => $l->chapter?->name,
                 'class' => isset($classes[$l->class_id]) ? $this->rows->label($classes[$l->class_id]) : null,
-                'mine' => Access::writeFor($user, $l->owner_id),
+                'mine' => Access::writeOwn($user, $l->owner_id),
             ])->all(), 'prev' => $page->previousPageUrl(), 'next' => $page->nextPageUrl()],
             'targets' => $mine, 'prefill' => $prefill,
             'canWrite' => $user->canDo('teaching.own') || $user->canDo('teaching.manage_all'),
@@ -91,7 +91,7 @@ class LessonController extends TeachingController
         if ($log) {
             abort_unless(Access::writeFor($user, $log->teacher_id), 403);
             $d['log_id'] = $log->id;
-            $owner = $log->teacher_id;
+            $owner = (int) (DB::table('employees')->where('id', $log->teacher_id)->value('user_id') ?: $user->id);
         }
 
         abort_unless($this->mayUse($user, $d), 403);
@@ -103,13 +103,13 @@ class LessonController extends TeachingController
     /** a class plan is written only for a class and subject the writer teaches */
     private function mayUse($user, array $d): bool
     {
-        return $user->canDo('teaching.manage_all') || empty($d['class_id']) || $this->rows->assigned($user->id, (int) $d['class_id'], (int) $d['subject_id']);
+        return $user->canDo('teaching.manage_all') || empty($d['class_id']) || $this->rows->assigned($user->employeeId(), (int) $d['class_id'], (int) $d['subject_id']);
     }
 
     public function update(Request $request, LessonPlan $lesson)
     {
         $user = $this->need($request, 'teaching.own', 'teaching.manage_all');
-        abort_unless(Access::writeFor($user, $lesson->owner_id), 403);
+        abort_unless(Access::writeOwn($user, $lesson->owner_id), 403);
         $d = $this->data($request);
         abort_unless($this->mayUse($user, $d), 403);
         $lesson->update($d);
@@ -121,7 +121,7 @@ class LessonController extends TeachingController
     public function copy(Request $request, LessonPlan $lesson)
     {
         $user = $this->need($request, 'teaching.own', 'teaching.manage_all');
-        abort_unless($lesson->is_template || Access::writeFor($user, $lesson->owner_id), 403);
+        abort_unless($lesson->is_template || Access::writeOwn($user, $lesson->owner_id), 403);
         $d = $request->validate(['class_ids' => ['required', 'array', 'min:1', 'max:20'], 'class_ids.*' => ['integer', 'exists:classes,id']]);
 
         foreach ($d['class_ids'] as $classId) {
@@ -141,7 +141,7 @@ class LessonController extends TeachingController
     public function destroy(Request $request, LessonPlan $lesson)
     {
         $user = $this->need($request, 'teaching.own', 'teaching.manage_all');
-        abort_unless(Access::writeFor($user, $lesson->owner_id), 403);
+        abort_unless(Access::writeOwn($user, $lesson->owner_id), 403);
         $lesson->delete();
 
         return back()->with('success', __('teaching.msg.lesson_deleted'));

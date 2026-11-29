@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Hr\Employee;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -20,7 +21,6 @@ class SchoolClass extends Model
         'shift_id',
         'medium_id',
         'academic_year',
-        'class_teacher_id',
         'status',
         'max_students',
         'description',
@@ -30,10 +30,10 @@ class SchoolClass extends Model
      * Always load the teacher's name with the class — `class_teacher` (below) is
      * read in many list views and must not cost one query per class.
      */
-    protected $with = ['currentTeacher:id,name', 'subjectModels:subjects.id,subjects.name', 'studyGroup:id,name', 'shift:id,name', 'medium:id,name'];
+    protected $with = ['currentTeacher:employees.id,employees.name_en', 'subjectModels:subjects.id,subjects.name', 'studyGroup:id,name', 'shift:id,name', 'medium:id,name'];
 
     /** Keeps `class.class_teacher` (the name) available to the existing pages. */
-    protected $appends = ['class_teacher', 'subjects', 'group_name', 'shift_name', 'medium_name', 'class_label', 'section_label'];
+    protected $appends = ['class_teacher', 'class_teacher_id', 'subjects', 'group_name', 'shift_name', 'medium_name', 'class_label', 'section_label'];
 
     protected $casts = [];
 
@@ -49,9 +49,16 @@ class SchoolClass extends Model
         return $ids === null ? $query : $query->whereIn($this->getTable() . '.id', $ids);
     }
 
+    /** the class teacher now: the person of the open assignment */
     public function currentTeacher()
     {
-        return $this->belongsTo(User::class, 'class_teacher_id');
+        return $this->hasOneThrough(Employee::class, ClassTeacherAssignment::class, 'class_id', 'id', 'id', 'teacher_id')->whereNull('class_teacher_assignments.ends_on');
+    }
+
+    /** limit to classes whose current class teacher is this HR record */
+    public function scopeTaughtBy($query, int $employeeId)
+    {
+        return $query->whereIn($this->getTable() . '.id', ClassTeacherAssignment::query()->where('teacher_id', $employeeId)->whereNull('ends_on')->select('class_id'));
     }
 
     public function teacherAssignments()
@@ -241,7 +248,7 @@ class SchoolClass extends Model
         if ($removed) {
             ClassSubjectTeacher::query()
                 ->where('class_id', $this->id)
-                ->whereIn('subject', $removed)
+                ->whereIn('subject_id', Subject::query()->whereIn('name', $removed)->select('id'))
                 ->whereNull('ends_on')
                 ->update(['ends_on' => now()->toDateString(), 'updated_at' => now()]);
 
@@ -374,7 +381,7 @@ class SchoolClass extends Model
     }
 
     /**
-     * The MAIN current teacher of each subject: subject => assignment (with ->user_id / ->teacher_name). A subject may have
+     * The MAIN current teacher of each subject: subject => assignment (with ->teacher_id / ->teacher_name). A subject may have
      * several teachers (see currentSubjectTeacherLists()); this is the first one assigned, for the places that need one name.
      */
     public function currentSubjectTeachers(): \Illuminate\Support\Collection
@@ -399,7 +406,7 @@ class SchoolClass extends Model
      *
      * @throws \InvalidArgumentException when the subject is not one of this class's subjects
      */
-    public function assignSubjectTeacher(string $subject, ?User $teacher, ?User $by = null, $on = null): array
+    public function assignSubjectTeacher(string $subject, Employee|User|null $teacher, ?User $by = null, $on = null): array
     {
         return $this->setSubjectTeachers($subject, $teacher ? [$teacher] : [], $by, $on);
     }
@@ -409,7 +416,7 @@ class SchoolClass extends Model
      * teachers no longer in the list have their stint closed, new ones get a stint opened. An empty list means nobody.
      * Same single-write-path idea as assignTeacher(): the history can never disagree with who teaches now.
      *
-     * @param  iterable<int,User>  $teachers
+     * @param  iterable<int,Employee|User>  $teachers  HR records (a login stands for its record)
      * @return array{changed:int, moved:array<string,int>, without:array<int,string>}  what had to change in this class's routine because a teacher left the subject
      *
      * @throws \InvalidArgumentException when the subject is not one of this class's subjects
@@ -420,15 +427,16 @@ class SchoolClass extends Model
             throw new \InvalidArgumentException("\"{$subject}\" is not a subject of this class.");
         }
 
-        $wanted = collect($teachers)->filter()->unique('id')->values();
+        $wanted = collect($teachers)->filter()->map(fn ($t) => Employee::of($t))->unique('id')->values();
+        $subjectId = (int) Subject::query()->where('name', $subject)->value('id');
         $on = $on ? \Illuminate\Support\Carbon::parse($on) : now();
 
         $left = [];
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($subject, $wanted, $by, $on, &$left) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($subjectId, $wanted, $by, $on, &$left) {
             $open = ClassSubjectTeacher::query()
                 ->where('class_id', $this->id)
-                ->where('subject', $subject)
+                ->where('subject_id', $subjectId)
                 ->whereNull('ends_on')
                 ->lockForUpdate()
                 ->get();
@@ -440,11 +448,11 @@ class SchoolClass extends Model
             $close = [];
 
             foreach ($open as $row) {
-                if (in_array((int) $row->user_id, $keep, true) && ! isset($stay[(int) $row->user_id])) {
-                    $stay[(int) $row->user_id] = true;
+                if (in_array($row->teacher_id, $keep, true) && ! isset($stay[$row->teacher_id])) {
+                    $stay[$row->teacher_id] = true;
                 } else {
                     $close[] = $row->id;
-                    $row->user_id && ! in_array((int) $row->user_id, $keep, true) && ($left[] = (int) $row->user_id);
+                    ! in_array($row->teacher_id, $keep, true) && ($left[] = $row->teacher_id);
                 }
             }
 
@@ -458,12 +466,11 @@ class SchoolClass extends Model
                 }
 
                 ClassSubjectTeacher::create([
-                    'class_id'     => $this->id,
-                    'subject'      => $subject,
-                    'user_id'      => $teacher->id,
-                    'teacher_name' => $teacher->name,
-                    'starts_on'    => $on->toDateString(),
-                    'assigned_by'  => $by?->id,
+                    'class_id'    => $this->id,
+                    'subject_id'  => $subjectId,
+                    'teacher_id'  => $teacher->id,
+                    'starts_on'   => $on->toDateString(),
+                    'assigned_by' => $by?->id,
                 ]);
             }
         });
@@ -475,41 +482,35 @@ class SchoolClass extends Model
     /** Display name of the current class teacher (empty string when unassigned). */
     public function getClassTeacherAttribute(): string
     {
-        return $this->currentTeacher?->name ?? '';
+        return $this->currentTeacher?->name_en ?? '';
+    }
+
+    /** the HR record of the current class teacher */
+    public function getClassTeacherIdAttribute(): ?int
+    {
+        return $this->currentTeacher?->id;
     }
 
     /**
      * Make $teacher the class teacher. The single write path for this: it closes the
-     * current assignment, opens a new one and updates the fast-lookup column together,
-     * so the history can never disagree with the current teacher.
-     * Passing null clears the teacher.
+     * current assignment and opens a new one. Passing null clears the teacher.
      */
-    public function assignTeacher(?User $teacher, ?User $by = null, $on = null): void
+    public function assignTeacher(Employee|User|null $teacher, ?User $by = null, $on = null): void
     {
         $on = $on ? \Illuminate\Support\Carbon::parse($on) : now();
-
-        if ($teacher && (int) $this->class_teacher_id === (int) $teacher->id
-            && $this->teacherAssignments()->whereNull('ends_on')->exists()) {
-            return; // already the current teacher — nothing to record
-        }
+        $teacher = Employee::of($teacher);
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($teacher, $by, $on) {
-            ClassTeacherAssignment::query()
-                ->where('class_id', $this->id)
-                ->whereNull('ends_on')
-                ->update(['ends_on' => $on->toDateString(), 'updated_at' => now()]);
+            static::query()->whereKey($this->id)->lockForUpdate()->first(['id']);
+            $open = ClassTeacherAssignment::query()->where('class_id', $this->id)->whereNull('ends_on');
 
-            if ($teacher) {
-                ClassTeacherAssignment::create([
-                    'class_id'     => $this->id,
-                    'user_id'      => $teacher->id,
-                    'teacher_name' => $teacher->name,
-                    'starts_on'    => $on->toDateString(),
-                    'assigned_by'  => $by?->id,
-                ]);
+            if ($teacher && (clone $open)->where('teacher_id', $teacher->id)->exists()) {
+                return;                                      // already the current teacher: nothing to record
             }
 
-            $this->forceFill(['class_teacher_id' => $teacher?->id])->save();
+            $open->update(['ends_on' => $on->toDateString(), 'updated_at' => now()]);
+
+            $teacher && ClassTeacherAssignment::create(['class_id' => $this->id, 'teacher_id' => $teacher->id, 'starts_on' => $on->toDateString(), 'assigned_by' => $by?->id]);
         });
 
         $this->unsetRelation('currentTeacher');
@@ -593,7 +594,7 @@ class SchoolClass extends Model
      * @param  array<string,mixed>  $attrs  class_name, academic_year, study_group_id, shift_id, medium_id, status, max_students, description
      * @return array{created: array<int,self>, skipped: array<int,string>}
      */
-    public static function createForSections(array $attrs, ?string $sections, array $subjects, ?User $teacher, ?User $by = null, ?string $sectionTitles = null): array
+    public static function createForSections(array $attrs, ?string $sections, array $subjects, Employee|User|null $teacher, ?User $by = null, ?string $sectionTitles = null): array
     {
         $created = [];
         $skipped = [];
@@ -685,12 +686,14 @@ class SchoolClass extends Model
                     'name' => $p['name'], 'optional' => $p['is_optional'], 'groups' => $p['group_ids'],
                 ], $src->subjectPlan()));
 
-                if ($src->currentTeacher) {
-                    $new->assignTeacher($src->currentTeacher, null, $start);
+                // people who have left are not carried into the new year
+                if ($src->currentTeacher && ($carry = Employee::teachers()->find($src->currentTeacher->id))) {
+                    $new->assignTeacher($carry, null, $start);
                 }
 
                 foreach ($src->currentSubjectTeacherLists() as $subject => $assignments) {
-                    $teachers = User::whereIn('id', $assignments->pluck('user_id')->filter())->get()->sortBy(fn ($u) => $assignments->pluck('user_id')->search($u->id));
+                    $order = $assignments->pluck('teacher_id');
+                    $teachers = Employee::teachers()->whereIn('id', $order)->get()->sortBy(fn ($e) => $order->search($e->id));
 
                     if ($teachers->isNotEmpty() && in_array($subject, $new->subjects ?? [], true)) {
                         $new->setSubjectTeachers($subject, $teachers, null, $start);

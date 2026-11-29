@@ -38,7 +38,7 @@ class RoutineDemoSeeder extends Seeder
         $routines->ensureDefaultPeriods();
 
         $assigned = fn () => SchoolClass::where('academic_year', $year)->where('status', 'active')
-            ->whereIn('id', DB::table('class_subject_teachers')->whereNull('ends_on')->whereNotNull('user_id')->select('class_id'));
+            ->whereIn('id', DB::table('class_subject_teachers')->whereNull('ends_on')->select('class_id'));
 
         if (! $assigned()->exists()) {
             $this->demoClasses($year, self::STAFF);

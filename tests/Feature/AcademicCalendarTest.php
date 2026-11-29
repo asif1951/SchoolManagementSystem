@@ -170,7 +170,7 @@ class AcademicCalendarTest extends TestCase
     {
         $this->routineOn($this->class, 'Mathematics', $this->teacher);
         $this->actingAs($this->teacher)->get(route('teaching.log'))->assertInertia(fn (Assert $p) => $p->has('cards', 1));
-        $due = fn () => count(app(Insights::class)->pending('2026-03-08', '2026-03-12', $this->teacher->id));
+        $due = fn () => count(app(Insights::class)->pending('2026-03-08', '2026-03-12', $this->teacher->employeeId()));
         $this->assertSame(5, $due());
 
         $this->event(['starts_on' => '2026-03-15']);
@@ -181,7 +181,7 @@ class AcademicCalendarTest extends TestCase
 
         $period = app(RoutineService::class)->periodsForClass($this->class)->first();
         $this->actingAs($this->teacher)->putJson(route('teaching.log.save'), ['log_date' => '2026-03-15', 'class_id' => $this->class->id, 'subject_id' => $this->math->id,
-            'teacher_id' => $this->teacher->id, 'period_id' => $period->id, 'held' => true, 'coverage' => 100])->assertStatus(422)->assertJsonPath('errors.log.0', fn ($m) => str_contains($m, 'Holiday'));
+            'teacher_id' => $this->teacher->employeeId(), 'period_id' => $period->id, 'held' => true, 'coverage' => 100])->assertStatus(422)->assertJsonPath('errors.log.0', fn ($m) => str_contains($m, 'Holiday'));
     }
 
     public function test_a_makeup_day_lists_the_followed_weekdays_classes(): void
@@ -208,7 +208,7 @@ class AcademicCalendarTest extends TestCase
         $send = fn ($who, string $date) => $this->actingAs($who)->post(route('attendance.store'), ['class_id' => $class->id, 'date' => $date, 'revision' => $date === '2026-03-09' ? 1 : null,
             'entries' => [['student_id' => $student->id, 'status' => 'present']]]);
         // a teacher cannot write on a closed day or a weekly off day
-        $class->update(['class_teacher_id' => $this->teacher->id]);
+        $class->assignTeacher($this->teacher);
         $send($this->teacher->fresh(), '2026-03-09')->assertSessionHasErrors('attendance');
         // with the override permission it can be recorded, but it is never counted
         $send($this->admin, '2026-03-13')->assertSessionHasNoErrors();

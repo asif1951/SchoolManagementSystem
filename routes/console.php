@@ -14,3 +14,8 @@ Artisan::command('hr:leave-balances {year?}', function (\App\Services\Hr\Balance
 })->purpose('Create the leave balances of a year');
 
 \Illuminate\Support\Facades\Schedule::command('hr:leave-balances')->yearlyOn(1, 1, '00:30')->timezone('Asia/Dhaka');
+
+// a walk through the ledger rules on the real database; everything it writes is rolled back
+Artisan::command('accounts:ledger-demo', function () {
+    app(\App\Services\Accounts\LedgerDemo::class)->run($this);
+})->purpose('Show the ledger rules working, leaving no data behind');

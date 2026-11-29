@@ -57,7 +57,7 @@ class AttendanceSeeder extends Seeder
             foreach ($days as $date) {
                 $session = Session::create([
                     'class_id' => $class->id, 'academic_year' => $year, 'date' => $date, 'mode' => 'daily', 'slot_key' => 0,
-                    'taken_by' => $class->class_teacher_id, 'submitted_at' => $date . ' 10:00:00',
+                    'taken_by' => $class->currentTeacher ? \App\Models\Hr\Employee::whereKey($class->currentTeacher->id)->value('user_id') : null, 'submitted_at' => $date . ' 10:00:00',
                 ]);
                 $batch = [];
 

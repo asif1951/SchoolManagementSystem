@@ -36,7 +36,7 @@ class Balances
         $rows = [];
 
         foreach ($people as $p) {
-            if ((int) $p->joining_date->format('Y') > $year) {
+            if (! $p->joining_date || (int) $p->joining_date->format('Y') > $year) {
                 continue;
             }
 

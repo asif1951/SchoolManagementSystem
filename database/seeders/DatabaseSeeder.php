@@ -8,6 +8,8 @@ use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
+    use \Database\Seeders\Concerns\MakesHrTeachers;
+
     /**
      * Seed a demonstration school (local/demo use only).
      *
@@ -32,14 +34,7 @@ class DatabaseSeeder extends Seeder
 
         $teacherPassword = Str::random(14);
 
-        User::create([
-            'name'              => 'Demo Teacher',
-            'email'             => 'teacher@school.test',
-            'password'          => $teacherPassword,
-            'role'              => User::ROLE_TEACHER,
-            'status'            => User::STATUS_ACTIVE,
-            'email_verified_at' => now(),
-        ]);
+        $this->hrTeacher('Demo Teacher', 'teacher@school.test', $teacherPassword);
 
         $this->command?->warn("Admin   : admin@school.test   / {$adminPassword}");
         $this->command?->warn("Teacher : teacher@school.test / {$teacherPassword}");

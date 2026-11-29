@@ -48,7 +48,7 @@ class TeachingDashboardTest extends TestCase
     {
         $p = app(RoutineService::class)->periodsForClass($this->class)->values()[$classPeriod];
         $this->actingAs($this->teacher)->putJson(route('teaching.log.save'), ['log_date' => '2026-03-15', 'class_id' => $this->class->id, 'subject_id' => $this->math->id,
-            'teacher_id' => $this->teacher->id, 'period_id' => $p->id, 'held' => true, 'coverage' => 50])->assertOk();
+            'teacher_id' => $this->teacher->employeeId(), 'period_id' => $p->id, 'held' => true, 'coverage' => 50])->assertOk();
     }
 
     public function test_the_school_dashboard_numbers(): void
@@ -75,7 +75,7 @@ class TeachingDashboardTest extends TestCase
         $this->log();
         $this->actingAs($this->teacher)->get(route('teaching.log'))->assertInertia(fn (Assert $p) => $p->where('cards.0.log.coverage', 50));
         // looking at someone else's day shows none of their loose ends
-        $this->actingAs($this->head)->get(route('teaching.log', ['teacher' => $this->teacher->id]))->assertInertia(fn (Assert $p) => $p->where('todo', null));
+        $this->actingAs($this->head)->get(route('teaching.log', ['teacher' => $this->teacher->employeeId()]))->assertInertia(fn (Assert $p) => $p->where('todo', null));
     }
 
     public function test_one_click_makes_all_my_plans_with_dates(): void
@@ -106,7 +106,7 @@ class TeachingDashboardTest extends TestCase
         $this->actingAs($this->head)->get(route('teaching.progress', ['session' => '2026']))->assertInertia(fn (Assert $p) => $p
             ->has('plans.data', 2)->where('plans.data.0.health', 'red')->has('delayed', 1)->where('delayed.0.chapter', 'Numbers')->where('delayed.0.days', 17)->where('canReview', true));
 
-        $this->actingAs($this->other)->get(route('teaching.progress', ['session' => '2026', 'teacher' => $this->teacher->id]))->assertInertia(fn (Assert $p) => $p
+        $this->actingAs($this->other)->get(route('teaching.progress', ['session' => '2026', 'teacher' => $this->teacher->employeeId()]))->assertInertia(fn (Assert $p) => $p
             ->has('plans.data', 1)->where('plans.data.0.teacher', 'Salma Madam')->has('delayed', 0)->where('canReview', false));
     }
 
@@ -126,7 +126,7 @@ class TeachingDashboardTest extends TestCase
 
         $this->actingAs($this->teacher)->get(route('teaching.period.print', ['mode' => 'month', 'date' => '2026-02-10']))->assertOk()->assertSee('Numbers');
         // another teacher cannot print my plan
-        $this->actingAs($this->other)->get(route('teaching.period.print', ['mode' => 'year', 'session' => '2026', 'plan' => $this->plan->id, 'teacher' => $this->teacher->id]))->assertOk()->assertDontSee('Mathematics —');
+        $this->actingAs($this->other)->get(route('teaching.period.print', ['mode' => 'year', 'session' => '2026', 'plan' => $this->plan->id, 'teacher' => $this->teacher->employeeId()]))->assertOk()->assertDontSee('Mathematics —');
     }
 
     public function test_every_report_on_screen_print_and_excel(): void
@@ -148,7 +148,7 @@ class TeachingDashboardTest extends TestCase
         }
 
         // a teacher's report holds only their own rows, whatever is asked
-        $this->actingAs($this->other)->get(route('teaching.reports', ['report' => 'progress', 'session' => '2026', 'teacher' => $this->teacher->id]))
+        $this->actingAs($this->other)->get(route('teaching.reports', ['report' => 'progress', 'session' => '2026', 'teacher' => $this->teacher->employeeId()]))
             ->assertInertia(fn (Assert $p) => $p->has('rows', 1)->where('rows.0.teacher', 'Salma Madam'));
     }
 

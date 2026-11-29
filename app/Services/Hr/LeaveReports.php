@@ -51,7 +51,7 @@ class LeaveReports
             $from = Carbon::create($f['year'], $f['month'] ?: 1, 1);
             $to = $f['month'] ? $from->copy()->endOfMonth() : Carbon::create($f['year'], 12, 31);
             $rows = DB::table('employee_leave_days as d')->join('employee_leaves as l', 'l.id', '=', 'd.leave_id')->join('employees as e', 'e.id', '=', 'l.employee_id')
-                ->join('leave_types as t', 't.id', '=', 'l.leave_type_id')->join('hr_options as o', 'o.id', '=', 'e.designation_id')
+                ->join('leave_types as t', 't.id', '=', 'l.leave_type_id')->leftJoin('hr_options as o', 'o.id', '=', 'e.designation_id')
                 ->where('l.status', 'approved')->whereBetween('d.date', [$from->toDateString(), $to->toDateString()])->when($f['kind'], fn ($q, $k) => $q->where('e.kind', $k))
                 ->groupBy('e.id', 'e.name_en', 'o.name', 't.id', 't.name_en', 't.is_paid')->orderBy('e.name_en')->orderBy('t.name_en')
                 ->get([DB::raw('e.name_en, o.name AS designation, t.name_en AS type, t.is_paid, SUM(d.days) AS days, MIN(d.date) AS first, MAX(d.date) AS last')]);

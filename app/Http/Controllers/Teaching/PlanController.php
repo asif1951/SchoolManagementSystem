@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Teaching;
 
+use App\Models\Hr\Employee;
 use App\Jobs\ScheduleTeachingPlans;
 use App\Models\BackgroundTask;
 use App\Models\SchoolClass;
@@ -66,8 +67,8 @@ class PlanController extends TeachingController
     public function store(Request $request)
     {
         $user = $this->need($request, 'teaching.own', 'teaching.manage_all');
-        $d = $request->validate(['class_id' => ['required', 'integer', 'exists:classes,id'], 'subject_id' => ['required', 'integer', 'exists:subjects,id'], 'teacher_id' => ['nullable', 'integer', 'exists:users,id']]);
-        $teacher = User::findOrFail($d['teacher_id'] ?? $user->id);
+        $d = $request->validate(['class_id' => ['required', 'integer', 'exists:classes,id'], 'subject_id' => ['required', 'integer', 'exists:subjects,id'], 'teacher_id' => ['nullable', 'integer', 'exists:employees,id']]);
+        $teacher = Employee::where('kind', 'teacher')->findOrFail($d['teacher_id'] ?? $user->employeeId());
         abort_unless(Access::writeFor($user, $teacher->id), 403);
         $class = SchoolClass::findOrFail($d['class_id']);
 
@@ -189,9 +190,9 @@ class PlanController extends TeachingController
         $made = 0;
         $skipped = [];
 
-        foreach ($this->rows->missing($year, $user->id, 60) as $m) {
+        foreach ($this->rows->missing($year, $user->employeeId(), 60) as $m) {
             try {
-                $plan = $this->plans->create(SchoolClass::findOrFail($m['class_id']), Subject::findOrFail($m['subject_id']), $user);
+                $plan = $this->plans->create(SchoolClass::findOrFail($m['class_id']), Subject::findOrFail($m['subject_id']), Employee::findOrFail($user->employeeId()));
                 $made++;
                 $scheduler->auto($plan);
             } catch (ValidationException $e) {
@@ -212,7 +213,7 @@ class PlanController extends TeachingController
         $user = $this->need($request, 'teaching.own', 'teaching.manage_all');
         $d = $request->validate(['session' => ['required', 'string', 'max:10']]);
         $ids = TeachingPlan::where('academic_year', $d['session'])
-            ->when(! $user->canDo('teaching.manage_all'), fn ($q) => $q->where('teacher_id', $user->id))
+            ->when(! $user->canDo('teaching.manage_all'), fn ($q) => $q->where('teacher_id', $user->employeeId()))
             ->whereHas('items', fn ($q) => $q->whereNull('starts_on'))->pluck('id')->all();
 
         if (! $ids) {
@@ -233,7 +234,7 @@ class PlanController extends TeachingController
         if ($d['direction'] === 'from') {
             $source = TeachingPlan::findOrFail($d['other']);
             abort_unless(Access::editPlan($user, $plan) && Access::viewPlan($user, $source) && $source->subject_id === $plan->subject_id, 403);
-            $this->plans->copy($source, $plan->schoolClass, User::findOrFail($plan->teacher_id));
+            $this->plans->copy($source, $plan->schoolClass, Employee::findOrFail($plan->teacher_id));
 
             return back()->with('success', __('teaching.msg.plan_copied'));
         }
@@ -242,7 +243,7 @@ class PlanController extends TeachingController
         abort_unless(Access::editPlan($user, $plan), 403);
         $class = SchoolClass::findOrFail($d['other']);
         abort_unless($user->canDo('teaching.manage_all') || $this->rows->assigned($plan->teacher_id, $class->id, $plan->subject_id), 403);
-        $new = $this->plans->copy($plan, $class, User::findOrFail($plan->teacher_id));
+        $new = $this->plans->copy($plan, $class, Employee::findOrFail($plan->teacher_id));
 
         return redirect()->route('teaching.plans.show', $new)->with('success', __('teaching.msg.plan_copied'));
     }

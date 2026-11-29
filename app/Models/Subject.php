@@ -32,7 +32,6 @@ class Subject extends Model
 
             DB::transaction(function () use ($subject, $old) {
                 DB::table('results')->where('subject', $old)->update(['subject' => $subject->name]);
-                DB::table('class_subject_teachers')->where('subject', $old)->update(['subject' => $subject->name]);
             });
         });
     }

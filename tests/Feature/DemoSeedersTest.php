@@ -6,7 +6,7 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudyGroup;
 use App\Models\Subject;
-use App\Models\Teacher;
+use App\Models\Hr\Employee;
 use App\Models\User;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,15 +37,16 @@ class DemoSeedersTest extends TestCase
         $this->assertSame($names->count(), $names->unique()->count(), 'no subject appears twice');
     }
 
-    public function test_teachers_have_accounts_and_public_profiles(): void
+    public function test_teachers_have_complete_hr_records_and_logins(): void
     {
         $teachers = User::where('role', 'teacher')->where('email', 'like', '%@school.test')->get();
 
         $this->assertCount(30, $teachers);
-        $this->assertSame(30, Teacher::count());
-        $this->assertSame(30, $teachers->pluck('email')->unique()->count());
+        $this->assertSame(30, Employee::teachers()->count());
+        $this->assertSame(30, Employee::whereIn('user_id', $teachers->pluck('id'))->get()->reject->incomplete->count());
         $this->assertTrue($teachers->every(fn ($t) => $t->status === 'active' && $t->email_verified_at !== null));
-        $this->assertGreaterThan(10, Teacher::distinct('department')->count('department'));   // many different specialties
+        $this->assertSame(30, Employee::website()->count());
+        $this->assertGreaterThan(10, Employee::distinct('subject_id')->count('subject_id'));   // many different specialties
     }
 
     public function test_the_classes_follow_the_bangladeshi_structure(): void
@@ -89,8 +90,8 @@ class DemoSeedersTest extends TestCase
 
     public function test_a_teacher_teaches_the_same_subject_in_several_classes(): void
     {
-        $math = Teacher::where('department', 'Mathematics')->first();
-        $user = User::where('email', $math->email)->firstOrFail();
+        $math = Employee::whereHas('subject', fn ($q) => $q->where('name', 'Mathematics'))->firstOrFail();
+        $user = $math->user;
 
         $classes = $user->taughtSubjects();
 
@@ -140,13 +141,13 @@ class DemoSeedersTest extends TestCase
 
     public function test_running_the_seeders_again_changes_nothing(): void
     {
-        $before = [User::count(), Teacher::count(), SchoolClass::count(), Student::count(), Subject::count(),
+        $before = [User::count(), Employee::count(), SchoolClass::count(), Student::count(), Subject::count(),
             DB::table('class_subject_teachers')->count(), DB::table('student_optional_subjects')->count(),
             DB::table('exam_marks')->count(), DB::table('attendance_records')->count()];
 
         $this->seed(DemoDataSeeder::class);
 
-        $after = [User::count(), Teacher::count(), SchoolClass::count(), Student::count(), Subject::count(),
+        $after = [User::count(), Employee::count(), SchoolClass::count(), Student::count(), Subject::count(),
             DB::table('class_subject_teachers')->count(), DB::table('student_optional_subjects')->count(),
             DB::table('exam_marks')->count(), DB::table('attendance_records')->count()];
 

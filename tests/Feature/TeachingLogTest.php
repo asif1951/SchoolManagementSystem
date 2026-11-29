@@ -35,7 +35,7 @@ class TeachingLogTest extends TestCase
 
     private function row(array $more = []): array
     {
-        return array_merge(['log_date' => '2026-03-15', 'class_id' => $this->class->id, 'subject_id' => $this->math->id, 'teacher_id' => $this->teacher->id,
+        return array_merge(['log_date' => '2026-03-15', 'class_id' => $this->class->id, 'subject_id' => $this->math->id, 'teacher_id' => $this->teacher->employeeId(),
             'period_id' => $this->period->id, 'held' => true, 'coverage' => 100, 'understanding' => 'good', 'homework' => false], $more);
     }
 
@@ -50,7 +50,7 @@ class TeachingLogTest extends TestCase
 
         // a Friday has no classes; another teacher sees only their own
         $this->actingAs($this->teacher)->get(route('teaching.log', ['date' => '2026-03-13']))->assertInertia(fn (Assert $p) => $p->has('cards', 0));
-        $this->actingAs($this->other)->get(route('teaching.log', ['teacher' => $this->teacher->id]))->assertInertia(fn (Assert $p) => $p->has('cards', 0)->where('teacherId', $this->other->id));
+        $this->actingAs($this->other)->get(route('teaching.log', ['teacher' => $this->teacher->employeeId()]))->assertInertia(fn (Assert $p) => $p->has('cards', 0)->where('teacherId', $this->other->employeeId()));
     }
 
     public function test_the_published_routine_wins_over_the_draft(): void
@@ -102,12 +102,12 @@ class TeachingLogTest extends TestCase
 
     public function test_a_substitute_is_recorded_and_sees_the_class_but_cannot_write_it(): void
     {
-        $this->actingAs($this->teacher)->putJson(route('teaching.log.save'), $this->row(['substitute_id' => $this->teacher->id]))->assertStatus(422);
-        $this->actingAs($this->teacher)->putJson(route('teaching.log.save'), $this->row(['substitute_id' => $this->other->id]))->assertOk();
+        $this->actingAs($this->teacher)->putJson(route('teaching.log.save'), $this->row(['substitute_id' => $this->teacher->employeeId()]))->assertStatus(422);
+        $this->actingAs($this->teacher)->putJson(route('teaching.log.save'), $this->row(['substitute_id' => $this->other->employeeId()]))->assertOk();
 
         $log = TeachingLog::firstOrFail();
-        $this->assertSame($this->teacher->id, $log->teacher_id);
-        $this->assertSame($this->other->id, $log->substitute_id);
+        $this->assertSame($this->teacher->employeeId(), $log->teacher_id);
+        $this->assertSame($this->other->employeeId(), $log->substitute_id);
         $this->actingAs($this->other)->get(route('teaching.log'))->assertInertia(fn (Assert $p) => $p->where('cards.0.covering', true));
         $this->actingAs($this->other)->putJson(route('teaching.log.save'), ['id' => $log->id, 'held' => true, 'coverage' => 0])->assertForbidden();
         $this->actingAs($this->other)->deleteJson(route('teaching.log.destroy', $log))->assertForbidden();
@@ -149,13 +149,13 @@ class TeachingLogTest extends TestCase
         // claiming to be the owner
         $this->actingAs($this->other)->putJson(route('teaching.log.save'), $this->row())->assertForbidden();
         // own name, someone else's period
-        $this->actingAs($this->other)->putJson(route('teaching.log.save'), $this->row(['teacher_id' => $this->other->id]))->assertStatus(422);
+        $this->actingAs($this->other)->putJson(route('teaching.log.save'), $this->row(['teacher_id' => $this->other->employeeId()]))->assertStatus(422);
 
         $this->actingAs($this->teacher)->putJson(route('teaching.log.save'), $this->row())->assertOk();
         $log = TeachingLog::firstOrFail();
         $this->actingAs($this->other)->putJson(route('teaching.log.save'), ['id' => $log->id, 'held' => true, 'coverage' => 0])->assertForbidden();
         // naming the same slot cannot take it over
-        $this->actingAs($this->other)->putJson(route('teaching.log.save'), $this->row(['teacher_id' => $this->other->id, 'subject_id' => $this->math->id]))->assertForbidden();
+        $this->actingAs($this->other)->putJson(route('teaching.log.save'), $this->row(['teacher_id' => $this->other->employeeId(), 'subject_id' => $this->math->id]))->assertForbidden();
         $this->actingAs($this->head)->putJson(route('teaching.log.save'), ['id' => $log->id, 'held' => true, 'coverage' => 0])->assertForbidden();
         $this->actingAs($this->admin)->putJson(route('teaching.log.save'), ['id' => $log->id, 'held' => true, 'coverage' => 0])->assertOk();
     }

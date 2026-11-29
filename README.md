@@ -120,6 +120,10 @@ Setting it up: back up the database, then `php artisan migrate --force` (copies 
 
 Sidebar → **HR**: Teacher Entry, Current / Old Teachers, Teacher ToT; the same four for Staff; Committees; HR Setup (designations, training organizers, committee types and term lengths, positions, member categories).
 
+**HR is where every teacher and staff member is entered.** Subject teachers, class teachers, routine, teaching plans and the public Teachers page all read from it. Give a person a login from their HR profile.
+
+Upgrading an existing school: **back up the database**, then `php artisan migrate --force`. Existing teacher accounts and website profiles become HR records and keep all their assignments; complete the records marked *Incomplete*. This step cannot be rolled back.
+
 **Leave Management**: Leave Types, Leave Application, Leave Approval, Leave Balance, Leave Reports. New year balances: `php artisan hr:leave-balances` (scheduled for 1 January when the Laravel scheduler cron runs).
 
 Setting it up: `php artisan migrate --force` (new tables only), then give `hr.*` permissions under Roles & Permissions to anyone besides the Admin.

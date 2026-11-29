@@ -29,7 +29,7 @@ const notify = (type, text) => {
 };
 
 const save = (classId, subject, ids) => {
-    router.post(route('subject-teachers.assign'), { class_id: classId, subject, user_ids: ids }, {
+    router.post(route('subject-teachers.assign'), { class_id: classId, subject, teacher_ids: ids }, {
         preserveScroll: true,
         preserveState: true,
         onSuccess: (page) => {

@@ -238,10 +238,18 @@ class User extends Authenticatable
     // ✅ Class ownership (class teacher)
     // ============================================================
 
-    /** Classes this user is the CURRENT class teacher of. */
-    public function taughtClasses()
+    /** the HR record behind this login, when there is one */
+    public function employee()
     {
-        return $this->hasMany(SchoolClass::class, 'class_teacher_id');
+        return $this->hasOne(\App\Models\Hr\Employee::class);
+    }
+
+    private ?int $employeeIdCache = null;
+
+    /** the id teaching work is recorded under; -1 for an account without an HR record: it matches nothing and is never read as "no filter" */
+    public function employeeId(): int
+    {
+        return $this->employeeIdCache ??= (int) (\App\Models\Hr\Employee::where('user_id', $this->id)->value('id') ?? -1);
     }
 
     /** @var array<int,array<int,string>>|null  class_id => [subjects] */
@@ -256,12 +264,14 @@ class User extends Authenticatable
     public function taughtSubjects(): array
     {
         if ($this->taughtSubjectCache === null) {
-            $this->taughtSubjectCache = ClassSubjectTeacher::query()
-                ->where('user_id', $this->id)
-                ->whereNull('ends_on')
-                ->get(['class_id', 'subject'])
+            $this->taughtSubjectCache = \Illuminate\Support\Facades\DB::table('class_subject_teachers as t')
+                ->join('subjects as s', 's.id', '=', 't.subject_id')
+                ->where('t.teacher_id', $this->employeeId())
+                ->whereNull('t.ends_on')
+                ->orderBy('t.id')
+                ->get(['t.class_id', 's.name'])
                 ->groupBy('class_id')
-                ->map(fn ($rows) => $rows->pluck('subject')->all())
+                ->map(fn ($rows) => $rows->pluck('name')->all())
                 ->all();
         }
 
@@ -271,10 +281,12 @@ class User extends Authenticatable
     /** @var array<int,int>|null */
     private ?array $ownedClassIdCache = null;
 
-    /** @return array<int,int> ids of the classes this user is class teacher of */
+    /** @return array<int,int> ids of the classes this user is CURRENT class teacher of */
     public function ownedClassIds(): array
     {
-        return $this->ownedClassIdCache ??= $this->taughtClasses()->pluck('id')->map(fn ($i) => (int) $i)->all();
+        return $this->ownedClassIdCache ??= ClassTeacherAssignment::query()
+            ->where('teacher_id', $this->employeeId())->whereNull('ends_on')
+            ->pluck('class_id')->map(fn ($i) => (int) $i)->unique()->values()->all();
     }
 
     /** Is this user an admin, or the class teacher of this class? (pure ownership, ignores role abilities) */

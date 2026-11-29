@@ -73,11 +73,11 @@ class Access
         }
 
         // a substitute named in the day's teaching log
-        if (! empty($slot['period_id']) && DB::table('teaching_logs')->where(['log_date' => $date, 'class_id' => $classId, 'period_id' => $slot['period_id'], 'substitute_id' => $u->id])->exists()) {
+        if (! empty($slot['period_id']) && DB::table('teaching_logs')->where(['log_date' => $date, 'class_id' => $classId, 'period_id' => $slot['period_id'], 'substitute_id' => $u->employeeId()])->exists()) {
             return true;
         }
 
         // their own period, or (when the school allows it) any teacher of the class standing in
-        return self::can($u, $ability, $classId) && ((int) ($slot['teacher_id'] ?? 0) === $u->id || Settings::get('allow_substitute'));
+        return self::can($u, $ability, $classId) && ((int) ($slot['teacher_id'] ?? 0) === $u->employeeId() || Settings::get('allow_substitute'));
     }
 }

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Hr\Employee;
 use App\Models\WebsiteHero;
 use App\Models\WebsiteAbout;
 use App\Models\Notice;
 use App\Models\WebsiteEvent;
-use App\Models\Teacher;
 use App\Models\SchoolClass;
 use App\Models\Gallery;
 use Illuminate\Support\Facades\Cache;
@@ -122,18 +122,7 @@ class HomeController extends Controller
         ];
 
         // ✅ Teachers — top 4 active teachers
-        $teachers = Cache::remember('home_teachers', 60, function () {
-            return class_exists(Teacher::class)
-                ? Teacher::where('status', 'active')
-                    ->orderBy('order', 'asc')
-                    ->orderBy('name', 'asc')
-                    ->limit(4)
-                    ->get([
-                        'id', 'name', 'designation', 'department',
-                        'qualification', 'photo', 'bio', 'phone', 'email',
-                    ])
-                : collect();
-        });
+        $teachers = Cache::remember('home_teachers', 60, fn () => Employee::website()->take(4)->values());
 
         // ============================================================
         // ✅ GALLERY — backend pagination
@@ -192,9 +181,7 @@ class HomeController extends Controller
         });
 
         $totalTeachers = Cache::remember('home_total_teachers', 60, function () {
-            $query = DB::table('teachers');
-            $query->where('status', 'active');
-            return $query->count();
+            return Employee::teachers()->count();
         });
 
         $totalClasses = Cache::remember('home_total_classes_' . $currentYear, 60, function () use ($currentYear) {

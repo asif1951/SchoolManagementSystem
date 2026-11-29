@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
  */
 trait BuildsDemoSchool
 {
+    use MakesHrTeachers;
+
     /**
      * @param  array<string,string>  $staff  subject name => name of the demo teacher who takes it (in this order)
      * @return Collection<int,SchoolClass>
@@ -25,14 +27,8 @@ trait BuildsDemoSchool
 
         foreach (array_values($staff) as $i => $name) {
             $email = 'demo.teacher' . ($i + 1) . '@school.test';
-            $user = User::where('email', $email)->first();
-
-            if (! $user) {
-                $user = User::create(['name' => $name, 'email' => $email, 'password' => $password, 'role' => User::ROLE_TEACHER, 'status' => User::STATUS_ACTIVE]);
-                $created = true;
-            }
-
-            $teachers[array_keys($staff)[$i]] = $user;
+            $created = $created || ! User::where('email', $email)->exists();
+            $teachers[array_keys($staff)[$i]] = $this->hrTeacher($name, $email, $password);
         }
 
         $created && $this->command?->warn('New demo teachers: demo.teacher1@school.test … demo.teacher' . count($staff) . "@school.test / {$password}");

@@ -6,7 +6,7 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\StudyGroup;
 use App\Models\Subject;
-use App\Models\Teacher;
+use App\Models\Hr\Employee;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -42,7 +42,7 @@ class DemoDataSeeder extends Seeder
             ['Subjects', Subject::count()],
             ['Study groups', StudyGroup::count()],
             ['Teacher accounts', User::where('role', User::ROLE_TEACHER)->count()],
-            ['Staff profiles (website)', Teacher::count()],
+            ['Teachers in HR', Employee::teachers()->count()],
             ["Classes in {$year}", SchoolClass::where('academic_year', $year)->count()],
             ["Students in {$year}", Student::where('academic_year', (int) $year)->count()],
             ['Exam marks entered', \App\Models\ExamMark::whereIn('exam_id', \App\Models\Exam::forYear($year)->pluck('id'))->count()],

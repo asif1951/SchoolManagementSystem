@@ -89,7 +89,7 @@ class StudyGroupTest extends TestCase
 
         $payload = fn (StudyGroup $g) => [
             'className' => 'Class 9', 'section' => 'A', 'academicYear' => (string) now()->year,
-            'classTeacher' => $teacher->id, 'status' => 'active', 'studyGroup' => $g->id,
+            'classTeacher' => $teacher->employeeId(), 'status' => 'active', 'studyGroup' => $g->id,
         ];
 
         $this->actingAs($admin)->post('/classesmanagement', $payload($this->science))->assertSessionHasNoErrors();
@@ -108,7 +108,7 @@ class StudyGroupTest extends TestCase
         // the old form sends no `studyGroup` field
         $this->actingAs($admin)->put("/classesmanagement/{$class->id}", [
             'className' => 'Class 9', 'section' => 'A', 'academicYear' => (string) $class->academic_year,
-            'classTeacher' => $teacher->id, 'status' => 'active', 'subjects' => ['Math'],
+            'classTeacher' => $teacher->employeeId(), 'status' => 'active', 'subjects' => ['Math'],
         ])->assertSessionHasNoErrors();
 
         $this->assertSame($this->science->id, $class->fresh()->study_group_id);
@@ -330,7 +330,7 @@ class StudyGroupTest extends TestCase
 
         $this->actingAs($admin)->post('/classesmanagement', [
             'className' => 'Class 9', 'section' => 'C', 'academicYear' => (string) now()->year,
-            'classTeacher' => $teacher->id, 'status' => 'active', 'studyGroup' => $this->commerce->id,
+            'classTeacher' => $teacher->employeeId(), 'status' => 'active', 'studyGroup' => $this->commerce->id,
         ])->assertSessionHasNoErrors();
 
         $class = SchoolClass::where('section', 'C')->firstOrFail();
