@@ -45,9 +45,10 @@ class AccountsLedgerTest extends TestCase
         $this->salary = $this->account('5001', 'expense');
     }
 
+    /** its own accounts, apart from the default chart the setup migration makes */
     private function account(string $code, string $type, ?string $key = null, array $over = []): Account
     {
-        return Account::create($over + ['code' => $code, 'name_en' => "Account {$code}", 'type' => $type, 'system_key' => $key]);
+        return Account::create($over + ['code' => "T{$code}", 'name_en' => "Account {$code}", 'type' => $type, 'system_key' => $key ? "test_{$key}" : null]);
     }
 
     private function data(array $over = [], $amount = '500.00', ?Account $dr = null, ?Account $cr = null): array
@@ -133,7 +134,7 @@ class AccountsLedgerTest extends TestCase
         $this->nothingWritten();
 
         // modules may name system accounts instead of ids
-        $byKey = $this->data(['lines' => [['account' => 'student_receivable', 'debit' => 5], ['account' => $this->income->id, 'credit' => 5]]]);
+        $byKey = $this->data(['lines' => [['account' => 'test_student_receivable', 'debit' => 5], ['account' => $this->income->id, 'credit' => 5]]]);
         $this->assertSame($this->due->id, $this->posting->record($byKey, $this->by)->lines[0]->account_id);
     }
 
@@ -255,6 +256,7 @@ class AccountsLedgerTest extends TestCase
     {
         $this->artisan('accounts:ledger-demo')->expectsOutputToContain('rolled back')->doesntExpectOutputToContain('NOT refused')->assertSuccessful();
 
-        $this->assertSame([0, 1, 4], [JournalEntry::count(), FiscalYear::count(), Account::count()]);
+        $this->assertSame([0, 1], [JournalEntry::count(), FiscalYear::count()]);
+        $this->assertSame(0, Account::where('code', 'like', 'DEMO-%')->count());
     }
 }

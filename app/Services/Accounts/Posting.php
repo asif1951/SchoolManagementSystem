@@ -5,6 +5,7 @@ namespace App\Services\Accounts;
 use App\Models\Accounts\Account;
 use App\Models\Accounts\FiscalYear;
 use App\Models\Accounts\JournalEntry;
+use App\Models\Accounts\JournalLine;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -118,7 +119,8 @@ class Posting
                 'source' => $entry->source_type ? [$entry->source_type, $entry->source_id] : null,
                 'reverses' => $entry->id,
                 // the opposite of every line; accounts switched off since are still allowed, or nothing could be corrected
-                'lines' => $entry->lines->map(fn ($l) => ['account' => $l->account_id, 'debit' => $l->credit, 'credit' => $l->debit,
+                // a very long entry (year opening) stays in the journal; the trail notes its size
+            'lines' => $entry->lines->count() > 200 ? ['count' => $entry->lines->count()] : $entry->lines->map(fn ($l) => ['account' => $l->account_id, 'debit' => $l->credit, 'credit' => $l->debit,
                     'student_id' => $l->student_id, 'employee_id' => $l->employee_id, 'narration' => $l->narration])->all(),
             ], $by, 'approved', allowInactive: true);
             $reversal = $this->finalize($reversal, $by);
@@ -188,10 +190,10 @@ class Posting
     }
 
     /** @return array<int,array<string,mixed>> the lines as they will be stored, balanced */
-    private function lines(array $lines, bool $allowInactive): array
+    private function lines(array $lines, bool $allowInactive, int $most): array
     {
         count($lines) >= 2 || $this->fail('An entry needs at least two lines.');
-        count($lines) <= 2000 || $this->fail('An entry may not have more than 2,000 lines.');
+        count($lines) <= $most || $this->fail('An entry may not have more than ' . number_format($most) . ' lines.');
 
         $keys = array_column($lines, 'account');
         $ids = array_filter($keys, fn ($k) => is_int($k) || ctype_digit((string) $k));
@@ -226,7 +228,13 @@ class Posting
 
         foreach (['student_id' => 'students', 'employee_id' => 'employees'] as $column => $table) {
             $wanted = array_unique(array_filter(array_column($out, $column)));
-            ! $wanted || DB::table($table)->whereIn('id', $wanted)->count() === count($wanted) || $this->fail('A line names a ' . ($column === 'student_id' ? 'student' : 'staff member') . ' who does not exist.');
+            $found = 0;
+
+            foreach (array_chunk($wanted, 5000) as $part) {
+                $found += DB::table($table)->whereIn('id', $part)->count();
+            }
+
+            $found === count($wanted) || $this->fail('A line names a ' . ($column === 'student_id' ? 'student' : 'staff member') . ' who does not exist.');
         }
 
         return $out;
@@ -264,7 +272,8 @@ class Posting
         $narration !== '' || $this->fail('Give a narration.');
 
         $year = $this->yearOf($date);
-        $lines = $this->lines($data['lines'] ?? [], $allowInactive);
+        // an opening entry carries every student's and staff member's balance, so it may be long
+        $lines = $this->lines($data['lines'] ?? [], $allowInactive || $type === 'opening', $type === 'opening' || $type === 'reversal' ? 200000 : 2000);
         $this->assertNotLocked($date, array_column($lines, 'account_id'));
 
         $source = $data['source'] ?? null;
@@ -278,8 +287,11 @@ class Posting
             $this->fail(isset($data['reverses']) ? 'This entry has already been reversed.' : 'This has already been recorded in the ledger.');
         }
 
-        foreach ($lines as $line) {
-            $entry->lines()->create($line);
+        // checked above and written inside this service: inserted in bulk
+        $now = now();
+
+        foreach (array_chunk($lines, 500) as $chunk) {
+            JournalLine::insert(array_map(fn ($l) => $l + ['journal_entry_id' => $entry->id, 'created_at' => $now, 'updated_at' => $now], $chunk));
         }
 
         return $entry->load('lines');

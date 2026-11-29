@@ -111,6 +111,12 @@ return [
             'hr.leave_approve' => ['label' => 'Approve or reject teacher and staff leave (the head teacher)',                     'scoped' => false],
         ],
 
+        'Accounts' => [
+            'accounts.view'       => ['label' => 'See the accounts: chart, fiscal years, balances and setup',                          'scoped' => false],
+            'accounts.setup'      => ['label' => 'Change the chart of accounts, fiscal years, opening balances, cash, bank and payment methods', 'scoped' => false],
+            'accounts.year_close' => ['label' => 'Close a fiscal year',                                                                'scoped' => false],
+        ],
+
         'Promotion' => [
             'promotion.propose' => ['label' => 'Propose yearly promotion for a class', 'scoped' => true],
             'promotion.run'     => ['label' => 'Run / approve yearly promotion',       'scoped' => false],
@@ -174,6 +180,7 @@ return [
                 'calendar.view', 'calendar.manage', 'calendar.close',
                 'attendance.view', 'attendance.reports', 'attendance.export', 'attendance.print', 'attendance.leave', 'attendance.leave_approve',
                 'hr.leave', 'hr.leave_approve',
+                'accounts.view',
             ],
         ],
 
@@ -210,7 +217,14 @@ return [
                 'students.view', 'classes.view',
                 'fees.view', 'fees.view_dues', 'fees.collect', 'fees.reports',
                 'students.admission_payments',
+                'accounts.view', 'accounts.setup', 'accounts.year_close',
             ],
+        ],
+
+        'committee_president' => [
+            'name'      => 'Committee President',
+            'description' => 'Sees the accounts and gives the approvals reserved for the President.',
+            'abilities' => ['accounts.view'],
         ],
 
         'user' => [

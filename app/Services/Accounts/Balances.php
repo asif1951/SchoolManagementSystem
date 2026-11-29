@@ -23,12 +23,15 @@ class Balances
     public function of(FiscalYear $year, ?array $accountIds = null, array $f = []): array
     {
         $from = $f['from'] ?? null;
-        $before = $from ? '(e.voucher_type = \'opening\' OR e.date < ?)' : 'e.voucher_type = \'opening\'';
+        // the reversal of an opening entry belongs to the opening balance too, or a corrected opening would count twice
+        $opening = 'e.voucher_type = \'opening\' OR COALESCE(x.voucher_type, \'\') = \'opening\'';
+        $before = $from ? "({$opening} OR e.date < ?)" : "({$opening})";
         $bind = $from ? [$from, $from, $from] : [];          // the condition appears three times below
         // sums in whole paisa: no rounding can creep in
         $paisa = fn (string $column) => "CAST(l.{$column} * 100 AS SIGNED)";
 
         $rows = DB::table('journal_lines as l')->join('journal_entries as e', 'e.id', '=', 'l.journal_entry_id')
+            ->leftJoin('journal_entries as x', 'x.id', '=', 'e.reversed_entry_id')
             ->where('e.fiscal_year_id', $year->id)->whereIn('e.status', JournalEntry::COUNTED)
             ->when($accountIds !== null, fn ($q) => $q->whereIn('l.account_id', $accountIds))
             ->when($f['to'] ?? null, fn ($q, $to) => $q->where(fn ($w) => $w->where('e.date', '<=', $to)->orWhere('e.voucher_type', 'opening')))

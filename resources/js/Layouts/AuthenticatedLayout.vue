@@ -157,6 +157,19 @@ const navigation = [
         ],
     },
     {
+        name: 'Accounts',
+        icon: 'fees',
+        route: '/accounts',
+        ability: ['accounts.view', 'accounts.setup'],
+        children: [
+            { name: 'Chart of Accounts', icon: 'users', route: '/accounts/chart', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
+            { name: 'Fiscal Years', icon: 'users', route: '/accounts/years', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
+            { name: 'Opening Balances', icon: 'users', route: '/accounts/opening-balances', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
+            { name: 'Cash & Bank Accounts', icon: 'users', route: '/accounts/cash-bank', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
+            { name: 'Payment Methods', icon: 'users', route: '/accounts/payment-methods', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
+        ],
+    },
+    {
         name: 'Classes',
         icon: 'classes',
         route: '/classes',

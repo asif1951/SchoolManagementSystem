@@ -224,6 +224,9 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     // HR (teachers, staff, training, committees)
     require __DIR__ . '/hr.php';
 
+    // ACCOUNTS (ledger setup; further sections add fees, payroll, vouchers …)
+    require __DIR__ . '/accounts.php';
+
     // EXAM MODULE (exam setup, admit cards, seat plan, marks, results)
     require __DIR__ . '/exams.php';
 

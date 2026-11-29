@@ -177,3 +177,14 @@ Each one is a deliberate choice; change it here first if you want it different.
 114. A reversal is dated today unless given, cannot precede the original, and cannot itself be reversed. The original keeps its lines, is marked reversed, and still counts in balances (the two cancel out).
 115. `posting_key` (not in the request) stops the same business event being recorded twice; a reversal frees it.
 116. A rejected journal goes back to draft with the remarks in the audit log. Who may approve is decided by the approval rules of section 6.
+
+
+## Accounts module, section 2: setup (2026-11-30)
+
+117. The default chart and five payment methods are made by the migration. Only "Cash" is active at first; the others are switched on when linked to a bank or wallet account.
+118. System accounts (`system_key`) can be renamed and re-coded but not deleted, switched off or retyped. Any account with entries cannot be deleted, retyped or turned into a heading.
+119. A new cash, bank or wallet account creates its own ledger account under the matching heading unless an unused asset account is chosen. Routing numbers are optional, 9 digits.
+120. Fiscal years may not overlap or exceed two years; no default year is created. The first one made becomes active.
+121. Opening balances are one posted entry per year; saving again reverses it and posts a new one.
+122. A year closes only after it has ended, earlier years are closed, the next year exists without typed opening balances and nothing in it is unposted. Asset, liability and fund balances are carried per account, student and staff member; income less expense goes to "Surplus or Deficit Brought Forward". Closing cannot be undone.
+123. Roles: accountant sets up and closes years; head teacher and the new "Committee President" role view only; admin does everything. Cashier gets its permissions with fee collection (section 3). Setup changes are in the audit log; the audit screen comes in section 10.
