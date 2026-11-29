@@ -6,7 +6,6 @@ use App\Models\AuditLog;
 use App\Models\BackgroundTask;
 use App\Models\PromotionItem;
 use App\Models\PromotionRun;
-use App\Models\ResultInput;
 use App\Models\SchoolClass;
 use App\Models\StudyGroup;
 use App\Models\Student;
@@ -54,8 +53,7 @@ class StudentPromotionTest extends TestCase
     private function marks(Student $s, int $math, int $english): void
     {
         foreach (['Math' => $math, 'English' => $english] as $subject => $mark) {
-            ResultInput::create(['student_id' => $s->id, 'class_id' => $s->class_id, 'subject' => $subject, 'exam_type' => 'final', 'academic_year' => (string) $s->academic_year,
-                'marks' => $mark, 'total_marks' => 0, 'grade' => 'A', 'gpa' => 4]);
+            $this->giveMarks($s, $subject, $mark);
         }
     }
 

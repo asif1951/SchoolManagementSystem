@@ -1,0 +1,75 @@
+<script setup>
+import Shell from '@/Components/Exams/Shell.vue'
+import { Link, useForm } from '@inertiajs/vue3'
+import { computed } from 'vue'
+
+const props = defineProps({ kind: String, person: Object, designations: Array, subjects: Array, canSalary: Boolean })
+const teachers = computed(() => props.kind === 'teachers')
+const p = props.person ?? {}
+const money = ['pay_grade', 'basic_salary', 'mpo_amount', 'school_allowance', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_no']
+const text = ['name_en', 'name_bn', 'father_name', 'mother_name', 'date_of_birth', 'religion', 'nid', 'phone', 'email', 'present_address', 'permanent_address', 'joining_date', 'mpo_index']
+const form = useForm({
+    ...Object.fromEntries([...text, ...(props.canSalary ? money : [])].map((k) => [k, p[k] ?? ''])),
+    gender: p.gender ?? '', designation_id: p.designation_id ?? '', ...(props.kind === 'teachers' ? { subject_id: p.subject_id ?? '' } : {}),
+    education: (p.education ?? []).map((e) => ({ ...e })), photo: null, signature: null,
+})
+const same = () => { form.permanent_address = form.present_address }
+const save = () => {
+    // files need a POST; the method field makes it an update
+    form.transform((d) => ({ ...d, ...(props.person ? { _method: 'put' } : {}) }))
+        .post(props.person ? route('hr.people.update', [props.kind, props.person.id]) : route('hr.people.store', props.kind), { forceFormData: true, preserveScroll: true })
+}
+</script>
+
+<template>
+    <Shell :title="person ? `Edit: ${person.name_en}` : teachers ? 'Teacher Entry' : 'Staff Entry'" :subtitle="person ? `ID ${person.uid}` : 'Fields marked * are required. An ID is given automatically.'">
+        <form class="space-y-4" @submit.prevent="save">
+            <fieldset class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">
+                <legend class="px-1 text-sm font-semibold">Personal</legend>
+                <label><span class="field-label">Name (English) *</span><input v-model="form.name_en" class="field" maxlength="150" required></label>
+                <label><span class="field-label">নাম (বাংলা)</span><input v-model="form.name_bn" class="field" maxlength="150" lang="bn"></label>
+                <label><span class="field-label">Date of birth</span><input v-model="form.date_of_birth" type="date" class="field"></label>
+                <label><span class="field-label">Father's name</span><input v-model="form.father_name" class="field" maxlength="150"></label>
+                <label><span class="field-label">Mother's name</span><input v-model="form.mother_name" class="field" maxlength="150"></label>
+                <label><span class="field-label">Gender *</span><select v-model="form.gender" class="field" required><option value="" disabled>Choose</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+                <label><span class="field-label">Religion</span><input v-model="form.religion" class="field" maxlength="40" list="religions"><datalist id="religions"><option>Islam</option><option>Hinduism</option><option>Buddhism</option><option>Christianity</option></datalist></label>
+                <label><span class="field-label">NID number</span><input v-model="form.nid" class="field" inputmode="numeric" maxlength="20" placeholder="10, 13 or 17 digits"></label>
+                <label><span class="field-label">Mobile *</span><input v-model="form.phone" class="field" inputmode="tel" maxlength="20" required placeholder="01XXXXXXXXX"></label>
+                <label><span class="field-label">Email</span><input v-model="form.email" type="email" class="field" maxlength="150"></label>
+                <label class="sm:col-span-2 lg:col-span-3"><span class="field-label">Present address</span><textarea v-model="form.present_address" rows="2" class="field" maxlength="500" /></label>
+                <label class="sm:col-span-2 lg:col-span-3"><span class="field-label flex justify-between">Permanent address <button type="button" class="text-brand-700 hover:underline" @click="same">Same as present</button></span><textarea v-model="form.permanent_address" rows="2" class="field" maxlength="500" /></label>
+                <label><span class="field-label">Photo {{ person?.photo ? '(choose to replace)' : '' }}</span><input type="file" accept=".jpg,.jpeg,.png,.webp" class="field !h-auto py-1.5" @change="form.photo = $event.target.files[0] || null"></label>
+                <label><span class="field-label">Signature {{ person?.has_signature ? '(choose to replace)' : '' }}</span><input type="file" accept=".jpg,.jpeg,.png,.webp" class="field !h-auto py-1.5" @change="form.signature = $event.target.files[0] || null"></label>
+            </fieldset>
+            <fieldset class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
+                <legend class="px-1 text-sm font-semibold">Job</legend>
+                <label><span class="field-label">Designation *</span><select v-model="form.designation_id" class="field" required><option value="" disabled>Choose</option><option v-for="d in designations" :key="d.id" :value="d.id">{{ d.name }}</option></select></label>
+                <label v-if="teachers"><span class="field-label">Subject</span><select v-model="form.subject_id" class="field"><option value="">None</option><option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+                <label><span class="field-label">Joining date *</span><input v-model="form.joining_date" type="date" class="field" required></label>
+                <label><span class="field-label">MPO / index number</span><input v-model="form.mpo_index" class="field" maxlength="30"></label>
+            </fieldset>
+            <fieldset class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <legend class="px-1 text-sm font-semibold">Educational qualifications</legend>
+                <div v-for="(e, i) in form.education" :key="i" class="mb-2 grid gap-2 sm:grid-cols-[1.2fr_1.5fr_1fr_6rem_6rem_auto]">
+                    <input v-model="e.degree" class="field" placeholder="Degree *" maxlength="100" required aria-label="Degree"><input v-model="e.institution" class="field" placeholder="Institution" maxlength="150" aria-label="Institution"><input v-model="e.board" class="field" placeholder="Board / university" maxlength="100" aria-label="Board or university">
+                    <input v-model="e.year" type="number" class="field" placeholder="Year" aria-label="Passing year"><input v-model="e.result" class="field" placeholder="Result" maxlength="50" aria-label="Result"><button type="button" class="btn btn-danger" aria-label="Remove" @click="form.education.splice(i, 1)">×</button>
+                </div>
+                <button v-if="form.education.length < 12" type="button" class="btn" @click="form.education.push({ degree: '', institution: '', board: '', year: '', result: '' })">+ Add qualification</button>
+            </fieldset>
+            <fieldset v-if="canSalary" class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
+                <legend class="px-1 text-sm font-semibold">Salary and bank account</legend>
+                <label><span class="field-label">Pay grade / scale</span><input v-model="form.pay_grade" class="field" maxlength="30"></label>
+                <label><span class="field-label">Basic salary (৳)</span><input v-model="form.basic_salary" type="number" min="0" step="0.01" class="field"></label>
+                <label><span class="field-label">MPO amount (৳)</span><input v-model="form.mpo_amount" type="number" min="0" step="0.01" class="field"></label>
+                <label><span class="field-label">School allowance (৳)</span><input v-model="form.school_allowance" type="number" min="0" step="0.01" class="field"></label>
+                <label><span class="field-label">Bank</span><input v-model="form.bank_name" class="field" maxlength="100"></label>
+                <label><span class="field-label">Branch</span><input v-model="form.bank_branch" class="field" maxlength="100"></label>
+                <label><span class="field-label">Account name</span><input v-model="form.bank_account_name" class="field" maxlength="150"></label>
+                <label><span class="field-label">Account number</span><input v-model="form.bank_account_no" class="field" maxlength="40"></label>
+            </fieldset>
+            <ul v-if="Object.keys(form.errors).length" class="rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert"><li v-for="(e, k) in form.errors" :key="k">{{ e }}</li></ul>
+            <p class="text-xs text-slate-500">{{ person ? '' : 'Documents can be uploaded on the profile after saving.' }}</p>
+            <div class="flex gap-2"><button type="submit" class="btn btn-primary" :disabled="form.processing">{{ form.processing ? 'Saving…' : 'Save' }}</button><Link :href="person ? route('hr.people.show', [kind, person.id]) : route('hr.people.current', kind)" class="btn">Cancel</Link></div>
+        </form>
+    </Shell>
+</template>

@@ -100,6 +100,8 @@ class SubjectController extends Controller
 
         // Marks and subject-teacher records still refer to the subject by name.
         $inUse = DB::table('results')->where('subject', $subject->name)->exists()
+            || DB::table('exam_marks')->where('subject_id', $subject->id)->exists()
+            || DB::table('employees')->where('subject_id', $subject->id)->exists()
             || DB::table('class_subject_teachers')->where('subject', $subject->name)->exists();
 
         if ($inUse) {

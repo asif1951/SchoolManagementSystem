@@ -102,6 +102,28 @@ adds, on top of the demo school: an accountant account, a BRN for about two stud
 - Guardian details live on the student; there is no separate guardian record or sibling logic.
 - The older pages (Students, Student Management) still exist beside the Student Module.
 
+## Exam Module
+
+Sidebar → **Exam Module**.
+
+| Section | Screens |
+|---|---|
+| Exam Setup | Create Exam and Config (classes, dates, mark parts, result rules, grading), Exam List and Filter, Admit Card Issue, Exam Seat Plan, Exam Summary (exam attendance, overall and class wise) |
+| Mark | Mark Entry, Class Wise Mark Entry, Mark Entry Blank Sheet |
+| Result | Exam Wise Result (process and publish), Class Wise Result, Report Generation, Per Student Result, Import Result, Export Result |
+
+Order of work: create the exam → set dates and marks per class → open it → enter marks → process → publish. The public page is `/result` (student ID + date of birth).
+
+Setting it up: back up the database, then `php artisan migrate --force` (copies old marks into the module; the `results` table stays as it was).
+
+## HR
+
+Sidebar → **HR**: Teacher Entry, Current / Old Teachers, Teacher ToT; the same four for Staff; Committees; HR Setup (designations, training organizers, committee types and term lengths, positions, member categories).
+
+**Leave Management**: Leave Types, Leave Application, Leave Approval, Leave Balance, Leave Reports. New year balances: `php artisan hr:leave-balances` (scheduled for 1 January when the Laravel scheduler cron runs).
+
+Setting it up: `php artisan migrate --force` (new tables only), then give `hr.*` permissions under Roles & Permissions to anyone besides the Admin.
+
 ## Teaching Plan
 
 Yearly teaching plans made from a shared syllabus, a daily teaching log linked to the class routine, weekly and monthly

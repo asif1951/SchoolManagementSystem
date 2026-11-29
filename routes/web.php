@@ -5,9 +5,6 @@ use App\Http\Controllers\CollectFeesController;
 use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\CurriculumController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ExamController;
-use App\Http\Controllers\ExamSettingsController;
-use App\Http\Controllers\ExamSetupController;
 use App\Http\Controllers\FeeController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
@@ -15,14 +12,11 @@ use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicAboutController;
 use App\Http\Controllers\PublicContactController;
-use App\Http\Controllers\PublicResultController;
-use App\Http\Controllers\ResultInputController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SchoolClassController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudyGroupController;
 use App\Http\Controllers\ClassSettingsController;
-use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StudentStatusController;
 use App\Http\Controllers\StudentModule\ChangeRequestController;
 use App\Http\Controllers\StudentModule\ImportController;
@@ -41,8 +35,6 @@ use App\Http\Controllers\StudentModule\TaskController;
 use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\SubjectTeacherController;
 use App\Http\Controllers\StudentManagementController;
-use App\Http\Controllers\StudentResultController;
-use App\Http\Controllers\TabulationController;
 use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WebsiteAboutController;
@@ -75,9 +67,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::get('/teachers', [TeacherController::class, 'publicIndex'])->name('teachers');
 
-Route::get('/result', [PublicResultController::class, 'index'])->name('result');
-Route::post('/result/fetch', [PublicResultController::class, 'fetch'])
-    ->middleware('throttle:20,1')
+Route::get('/result', [\App\Http\Controllers\Exams\PublicController::class, 'index'])->name('result');
+Route::post('/result/fetch', [\App\Http\Controllers\Exams\PublicController::class, 'fetch'])
+    ->middleware('throttle:10,1')
     ->name('result.fetch');
 
 Route::get('/contact', [PublicContactController::class, 'index'])->name('contact');
@@ -140,31 +132,6 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/curriculum/apply', [CurriculumController::class, 'apply'])->name('curriculum.apply');
         Route::put('/curriculum/{row}', [CurriculumController::class, 'update'])->name('curriculum.update');
         Route::delete('/curriculum/{row}', [CurriculumController::class, 'destroy'])->name('curriculum.destroy');
-    });
-
-    // Exam management — exams, result rules, grading scales, subject parts and marks
-    Route::middleware('can:exams.manage')->group(function () {
-        Route::get('/exams', [ExamController::class, 'index'])->name('exams.index');
-        Route::post('/exams', [ExamController::class, 'store'])->name('exams.store');
-        Route::post('/exam-policy', [ExamController::class, 'savePolicy'])->name('exams.policy');
-        Route::put('/exams/{exam}', [ExamController::class, 'update'])->name('exams.update');
-        Route::delete('/exams/{exam}', [ExamController::class, 'destroy'])->name('exams.destroy');
-        Route::post('/exams/{exam}/status', [ExamController::class, 'setStatus'])->name('exams.status');
-
-        Route::get('/exams/{exam}/setup', [ExamSetupController::class, 'show'])->name('exams.setup');
-        Route::post('/exams/{exam}/setup/subject', [ExamSetupController::class, 'saveSubject'])->name('exams.setup.subject');
-        Route::post('/exams/{exam}/setup/apply', [ExamSetupController::class, 'applyToClasses'])->name('exams.setup.apply');
-        Route::post('/exams/{exam}/setup/fill', [ExamSetupController::class, 'fillClass'])->name('exams.setup.fill');
-        Route::post('/exams/{exam}/setup/copy', [ExamSetupController::class, 'copyFromExam'])->name('exams.setup.copy');
-
-        Route::post('/grading-scales', [ExamSettingsController::class, 'storeScale'])->name('grading-scales.store');
-        Route::put('/grading-scales/{scale}', [ExamSettingsController::class, 'updateScale'])->name('grading-scales.update');
-        Route::post('/grading-scales/{scale}/default', [ExamSettingsController::class, 'makeDefaultScale'])->name('grading-scales.default');
-        Route::delete('/grading-scales/{scale}', [ExamSettingsController::class, 'destroyScale'])->name('grading-scales.destroy');
-
-        Route::post('/exam-component-types', [ExamSettingsController::class, 'storeType'])->name('exam-types.store');
-        Route::put('/exam-component-types/{type}', [ExamSettingsController::class, 'updateType'])->name('exam-types.update');
-        Route::delete('/exam-component-types/{type}', [ExamSettingsController::class, 'destroyType'])->name('exam-types.destroy');
     });
 
     // Roles & permissions
@@ -258,37 +225,11 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     // ATTENDANCE (take, records, register, leave, reports, printing, settings)
     require __DIR__ . '/attendance.php';
 
-    // ========================================================
-    // RESULTS
-    // ========================================================
-    Route::middleware('can:results.view')->group(function () {
-        Route::get('/results', [ResultInputController::class, 'index'])->name('results.index');
-        Route::get('/results/class/{classId}', [ResultInputController::class, 'show'])->name('results.show');
-    });
+    // HR (teachers, staff, training, committees)
+    require __DIR__ . '/hr.php';
 
-    Route::middleware('can:results.compile')->group(function () {
-        Route::get('/student-results', [StudentResultController::class, 'index'])->name('student.results');
-        Route::get('/tabulation/class/{class}', [TabulationController::class, 'show'])->name('tabulation.show');
-        Route::get('/reports/marksheet/student/{student}', [ReportController::class, 'marksheet'])->name('reports.marksheet.student');
-        Route::get('/reports/marksheet/class/{class}', [ReportController::class, 'classMarksheets'])->name('reports.marksheet.class');
-        Route::get('/reports/summary/class/{class}', [ReportController::class, 'classSummary'])->name('reports.summary.class');
-        Route::get('/reports/class-wise', [ReportController::class, 'classWise'])->name('reports.class-wise');
-        Route::get('/student-results/class/{classId}', [StudentResultController::class, 'show'])->name('student.results.show');
-    });
-
-    Route::post('/results/class/{classId}', [ResultInputController::class, 'store'])->middleware('can:results.enter')->name('results.store');
-
-    Route::post('/results/class/{classId}/lock', [ResultInputController::class, 'lock'])->middleware('can:results.lock')->name('results.lock');
-    Route::post('/results/class/{classId}/unlock', [ResultInputController::class, 'unlock'])->middleware('can:results.unlock')->name('results.unlock');
-
-    // ========================================================
-    // YEARLY PROMOTION (shift students to next year)
-    // ========================================================
-    Route::middleware('can:promotion.run')->group(function () {
-        Route::post('/student-results/shift', [StudentResultController::class, 'shift'])->name('student.results.shift');
-        Route::get('/student-results/shift-status', [StudentResultController::class, 'shiftStatus'])->name('student.results.shift-status');
-        Route::delete('/student-results/reset-shift/{recordId}', [StudentResultController::class, 'resetShift'])->name('student.results.reset-shift');
-    });
+    // EXAM MODULE (exam setup, admit cards, seat plan, marks, results)
+    require __DIR__ . '/exams.php';
 
     // ACADEMIC CALENDAR (who may do what is checked in the controller)
     Route::prefix('calendar')->name('calendar.')->controller(\App\Http\Controllers\CalendarController::class)->group(function () {

@@ -79,8 +79,10 @@ class RolesAndPermissionsTest extends TestCase
 
         $this->actingAs($teacher)->get("/attendance?class={$mine->id}")->assertOk();
         $this->actingAs($teacher)->get("/attendance?class={$other->id}")->assertForbidden();
-        $this->actingAs($teacher)->get("/results/class/{$other->id}")->assertForbidden();
-        $this->actingAs($teacher)->get("/student-results/class/{$other->id}")->assertForbidden();
+        $exam = $this->examFor($mine, $other);
+        $this->actingAs($teacher)->get("/exam/marks/class-entry?exam={$exam->id}&class={$mine->id}")->assertOk();
+        $this->actingAs($teacher)->get("/exam/marks/class-entry?exam={$exam->id}&class={$other->id}")->assertForbidden();
+        $this->actingAs($teacher)->get("/exam/results/class-wise?exam={$exam->id}&class={$other->id}")->assertForbidden();
     }
 
     public function test_teacher_can_lock_but_only_admin_can_unlock_results(): void
@@ -88,10 +90,11 @@ class RolesAndPermissionsTest extends TestCase
         [$teacher, $mine] = $this->teacherWithClass();
         $admin = $this->makeUser(User::ROLE_ADMIN);
 
-        $this->actingAs($teacher)->post("/results/class/{$mine->id}/unlock", ['exam_type' => 'final', 'subject' => 'Math'])
-            ->assertForbidden();
-        $this->actingAs($admin)->post("/results/class/{$mine->id}/unlock", ['exam_type' => 'final', 'subject' => 'Math'])
-            ->assertSessionMissing('errors');
+        $exam = $this->examFor($mine);
+        $unlock = ['exam' => $exam->id, 'class' => $mine->id, 'subjects' => [\App\Models\Subject::findOrCreateByName('Math')->id], 'lock' => false];
+
+        $this->actingAs($teacher)->post('/exam/marks/lock', $unlock)->assertForbidden();
+        $this->actingAs($admin)->post('/exam/marks/lock', $unlock)->assertSessionHasNoErrors();
     }
 
     // ------------------------------------------------------------------
@@ -116,7 +119,7 @@ class RolesAndPermissionsTest extends TestCase
 
         // and nothing else in the school
         $this->actingAs($cashier)->get('/attendance')->assertForbidden();
-        $this->actingAs($cashier)->get('/results')->assertForbidden();
+        $this->actingAs($cashier)->get('/exam/marks/entry')->assertForbidden();
         $this->actingAs($cashier)->get('/users')->assertForbidden();
     }
 
@@ -227,5 +230,16 @@ class RolesAndPermissionsTest extends TestCase
         }
 
         $this->assertSame('/', $this->makeUser(User::ROLE_USER)->homePath());
+    }
+
+    private function examFor(\App\Models\SchoolClass ...$classes): \App\Models\Exam
+    {
+        $exam = \App\Models\Exam::create(['academic_year' => (string) $classes[0]->academic_year, 'name' => 'Final Examination', 'status' => 'open']);
+
+        foreach ($classes as $c) {
+            \Illuminate\Support\Facades\DB::table('exam_classes')->insert(['exam_id' => $exam->id, 'class_id' => $c->id]);
+        }
+
+        return $exam;
     }
 }

@@ -120,3 +120,40 @@ Each one is a deliberate choice; change it here first if you want it different.
 78. Periods available = every teaching day of the calendar year (holidays, closures, weekly off and exam days excluded; make-up days included) times the subject's periods in the class's PUBLISHED routine. Without one there is no figure and no limit; the screen asks for the routine to be published.
 79. Sections of a class level have equal classes in a subject (owner, 2026-11-28), so the syllabus limit is counted from one section: the first with the subject in its routine. A yearly plan uses its own section.
 80. More than the limit is refused (periods, new chapters, import, copy, approval submission). Fewer is allowed after a confirmation. A plan already over (the calendar changed later) may always be reduced.
+
+
+## Exam Module (replaces the earlier exam screens, 2026-11-29)
+
+81. The old `results` table is kept untouched as an archive. Its rows are copied into one exam per year and old exam type, closed and not published, as marks out of 100; the migration stops if any row cannot be carried over. Nothing is public until a result is processed and published again.
+82. A subject with no mark part configured is marked out of 100 with pass mark 33. Mark parts cannot change once marks exist for that class and subject.
+83. A result is computed from the marks as they are; "Process" stores it and "Publish" shows the stored copy. Changing marks, attendance of the paper, parts, rules or the grading scale marks it out of date, and a published class refuses changes until unpublished.
+84. GPA is the average of the subject grade points, with the optional-subject rule of the year. A missing mark makes a student Incomplete (no position); an absent paper is a fail. Position: fewer failed subjects, then GPA, then total; equal results share a position.
+85. The old year-level weighting (combining exams by weight) is not applied: each exam has its own result. The weight is kept on the exam.
+86. One exam per year can be marked final; automatic promotion reads it.
+87. The public result page needs the exam, the student ID and the date of birth, is rate limited, and shows no private details. A student without a date of birth on file cannot use it.
+88. A draft exam takes no marks; a closed exam only from users with `exams.manage`. Unlocking a subject needs `results.unlock`.
+89. Admit cards are held back for students with unpaid dues (as counted for transfers) unless the issuer gives a reason, which is recorded.
+90. A seat plan replaces the exam's earlier plan; chosen classes are seated in turn so neighbours on a bench differ while more than one class remains.
+91. The old "shift students to next year" action is removed; use Student Promotion in the Student Module.
+
+
+## HR module (2026-11-29)
+
+92. Teachers and staff are one table (`employees`) told apart by kind; the two sections share screens. They are separate from login accounts and from the website's Teachers & Staff page: nothing was imported from either. An ID is shared with the login account of the same email.
+93. Records are never deleted. Current / old is the status: active, retired, transferred, resigned (with date and reason). Changes are in the audit log (field names only).
+94. Permissions (Admin has all; give others under Roles & Permissions): `hr.view`, `hr.manage`, `hr.salary`, `hr.committees`. Salary and bank need `hr.salary`; signatures, documents and certificates need `hr.manage` and are stored privately. Others see the NID masked.
+95. The training report counts current people; a training is matched by its name.
+96. A committee's term end defaults to the type's term length. An active committee past its term shows as expired. A committee with members or meetings cannot be deleted. A member who appears in attendance is given a leaving date instead of being removed.
+97. The term reminder starts the type's number of days before the end (and stays up to 180 days after) until a committee of the same type with a later end exists.
+
+
+## Leave management (2026-11-30)
+
+98. Leave days are the school's working days of the Academic Calendar (weekly off days such as Friday, holidays, vacations and closures are left out; teachers-only entries do not close days). This applies to every type, maternity leave included. They are recalculated at approval.
+99. Starting values (20 casual, 15 earned, 15 medical, 180 maternity; no limit for leave without pay, study and special) are placeholders the school edits. Carry-forward has no cap.
+100. A balance row keeps the entitlement; used and carried forward are worked out from approved leaves. From the current year on the entitlement follows the leave type; no proration for mid-year joiners. Rows are made by `hr:leave-balances` (scheduled 1 January, needs the scheduler cron) and in any case when first needed.
+101. An application is refused when pending plus used would pass the balance, when it overlaps another, or when the substitute is on leave.
+102. The head teacher (a designation marked "head of school") is decided for by the President (a position marked so) of the current committee, entered by a user with `hr.committees`. Everyone else needs `hr.leave_approve`. Nobody decides their own.
+103. Student attendance is the only attendance module and there is no payroll, so teacher/staff leave marks no attendance and deducts no pay.
+104. Sidebar menus whose pages have sections open in two steps (HR and Exam Module).
+

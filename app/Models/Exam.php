@@ -7,13 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 /** One exam of an academic year (1st terminal, half-yearly, annual …). */
 class Exam extends Model
 {
-    public const STATUSES = ['draft', 'open', 'closed', 'published'];
+    public const STATUSES = ['draft', 'open', 'closed'];
 
-    protected $fillable = ['academic_year', 'name', 'weight', 'sort_order', 'status', 'starts_on', 'ends_on'];
+    protected $fillable = ['academic_year', 'name', 'weight', 'sort_order', 'status', 'starts_on', 'ends_on', 'is_final', 'instructions'];
 
     protected $casts = [
         'weight'     => 'decimal:2',
         'sort_order' => 'integer',
+        'is_final'   => 'boolean',
         'starts_on'  => 'date',
         'ends_on'    => 'date',
     ];

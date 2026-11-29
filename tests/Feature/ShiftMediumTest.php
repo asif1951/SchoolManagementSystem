@@ -223,27 +223,6 @@ class ShiftMediumTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // moving up a year
-    // ------------------------------------------------------------------
-
-    public function test_students_keep_their_shift_and_medium_when_moved_to_the_next_class(): void
-    {
-        $from = $this->classIn($this->day, $this->english, 'Class 6', 'A', 2026);
-        $this->classIn($this->morning, $this->bangla, 'Class 7', 'A', 2027);
-        $target = $this->classIn($this->day, $this->english, 'Class 7', 'A', 2027);
-        $kid    = Student::create(['student_name' => 'Riser', 'academic_year' => 2026, 'class_id' => $from->id, 'admission_date' => '2026-01-05']);
-
-        $this->actingAs($this->admin)->post('/student-results/shift', [
-            'student_ids' => [$kid->id], 'target_class' => 'Class 7', 'target_section' => 'A', 'from_year' => 2026, 'to_year' => 2027,
-        ])->assertSessionHas('success');
-
-        $moved = Student::where('academic_year', 2027)->firstOrFail();
-
-        $this->assertSame($target->id, $moved->class_id);
-        $this->assertSame($kid->student_id, $moved->student_id);
-    }
-
-    // ------------------------------------------------------------------
     // managing the lists
     // ------------------------------------------------------------------
 
@@ -308,36 +287,12 @@ class ShiftMediumTest extends TestCase
     // results, tabulation
     // ------------------------------------------------------------------
 
-    public function test_result_pages_show_and_filter_by_shift_and_medium(): void
-    {
-        $year = (int) now()->year;
-        $this->classIn($this->morning, $this->bangla);
-        $this->classIn($this->day, $this->english);
-
-        foreach (['/results', '/student-results'] as $url) {
-            $names = fn ($page) => collect($page->toArray()['props']['classes']['data'] ?? $page->toArray()['props']['classes'])
-                ->map(fn ($c) => ($c['shift'] ?? '') . '/' . ($c['medium'] ?? ''))->sort()->values()->all();
-
-            $this->actingAs($this->admin)->get("{$url}?academic_year={$year}")
-                ->assertOk()
-                ->assertInertia(fn ($page) => $page->has('shifts', 2)->has('mediums', 2)
-                    ->where('classes', fn ($c) => collect($c['data'] ?? $c)->count() === 2));
-
-            $this->actingAs($this->admin)->get("{$url}?academic_year={$year}&shift={$this->day->id}")
-                ->assertInertia(fn ($page) => $page->where('filters.shift', (string) $this->day->id)
-                    ->where('classes', fn ($c) => collect($c['data'] ?? $c)->pluck('shift')->unique()->values()->all() === ['Day']));
-
-            $this->actingAs($this->admin)->get("{$url}?academic_year={$year}&medium={$this->bangla->id}")
-                ->assertInertia(fn ($page) => $page->where('classes', fn ($c) => collect($c['data'] ?? $c)->pluck('medium')->unique()->values()->all() === ['Bangla']));
-        }
-    }
-
     public function test_the_tabulation_header_states_the_shift_and_medium(): void
     {
         $class = $this->classIn($this->day, $this->english);
-        $this->makeStudent($class, 'Printed Kid');
+        $exam = $this->giveMarks($this->makeStudent($class, 'Printed Kid'), 'Math', 70);
 
-        $html = $this->actingAs($this->admin)->get("/tabulation/class/{$class->id}")->assertOk()->getContent();
+        $html = $this->actingAs($this->admin)->get("/exam/print/tabulation?exam={$exam->id}&class={$class->id}")->assertOk()->getContent();
 
         $this->assertStringContainsString('<b>Shift:</b> Day', $html);
         $this->assertStringContainsString('<b>Medium:</b> English', $html);

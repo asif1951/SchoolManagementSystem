@@ -102,6 +102,15 @@ return [
             'exams.publish' => ['label' => 'Open, close and publish exams / results',                                    'scoped' => false],
         ],
 
+        'HR' => [
+            'hr.view'       => ['label' => 'See teacher and staff lists, profiles, training and committees (no salary or files)', 'scoped' => false],
+            'hr.manage'     => ['label' => 'Add and change teacher and staff records, documents and training',                    'scoped' => false],
+            'hr.salary'     => ['label' => 'See and change salary and bank details',                                             'scoped' => false],
+            'hr.committees' => ['label' => 'Manage committees, their members and meetings',                                      'scoped' => false],
+            'hr.leave'         => ['label' => 'Enter and see teacher and staff leave, balances and leave reports',                'scoped' => false],
+            'hr.leave_approve' => ['label' => 'Approve or reject teacher and staff leave (the head teacher)',                     'scoped' => false],
+        ],
+
         'Promotion' => [
             'promotion.propose' => ['label' => 'Propose yearly promotion for a class', 'scoped' => true],
             'promotion.run'     => ['label' => 'Run / approve yearly promotion',       'scoped' => false],
@@ -164,6 +173,7 @@ return [
                 'classes.view', 'students.view', 'routine.view',
                 'calendar.view', 'calendar.manage', 'calendar.close',
                 'attendance.view', 'attendance.reports', 'attendance.export', 'attendance.print', 'attendance.leave', 'attendance.leave_approve',
+                'hr.leave', 'hr.leave_approve',
             ],
         ],
 

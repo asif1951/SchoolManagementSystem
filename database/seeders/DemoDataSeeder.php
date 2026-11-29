@@ -45,7 +45,7 @@ class DemoDataSeeder extends Seeder
             ['Staff profiles (website)', Teacher::count()],
             ["Classes in {$year}", SchoolClass::where('academic_year', $year)->count()],
             ["Students in {$year}", Student::where('academic_year', (int) $year)->count()],
-            ['Subject marks entered', \App\Models\ResultInput::where('academic_year', $year)->count()],
+            ['Exam marks entered', \App\Models\ExamMark::whereIn('exam_id', \App\Models\Exam::forYear($year)->pluck('id'))->count()],
             ['Attendance records', \App\Models\Attendance\Session::where('academic_year', $year)->join('attendance_records', 'attendance_records.session_id', '=', 'attendance_sessions.id')->count()],
         ]);
     }

@@ -208,7 +208,7 @@ class ClassesmanagementController extends Controller
             // e.g. attendance records still reference this class
             return redirect()
                 ->route('classesmanagement.index', ['academic_year' => $classYear])
-                ->with('error', 'Cannot delete this class: it has related records (e.g. attendance).');
+                ->with('error', 'Cannot delete this class: it has related records (e.g. attendance or exams).');
         }
 
         return redirect()

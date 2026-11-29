@@ -146,44 +146,6 @@ class GroupSectionsAndBulkAddTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // the result pages know about groups
-    // ------------------------------------------------------------------
-
-    public function test_result_pages_show_the_group_and_filter_by_it(): void
-    {
-        $this->makeClass('Class 9', 'A', attrs: ['study_group_id' => $this->science->id]);
-        $this->makeClass('Class 9', 'A', attrs: ['study_group_id' => $this->arts->id]);
-
-        foreach (['/student-results', '/results'] as $url) {
-            $this->actingAs($this->admin)->get($url)->assertInertia(function ($page) {
-                $props = $page->toArray()['props'];
-                $this->assertEqualsCanonicalizing(['Science', 'Arts'], collect($props['groups'])->pluck('name')->all());
-
-                $rows = collect($props['classes']['data'] ?? $props['classes']);
-                $this->assertEqualsCanonicalizing(['Science', 'Arts'], $rows->pluck('group')->all());
-            });
-
-            $this->actingAs($this->admin)->get($url . '?group=' . $this->arts->id)->assertInertia(function ($page) {
-                $props = $page->toArray()['props'];
-                $rows  = collect($props['classes']['data'] ?? $props['classes']);
-
-                $this->assertSame(['Arts'], $rows->pluck('group')->all());
-                $this->assertSame((string) $this->arts->id, (string) $props['filters']['group']);
-            });
-        }
-    }
-
-    public function test_a_class_pages_header_data_carries_the_group(): void
-    {
-        $class = $this->makeClass('Class 9', 'A', attrs: ['study_group_id' => $this->science->id]);
-
-        $this->actingAs($this->admin)->get("/student-results/class/{$class->id}")
-            ->assertInertia(fn ($page) => $page->where('classInfo.group', 'Science'));
-        $this->actingAs($this->admin)->get("/results/class/{$class->id}")
-            ->assertInertia(fn ($page) => $page->where('classInfo.group', 'Science'));
-    }
-
-    // ------------------------------------------------------------------
     // adding many subjects at once
     // ------------------------------------------------------------------
 

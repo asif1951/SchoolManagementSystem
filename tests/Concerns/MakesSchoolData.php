@@ -42,6 +42,17 @@ trait MakesSchoolData
         return $class->fresh();
     }
 
+    /** enter one subject mark for a student in an exam of the class's year (the exam is created when needed) */
+    protected function giveMarks(Student $student, string $subject, float $mark, string $exam = 'Final Examination'): \App\Models\Exam
+    {
+        $e = \App\Models\Exam::firstOrCreate(['academic_year' => (string) $student->academic_year, 'name' => $exam], ['status' => 'open', 'is_final' => $exam === 'Final Examination']);
+        $key = ['exam_id' => $e->id, 'class_id' => $student->class_id];
+        \Illuminate\Support\Facades\DB::table('exam_classes')->insertOrIgnore($key);
+        \App\Models\ExamMark::create($key + ['student_id' => $student->id, 'subject_id' => \App\Models\Subject::findOrCreateByName($subject)->id, 'component_type_id' => 0, 'marks' => $mark]);
+
+        return $e;
+    }
+
     protected function makeStudent(SchoolClass $class, string $name = 'Test Student', array $attrs = []): Student
     {
         static $n = 0;

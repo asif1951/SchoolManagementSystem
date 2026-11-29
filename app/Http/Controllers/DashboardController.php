@@ -512,18 +512,12 @@ class DashboardController extends Controller
         // ============================================================
         // ✅ PASS / FAIL QUICK STATS
         // ============================================================
-        $passCount = 0;
-        $failCount = 0;
-        $passCount = DB::table('results')
-            ->where('academic_year', (string) $selectedYear)
-            ->where('grade', '!=', 'F')
-            ->distinct('student_id')
-            ->count('student_id');
-        $failCount = DB::table('results')
-            ->where('academic_year', (string) $selectedYear)
-            ->where('grade', 'F')
-            ->distinct('student_id')
-            ->count('student_id');
+        // pass and fail of the latest exam of the year whose result has been processed
+        $latestExam = DB::table('exam_results as r')->join('exams as e', 'e.id', '=', 'r.exam_id')
+            ->where('e.academic_year', (string) $selectedYear)->orderByDesc('e.sort_order')->orderByDesc('e.id')->value('e.id');
+        $outcome = $latestExam ? DB::table('exam_results')->where('exam_id', $latestExam)->groupBy('status')->selectRaw('status, COUNT(*) n')->pluck('n', 'status') : collect();
+        $passCount = (int) ($outcome['Passed'] ?? 0);
+        $failCount = (int) ($outcome['Failed'] ?? 0);
 
         return [
             'selectedYear'   => $selectedYear,

@@ -78,23 +78,6 @@ class PersonIdTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{8}$/', $other->uid);
     }
 
-    public function test_a_student_keeps_the_same_id_when_moved_to_the_next_year(): void
-    {
-        $admin = $this->makeUser(User::ROLE_ADMIN);
-        $from  = $this->makeClass('Class 1', 'A', 2026);
-        $to    = $this->makeClass('Class 2', 'A', 2027);
-        $kid   = Student::create(['student_name' => 'Mover', 'academic_year' => 2026, 'class_id' => $from->id, 'admission_date' => '2026-01-05']);
-
-        $this->actingAs($admin)->post('/student-results/shift', [
-            'student_ids' => [$kid->id], 'target_class' => 'Class 2', 'target_section' => 'A', 'from_year' => 2026, 'to_year' => 2027,
-        ])->assertSessionHas('success');
-
-        $moved = Student::where('academic_year', 2027)->firstOrFail();
-
-        $this->assertSame($kid->student_id, $moved->student_id);
-        $this->assertSame($to->id, $moved->class_id);
-    }
-
     // ------------------------------------------------------------------
     // counter safety
     // ------------------------------------------------------------------

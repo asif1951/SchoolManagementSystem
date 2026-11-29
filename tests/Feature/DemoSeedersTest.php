@@ -142,32 +142,33 @@ class DemoSeedersTest extends TestCase
     {
         $before = [User::count(), Teacher::count(), SchoolClass::count(), Student::count(), Subject::count(),
             DB::table('class_subject_teachers')->count(), DB::table('student_optional_subjects')->count(),
-            DB::table('results')->count(), DB::table('attendance_records')->count()];
+            DB::table('exam_marks')->count(), DB::table('attendance_records')->count()];
 
         $this->seed(DemoDataSeeder::class);
 
         $after = [User::count(), Teacher::count(), SchoolClass::count(), Student::count(), Subject::count(),
             DB::table('class_subject_teachers')->count(), DB::table('student_optional_subjects')->count(),
-            DB::table('results')->count(), DB::table('attendance_records')->count()];
+            DB::table('exam_marks')->count(), DB::table('attendance_records')->count()];
 
         $this->assertSame($before, $after);
     }
 
     public function test_marks_and_attendance_are_seeded_and_every_class_tabulates_completely(): void
     {
-        $this->assertGreaterThan(0, DB::table('results')->count());
+        $this->assertGreaterThan(0, DB::table('exam_marks')->count());
         $this->assertGreaterThan(0, DB::table('attendance_records')->count());
 
         $admin = User::factory()->create(['role' => 'admin']);
+        $exam = \App\Models\Exam::forYear((string) $this->year)->where('is_final', true)->firstOrFail();
 
         foreach (SchoolClass::where('academic_year', (string) $this->year)->get() as $class) {
-            $sheet = app(\App\Services\TabulationBuilder::class)->build($class, 'final');
+            $sheet = app(\App\Services\Exams\Results::class)->compute($exam, $class);
 
             $this->assertSame(0, $sheet['summary']['incomplete'], "{$class->class_name} {$class->section} {$class->group_name}: some marks are missing");
             $this->assertSame(40, $sheet['working_days']);
             $this->assertNotEmpty($sheet['subjects']);
 
-            $this->actingAs($admin)->get("/tabulation/class/{$class->id}")->assertOk();
+            $this->actingAs($admin)->get("/exam/print/tabulation?exam={$exam->id}&class={$class->id}")->assertOk();
         }
     }
 
@@ -175,15 +176,20 @@ class DemoSeedersTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $class = SchoolClass::where('academic_year', (string) $this->year)->where('class_name', 'Class 9')->firstOrFail();
+        $exam = \App\Models\Exam::forYear((string) $this->year)->where('is_final', true)->firstOrFail();
         $count = Student::where('class_id', $class->id)->count();
 
-        $html = $this->actingAs($admin)->get("/reports/marksheet/class/{$class->id}")->assertOk()->getContent();
-        $this->assertSame($count, substr_count($html, '<section class="sheet">'));
+        $html = $this->actingAs($admin)->get("/exam/print/marksheets?exam={$exam->id}&class={$class->id}")->assertOk()->getContent();
+        $this->assertSame($count, substr_count($html, '<div class="sheet">'));
 
-        $this->actingAs($admin)->get("/reports/summary/class/{$class->id}")->assertOk()->assertSee('Merit list');
+        foreach (array_keys(\App\Services\Exams\Reports::TYPES) as $type) {
+            if (! \App\Services\Exams\Reports::TYPES[$type][1]) {
+                $this->actingAs($admin)->get("/exam/print/report?type={$type}&exam={$exam->id}")->assertOk()->assertSee(\App\Services\Exams\Reports::TYPES[$type][0]);
+            }
+        }
 
-        $this->actingAs($admin)->get("/reports/class-wise?academic_year={$this->year}")->assertOk()
-            ->assertSee('size: A4 landscape', false)->assertSee('Total — 28 classes');
+        $this->actingAs($admin)->get("/exam/print/blank-sheet?exam={$exam->id}&class={$class->id}")->assertOk();
+        $this->actingAs($admin)->get("/exam/print/summary?exam={$exam->id}")->assertOk();
     }
 
     public function test_the_admin_account_is_never_touched(): void

@@ -12,7 +12,6 @@ use App\Services\RoutineService;
 use App\Services\Teaching\Insights;
 use App\Services\Teaching\PlanService;
 use App\Services\Teaching\Scheduler;
-use App\Services\TabulationBuilder;
 use App\Support\BanglaDate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -217,7 +216,8 @@ class AcademicCalendarTest extends TestCase
         $row = app(\App\Services\Attendance\Calculator::class)->students(['from' => '2026-03-01', 'to' => '2026-03-14', 'class_ids' => [$class->id]])[$student->id];
         $this->assertSame(1, $row['total']);
         $this->assertSame(0, $row['absent']);
-        $this->assertSame(1, app(TabulationBuilder::class)->build($class, 'Half yearly')['working_days']);
+        $exam = Exam::create(['academic_year' => (string) $class->academic_year, 'name' => 'Half yearly', 'status' => 'open']);
+        $this->assertSame(1, app(\App\Services\Exams\Results::class)->compute($exam, $class)['working_days']);
         $this->assertSame(3, \App\Models\Attendance\Record::count());                   // nothing is thrown away
     }
 

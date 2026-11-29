@@ -28,7 +28,7 @@ class StudentPromotion
 {
     public const ROLL_MODES = ['sequential', 'keep', 'result'];
 
-    public function __construct(private StudentRegistry $registry, private TabulationBuilder $tabulation, private TransferService $transfers)
+    public function __construct(private StudentRegistry $registry, private \App\Services\Exams\Results $examResults, private TransferService $transfers)
     {
     }
 
@@ -155,7 +155,7 @@ class StudentPromotion
 
         $results = [];
         if ($opts['exclude_failed'] || $opts['roll_mode'] === 'result') {
-            $results = collect($this->tabulation->build($src, 'final')['rows'])->keyBy('id')->all();
+            $results = $this->examResults->forPromotion($src);
         }
 
         $entries = [];

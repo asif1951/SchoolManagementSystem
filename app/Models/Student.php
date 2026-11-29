@@ -206,7 +206,7 @@ class Student extends Model
         $count = fn (string $table, string $column = 'student_id') => (int) \Illuminate\Support\Facades\DB::table($table)->where($column, $this->id)->count();
 
         return array_filter([
-            'marks'            => $count('results'),
+            'marks'            => max($count('exam_marks'), $count('results')),
             'attendance days'  => $count('attendance_records') + $count('attendances'),
             'leave applications' => $count('student_leaves'),
             'fee payments'     => \Illuminate\Support\Facades\Schema::hasTable('fee_payments') ? $count('fee_payments') : 0,
@@ -347,9 +347,9 @@ class Student extends Model
         return $this->hasMany(\App\Models\Attendance\Record::class);
     }
 
-    public function results()
+    public function examMarks()
     {
-        return $this->hasMany(ResultInput::class);
+        return $this->hasMany(ExamMark::class);
     }
 
     public function feePayments()

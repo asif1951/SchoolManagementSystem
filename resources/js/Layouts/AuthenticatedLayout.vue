@@ -111,7 +111,51 @@ const navigation = [
             { name: 'Student Image Upload', icon: 'students', route: '/student-module/images', ability: 'students.manage_images' },
         ]
     },
-    { name: 'Student Result', icon: 'student-result', route: '/student-results', ability: 'results.view' },
+    {
+        name: 'Exam Module',
+        icon: 'results',
+        route: '/exam',
+        ability: ['exams.manage', 'exams.publish', 'results.view', 'results.enter', 'results.compile'],
+        children: [
+            { name: 'Create Exam and Config', icon: 'classes', route: '/exam/create', ability: 'exams.manage', section: 'Exam Setup' },
+            { name: 'Exam List and Filter', icon: 'classes', route: '/exam/list', ability: ['exams.manage', 'exams.publish'], section: 'Exam Setup' },
+            { name: 'Admit Card Issue', icon: 'classes', route: '/exam/admit-cards', ability: 'exams.manage', section: 'Exam Setup' },
+            { name: 'Exam Seat Plan', icon: 'classes', route: '/exam/seat-plan', ability: 'exams.manage', section: 'Exam Setup' },
+            { name: 'Exam Summary', icon: 'classes', route: '/exam/summary', ability: ['results.view', 'exams.manage'], section: 'Exam Setup' },
+            { name: 'Mark Entry', icon: 'classes', route: '/exam/marks/entry', ability: 'results.view', section: 'Mark' },
+            { name: 'Class Wise Mark Entry', icon: 'classes', route: '/exam/marks/class-entry', ability: 'results.view', section: 'Mark' },
+            { name: 'Mark Entry Blank Sheet', icon: 'classes', route: '/exam/marks/blank-sheet', ability: 'results.view', section: 'Mark' },
+            { name: 'Exam Wise Result', icon: 'classes', route: '/exam/results/exam-wise', ability: ['results.compile', 'exams.publish'], section: 'Result' },
+            { name: 'Class Wise Result', icon: 'classes', route: '/exam/results/class-wise', ability: ['results.compile', 'exams.publish'], section: 'Result' },
+            { name: 'Report Generation', icon: 'classes', route: '/exam/results/reports', ability: ['results.compile', 'exams.publish'], section: 'Result' },
+            { name: 'Per Student Result', icon: 'classes', route: '/exam/results/student', ability: ['results.compile', 'exams.publish'], section: 'Result' },
+            { name: 'Import Result', icon: 'classes', route: '/exam/results/import', ability: 'results.enter', section: 'Result' },
+            { name: 'Export Result', icon: 'classes', route: '/exam/results/export', ability: ['results.compile', 'exams.publish'], section: 'Result' },
+        ],
+    },
+    {
+        name: 'HR',
+        icon: 'users',
+        route: '/hr',
+        ability: ['hr.view', 'hr.manage', 'hr.committees', 'hr.leave', 'hr.leave_approve'],
+        children: [
+            { name: 'Committees', icon: 'users', route: '/hr/committees', ability: ['hr.view', 'hr.committees'], section: 'Committee Management' },
+            { name: 'Teacher Entry', icon: 'users', route: '/hr/teachers/create', ability: 'hr.manage', section: 'Teacher Management' },
+            { name: 'Current Teachers', icon: 'users', route: '/hr/teachers', ability: ['hr.view', 'hr.manage'], section: 'Teacher Management' },
+            { name: 'Old Teachers', icon: 'users', route: '/hr/teachers/old', ability: ['hr.view', 'hr.manage'], section: 'Teacher Management' },
+            { name: 'Teacher ToT', icon: 'users', route: '/hr/teachers/training', ability: ['hr.view', 'hr.manage'], section: 'Teacher Management' },
+            { name: 'Staff Entry', icon: 'users', route: '/hr/staff/create', ability: 'hr.manage', section: 'Staff Management' },
+            { name: 'Current Staff', icon: 'users', route: '/hr/staff', ability: ['hr.view', 'hr.manage'], section: 'Staff Management' },
+            { name: 'Old Staff', icon: 'users', route: '/hr/staff/old', ability: ['hr.view', 'hr.manage'], section: 'Staff Management' },
+            { name: 'Staff ToT', icon: 'users', route: '/hr/staff/training', ability: ['hr.view', 'hr.manage'], section: 'Staff Management' },
+            { name: 'Leave Types', icon: 'users', route: '/hr/leave/types', ability: 'hr.manage', section: 'Leave Management' },
+            { name: 'Leave Application', icon: 'users', route: '/hr/leave/apply', ability: ['hr.leave', 'hr.leave_approve'], section: 'Leave Management' },
+            { name: 'Leave Approval', icon: 'users', route: '/hr/leave/approval', ability: ['hr.leave_approve', 'hr.committees'], section: 'Leave Management' },
+            { name: 'Leave Balance', icon: 'users', route: '/hr/leave/balance', ability: ['hr.leave', 'hr.leave_approve'], section: 'Leave Management' },
+            { name: 'Leave Reports', icon: 'users', route: '/hr/leave/reports', ability: ['hr.leave', 'hr.leave_approve'], section: 'Leave Management' },
+            { name: 'HR Setup', icon: 'users', route: '/hr/settings', ability: ['hr.manage', 'hr.committees'], section: 'Setup' },
+        ],
+    },
     {
         name: 'Classes',
         icon: 'classes',
@@ -148,7 +192,6 @@ const navigation = [
             { name: 'Setup', icon: 'classes', route: '/teaching/syllabus', ability: ['teaching.syllabus', 'teaching.settings'] },
         ]
     },
-    { name: 'Exams', icon: 'results', route: '/exams', ability: 'exams.manage' },
     { name: 'Subjects', icon: 'classes', route: '/subjects', ability: 'subjects.manage' },
     { name: 'Study Groups', icon: 'classes', route: '/study-groups', ability: 'subjects.manage' },
     { name: 'Shifts & Mediums', icon: 'classes', route: '/class-settings', ability: 'classes.manage' },
@@ -170,7 +213,6 @@ const navigation = [
         ],
     },
     { name: 'Gallery', icon: 'gallery', route: '/gallery', ability: 'gallery.manage' },
-    { name: 'Result Input', icon: 'results', route: '/results', ability: 'results.view' },
     {
         name: 'Fees',
         icon: 'fees',
@@ -251,8 +293,39 @@ watch(expandedMenus, (value) => {
     }
 }, { deep: true });
 
+// Menus whose children carry a `section` open in two steps: the menu shows its sections, and one section at a
+// time shows its pages.
+const SECTION_KEY = 'sidebar:openSections';
+const loadSections = () => {
+    try {
+        return JSON.parse(sessionStorage.getItem(SECTION_KEY)) || {};
+    } catch (e) {
+        return {};
+    }
+};
+const openSections = ref(loadSections());
+
+watch(openSections, (value) => {
+    try {
+        sessionStorage.setItem(SECTION_KEY, JSON.stringify(value));
+    } catch (e) {
+        // ignore storage errors
+    }
+}, { deep: true });
+
+const activeSection = (menuName) => navigation.find((item) => item.name === menuName)?.children?.find((child) => child.name === activeMenu.value)?.section ?? null;
+
+const toggleSection = (menuName, section) => {
+    openSections.value[menuName] = openSections.value[menuName] === section ? null : section;
+};
+
 const toggleMenu = (menuName) => {
     expandedMenus.value[menuName] = !expandedMenus.value[menuName];
+
+    // a menu being opened shows only its sections, except the one holding the current page
+    if (expandedMenus.value[menuName]) {
+        openSections.value[menuName] = activeSection(menuName);
+    }
 };
 
 const isMenuExpanded = (menuName) => {
@@ -324,6 +397,11 @@ const updateActiveMenu = () => {
         activeMenu.value = match.name;
         if (match.parent) {
             expandedMenus.value[match.parent] = true;
+
+            const section = activeSection(match.parent);
+            if (section) {
+                openSections.value[match.parent] = section;
+            }
         }
     }
 };
@@ -567,10 +645,11 @@ const closeMobileMenu = () => {
                         >
                             <div class="overflow-hidden">
                                 <div class="ml-[1.35rem] mt-1 space-y-0.5 border-l border-white/10 pb-1 pl-3">
+                                    <template v-for="(child, index) in item.children" :key="child.name">
+                                    <button v-if="child.section && child.section !== item.children[index - 1]?.section" type="button" @click="toggleSection(item.name, child.section)" :aria-expanded="openSections[item.name] === child.section" class="flex w-full items-center justify-between gap-2 rounded-lg text-left px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-brand-300 hover:text-white"><span>{{ child.section }}</span><svg class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" :class="openSections[item.name] === child.section ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></button>
                                     <button
-                                        v-for="child in item.children"
-                                        :key="child.name"
-                                        type="button"
+                                                                                type="button"
+                                        v-show="!child.section || openSections[item.name] === child.section"
                                         @click="selectChildMenu(child)"
                                         class="group/child relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-all duration-200"
                                         :class="
@@ -629,6 +708,7 @@ const closeMobileMenu = () => {
                                             {{ child.name }}
                                         </span>
                                     </button>
+                                    </template>
                                 </div>
                             </div>
                         </div>
@@ -845,10 +925,11 @@ const closeMobileMenu = () => {
                                     v-if="item.children && isMenuExpanded(item.name)"
                                     class="ml-4 space-y-0.5 border-l-2 border-slate-200 dark:border-slate-700 pl-3"
                                 >
+                                    <template v-for="(child, index) in item.children" :key="child.name">
+                                    <button v-if="child.section && child.section !== item.children[index - 1]?.section" type="button" @click="toggleSection(item.name, child.section)" :aria-expanded="openSections[item.name] === child.section" class="flex w-full items-center justify-between gap-2 rounded-lg text-left px-4 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"><span>{{ child.section }}</span><svg class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" :class="openSections[item.name] === child.section ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg></button>
                                     <button
-                                        v-for="child in item.children"
-                                        :key="child.name"
                                         type="button"
+                                        v-show="!child.section || openSections[item.name] === child.section"
                                         @click="selectChildMenu(child)"
                                         class="flex w-full items-center gap-2 rounded-lg px-4 py-2.5 text-left text-sm transition"
                                         :class="
@@ -859,6 +940,7 @@ const closeMobileMenu = () => {
                                     >
                                         <span>{{ child.name }}</span>
                                     </button>
+                                    </template>
                                 </div>
                             </template>
                         </div>

@@ -1,0 +1,292 @@
+<?php
+
+namespace App\Services\Exams;
+
+use App\Models\AuditLog;
+use App\Models\Exam;
+use App\Models\GradingScale;
+use App\Models\ResultPolicy;
+use App\Models\SchoolClass;
+use App\Models\User;
+use App\Services\Attendance\Calculator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The one place results are worked out: subject grades, GPA with the optional-subject rule, attendance marks and
+ * positions. `compute` reads the marks as they are now; `process` stores that as the class's result; `publish` shows
+ * the stored result to the public.
+ */
+class Results
+{
+    public function __construct(private Papers $papers, private Calculator $attendance)
+    {
+    }
+
+    /** @return array{subjects:array, rows:array, highest:array, summary:array, working_days:int, attendance_marks:float, grading:array} */
+    public function compute(Exam $exam, SchoolClass $class): array
+    {
+        $year = (string) $class->academic_year;
+        $policy = ResultPolicy::forYear($year);
+        $scale = $policy->scale()->load('rows');
+        $subjects = $this->papers->subjects($exam, $class);
+        $students = $this->papers->students($exam, $class);
+        $takers = $this->papers->takers($class, $subjects, $students);
+        $subjects = array_values(array_filter($subjects, fn ($s) => $takers[$s['id']] !== []));
+
+        $marks = [];
+
+        foreach (DB::table('exam_marks')->where('exam_id', $exam->id)->where('class_id', $class->id)->get(['student_id', 'subject_id', 'component_type_id', 'marks']) as $m) {
+            $marks[$m->student_id][$m->subject_id][$m->component_type_id] = (float) $m->marks;
+        }
+
+        $absent = [];
+
+        foreach (DB::table('exam_attendance')->where('exam_id', $exam->id)->where('class_id', $class->id)->where('present', false)->get(['student_id', 'subject_id']) as $a) {
+            $absent[$a->student_id][$a->subject_id] = true;
+        }
+
+        $attendanceMarks = (float) $policy->attendance_marks;
+        $present = [];
+        $workingDays = 0;
+
+        if ($students->isNotEmpty()) {
+            $session = ['from' => substr($year, 0, 4) . '-01-01', 'to' => substr($year, 0, 4) . '-12-31', 'class_ids' => [$class->id]];
+            $present = $this->attendance->students($session);
+            $workingDays = (int) $this->attendance->query($session)->distinct()->count('r.date');
+        }
+
+        $top = (float) $scale->rows->max('grade_point');
+        $failGrade = (string) ($scale->rows->firstWhere('is_fail', true)?->grade ?? 'F');
+        $rows = [];
+
+        foreach ($students as $student) {
+            $cells = [];
+            $taken = [];
+            $total = 0.0;
+            $full = 0.0;
+
+            foreach ($subjects as $s) {
+                if (! isset($takers[$s['id']][$student->id])) {
+                    continue;
+                }
+
+                $entered = $marks[$student->id][$s['id']] ?? [];
+                $isAbsent = isset($absent[$student->id][$s['id']]);
+                $complete = $isAbsent || count(array_intersect_key($entered, array_flip(array_column($s['parts'], 'component')))) === count($s['parts']);
+                $cell = ['subject' => $s['name'], 'short' => $s['short'], 'optional' => $s['optional'], 'full' => $s['full'], 'mark' => null, 'grade' => null, 'point' => null, 'fail' => false,
+                    'absent' => $isAbsent, 'parts' => array_map(fn ($p) => ['code' => $p['code'], 'full' => $p['full'], 'mark' => $entered[$p['component']] ?? null], $s['parts'])];
+
+                if ($complete) {
+                    $mark = $isAbsent ? 0.0 : array_sum(array_intersect_key($entered, array_flip(array_column($s['parts'], 'component'))));
+                    $grade = $scale->gradeFor($s['full'] > 0 ? $mark / $s['full'] * 100 : 0);
+                    $partFail = $policy->require_component_pass && collect($s['parts'])->contains(fn ($p) => ($entered[$p['component']] ?? 0) < $p['pass']);
+                    $fail = $isAbsent || $grade['is_fail'] || $partFail;
+                    $cell = ['mark' => round($mark, 2), 'grade' => $fail ? $failGrade : $grade['grade'], 'point' => $fail ? 0.0 : $grade['point'], 'fail' => $fail] + $cell;
+                    $total += $mark;
+                }
+
+                $full += $s['full'];
+                $cells[$s['id']] = $cell;
+                $taken[] = $cell;
+            }
+
+            $result = $this->evaluate($taken, $policy, $scale, $top, $failGrade);
+            $att = $present[$student->id] ?? null;
+            $percent = $att && $att['percent'] !== null ? round($att['percent'], 1) : null;
+            $extra = $attendanceMarks > 0 && $percent !== null ? round($percent / 100 * $attendanceMarks, 1) : 0.0;
+            $days = $att ? round($att['attended_days'], 1) : 0;
+
+            $rows[] = [
+                'id' => $student->id, 'roll' => $student->roll_number, 'name' => $student->student_name, 'uid' => $student->student_id,
+                'cells' => $cells, 'total' => round($total + $extra, 2), 'full' => $full + $attendanceMarks,
+                'percent' => $full > 0 && $result['status'] !== 'Incomplete' ? round(($total + $extra) / ($full + $attendanceMarks) * 100, 2) : null,
+                'gpa' => $result['gpa'], 'grade' => $result['grade'], 'failed' => $result['failed'], 'status' => $result['status'],
+                'present' => $days == (int) $days ? (int) $days : $days, 'att_percent' => $percent, 'att_marks' => $extra, 'position' => null,
+            ];
+        }
+
+        $this->rank($rows);
+
+        $highest = [];
+
+        foreach ($subjects as $s) {
+            $values = array_filter(array_map(fn ($r) => $r['cells'][$s['id']]['mark'] ?? null, $rows), fn ($v) => $v !== null);
+            $highest[$s['id']] = $values ? max($values) : null;
+        }
+
+        return [
+            'subjects' => $subjects, 'rows' => $rows, 'highest' => $highest, 'summary' => $this->summary($rows),
+            'working_days' => $workingDays, 'attendance_marks' => $attendanceMarks,
+            'grading' => $scale->rows->map(fn ($r) => ['min' => (float) $r->min_percent, 'grade' => $r->grade, 'point' => (float) $r->grade_point])->all(),
+        ];
+    }
+
+    private function summary(array $rows): array
+    {
+        $count = fn (string $s) => count(array_filter($rows, fn ($r) => $r['status'] === $s));
+        $passed = $count('Passed');
+        $failed = $count('Failed');
+
+        return ['students' => count($rows), 'appeared' => $passed + $failed, 'passed' => $passed, 'failed' => $failed, 'incomplete' => $count('Incomplete'),
+            'pass_rate' => $passed + $failed ? round($passed / ($passed + $failed) * 100, 1) : null];
+    }
+
+    /**
+     * Optional ("4th") subject: with the above-threshold rule only the points above the threshold are added, and a fail
+     * or a missing mark in it never fails the student.
+     */
+    private function evaluate(array $taken, ResultPolicy $policy, GradingScale $scale, float $top, string $failGrade): array
+    {
+        $sum = 0.0;
+        $count = 0;
+        $failed = 0;
+        $extra = 0.0;
+        $missing = false;
+
+        foreach ($taken as $t) {
+            $special = $t['optional'] && $policy->optional_rule === ResultPolicy::OPTIONAL_ABOVE;
+
+            if ($t['mark'] === null) {
+                $missing = $missing || ! $special;
+
+                continue;
+            }
+
+            if ($special) {
+                $extra = max($extra, max(0.0, $t['point'] - (float) $policy->optional_threshold));
+
+                continue;
+            }
+
+            $count++;
+            $sum += $t['point'];
+            $failed += $t['fail'] ? 1 : 0;
+        }
+
+        if ($missing || $count === 0) {
+            return ['gpa' => null, 'grade' => null, 'failed' => $failed, 'status' => 'Incomplete'];
+        }
+
+        if ($failed > 0) {
+            return ['gpa' => 0.0, 'grade' => $failGrade, 'failed' => $failed, 'status' => 'Failed'];
+        }
+
+        $gpa = round(min($top, ($sum + $extra) / $count), 2);
+        $letter = $scale->rows->where('is_fail', false)->sortByDesc('grade_point')->first(fn ($r) => (float) $r->grade_point <= $gpa + 0.00001)?->grade ?? $failGrade;
+
+        return ['gpa' => $gpa, 'grade' => $letter, 'failed' => 0, 'status' => 'Passed'];
+    }
+
+    /** passed students first (by GPA, then total), then failed ones; equal results share a position; incomplete have none */
+    private function rank(array &$rows): void
+    {
+        $order = array_keys(array_filter($rows, fn ($r) => $r['status'] !== 'Incomplete'));
+        usort($order, fn ($a, $b) => [$rows[$a]['failed'], -$rows[$a]['gpa'], -$rows[$a]['total']] <=> [$rows[$b]['failed'], -$rows[$b]['gpa'], -$rows[$b]['total']]);
+        $previous = null;
+        $rank = 0;
+
+        foreach ($order as $n => $i) {
+            $key = "{$rows[$i]['failed']}|{$rows[$i]['gpa']}|{$rows[$i]['total']}";
+
+            if ($key !== $previous) {
+                $rank = $n + 1;
+                $previous = $key;
+            }
+
+            $rows[$i]['position'] = $rank;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // processing and publishing
+    // ------------------------------------------------------------------
+
+    private function link(Exam $exam, SchoolClass $class): object
+    {
+        return DB::table('exam_classes')->where('exam_id', $exam->id)->where('class_id', $class->id)->lockForUpdate()->first()
+            ?? throw ValidationException::withMessages(['result' => 'This class does not sit this exam.']);
+    }
+
+    /** @return array summary of the stored result */
+    public function process(Exam $exam, SchoolClass $class, ?User $by = null): array
+    {
+        return DB::transaction(function () use ($exam, $class, $by) {
+            SchoolClass::whereKey($class->id)->lockForUpdate()->first();
+
+            if ($this->link($exam, $class)->published_at) {
+                throw ValidationException::withMessages(['result' => 'This result is published. Unpublish it before processing again.']);
+            }
+
+            $data = $this->compute($exam, $class);
+            $now = now();
+            DB::table('exam_results')->where('exam_id', $exam->id)->where('class_id', $class->id)->delete();
+            // a student who moved here from another class of this exam keeps one result: the newest
+            DB::table('exam_results')->where('exam_id', $exam->id)->whereIn('student_id', array_column($data['rows'], 'id'))->delete();
+
+            foreach (array_chunk($data['rows'], 200) as $chunk) {
+                DB::table('exam_results')->insert(array_map(fn ($r) => [
+                    'exam_id' => $exam->id, 'class_id' => $class->id, 'student_id' => $r['id'], 'total' => $r['total'], 'full_marks' => $r['full'], 'percent' => $r['percent'],
+                    'gpa' => $r['gpa'], 'grade' => $r['grade'], 'failed' => $r['failed'], 'status' => $r['status'], 'position' => $r['position'],
+                    'data' => json_encode(['cells' => array_values($r['cells']), 'present' => $r['present'], 'att_percent' => $r['att_percent'], 'att_marks' => $r['att_marks'], 'working_days' => $data['working_days']], JSON_UNESCAPED_UNICODE),
+                    'created_at' => $now, 'updated_at' => $now,
+                ], $chunk));
+            }
+
+            DB::table('exam_classes')->where('exam_id', $exam->id)->where('class_id', $class->id)->update(['processed_at' => $now, 'stale' => false, 'updated_at' => $now]);
+            AuditLog::record($exam, 'exam.processed', ['class_id' => $class->id] + $data['summary'], $by?->id);
+
+            return $data['summary'];
+        });
+    }
+
+    /**
+     * Publish a processed result. Incomplete students need the publisher's explicit agreement.
+     */
+    public function publish(Exam $exam, SchoolClass $class, User $by, bool $acceptIncomplete = false): void
+    {
+        DB::transaction(function () use ($exam, $class, $by, $acceptIncomplete) {
+            SchoolClass::whereKey($class->id)->lockForUpdate()->first();
+            $link = $this->link($exam, $class);
+            $fail = fn (string $m) => throw ValidationException::withMessages(['result' => $m]);
+
+            if (! $link->processed_at || $link->stale) {
+                $fail($link->stale ? 'Marks changed after processing. Process the result again first.' : 'Process the result first.');
+            }
+
+            $incomplete = DB::table('exam_results')->where('exam_id', $exam->id)->where('class_id', $class->id)->where('status', 'Incomplete')->count();
+
+            if ($incomplete && ! $acceptIncomplete) {
+                $fail("{$incomplete} student(s) have incomplete marks. Confirm to publish anyway.");
+            }
+
+            DB::table('exam_classes')->where('id', $link->id)->update(['published_at' => now(), 'published_by' => $by->id, 'updated_at' => now()]);
+            AuditLog::record($exam, 'exam.published', ['class_id' => $class->id, 'incomplete' => $incomplete], $by->id);
+        });
+    }
+
+    public function unpublish(Exam $exam, SchoolClass $class, User $by): void
+    {
+        DB::transaction(function () use ($exam, $class, $by) {
+            DB::table('exam_classes')->where('id', $this->link($exam, $class)->id)->update(['published_at' => null, 'published_by' => null, 'updated_at' => now()]);
+            AuditLog::record($exam, 'exam.unpublished', ['class_id' => $class->id], $by->id);
+        });
+    }
+
+    /**
+     * The final exam's outcome per student, for promotion: [student id => ['status' => …, 'rank' => …]].
+     *
+     * @return array<int,array{status:string,rank:?int}>
+     */
+    public function forPromotion(SchoolClass $class): array
+    {
+        $exam = Exam::forYear((string) $class->academic_year)->where('is_final', true)->ordered()->get()
+            ->first(fn ($e) => DB::table('exam_classes')->where('exam_id', $e->id)->where('class_id', $class->id)->exists());
+
+        if (! $exam) {
+            return [];
+        }
+
+        return collect($this->compute($exam, $class)['rows'])->mapWithKeys(fn ($r) => [$r['id'] => ['status' => $r['status'], 'rank' => $r['position']]])->all();
+    }
+}

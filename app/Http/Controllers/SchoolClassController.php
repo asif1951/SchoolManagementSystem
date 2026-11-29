@@ -333,7 +333,7 @@ class SchoolClassController extends Controller
         } catch (\Throwable $e) {
             return redirect()
                 ->back()
-                ->with('error', 'Failed to delete class. Please try again.');
+                ->with('error', 'Cannot delete this class: it has related records (e.g. attendance or exams).');
         }
     }
 

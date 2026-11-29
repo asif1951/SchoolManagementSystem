@@ -25,7 +25,7 @@ class AccessControlTest extends TestCase
         $user  = $this->makeUser(User::ROLE_USER);
         $class = $this->makeClass();
 
-        foreach (['/dashboard', '/users', '/students', '/fees', '/results', "/attendance/records"] as $url) {
+        foreach (['/dashboard', '/users', '/students', '/fees', '/exam/marks/entry', "/attendance/records"] as $url) {
             $this->actingAs($user)->get($url)->assertForbidden();
         }
     }

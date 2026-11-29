@@ -2,21 +2,21 @@
 
 namespace Database\Seeders;
 
-use App\Models\ResultInput;
-use App\Models\ResultPolicy;
+use App\Models\Exam;
 use App\Models\SchoolClass;
+use App\Services\Exams\Papers;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Realistic marks for every class: a first terminal and a final examination, each subject
- * out of 100, entered only for the subjects a student actually takes. Each student has their
- * own ability and each subject its own difficulty, and a few students fail a subject.
- * A class that already has marks for an examination is left alone.
+ * Realistic marks for every class: a first terminal and a final examination, each subject out of 100, entered only for
+ * the subjects a student actually takes. Each student has their own ability and each subject its own difficulty, and a
+ * few students fail a subject. A class that already has marks for an examination is left alone.
  */
 class MarksSeeder extends Seeder
 {
-    private const EXAMS = ['first_terminal' => 61, 'final' => 66];   // exam => average mark
+    /** exam name => [average mark, is the final exam] */
+    private const EXAMS = ['First Terminal Examination' => [61, false], 'Final Examination' => [66, true]];
 
     public function run(): void
     {
@@ -24,76 +24,60 @@ class MarksSeeder extends Seeder
 
         mt_srand(20260303);
 
-        $year  = (string) (config('demo.year') ?: now()->year);
-        $scale = ResultPolicy::forYear($year)->scale()->load('rows');
-        $now   = now();
-        $rows  = 0;
+        $year = (string) (config('demo.year') ?: now()->year);
+        $papers = app(Papers::class);
+        $now = now();
+        $rows = 0;
+        $order = 0;
 
-        foreach (SchoolClass::query()->where('academic_year', $year)->orderBy('id')->get() as $class) {
-            foreach (self::EXAMS as $exam => $average) {
-                if (ResultInput::where('class_id', $class->id)->where('exam_type', $exam)->exists()) {
+        foreach (self::EXAMS as $name => [$average, $final]) {
+            $exam = Exam::firstOrCreate(['academic_year' => $year, 'name' => $name], ['weight' => 50, 'sort_order' => ++$order, 'status' => 'open', 'is_final' => $final]);
+
+            foreach (SchoolClass::query()->where('academic_year', $year)->orderBy('id')->get() as $class) {
+                DB::table('exam_classes')->insertOrIgnore(['exam_id' => $exam->id, 'class_id' => $class->id, 'created_at' => $now, 'updated_at' => $now]);
+
+                if (DB::table('exam_marks')->where('exam_id', $exam->id)->where('class_id', $class->id)->exists()) {
                     continue;
                 }
 
-                $batch = [];
-
-                // subject difficulty, the same for the whole class
-                $difficulty = [];
-                foreach ($class->subjects as $subject) {
-                    $difficulty[$subject] = $this->normal(0, 6);
-                }
-
+                $subjects = $papers->subjects($exam, $class);
+                $takers = $papers->takers($class, $subjects, $papers->students($exam, $class));
                 $ability = [];
+                $marks = [];
+                $attendance = [];
 
-                foreach ($class->subjects as $subject) {
-                    foreach ($class->studentsTaking($subject)->where('students.status', 'active')->pluck('students.id') as $studentId) {
+                foreach ($subjects as $subject) {
+                    $difficulty = $this->normal(0, 6);      // the same for the whole class
+
+                    foreach (array_keys($takers[$subject['id']]) as $studentId) {
                         $ability[$studentId] ??= $this->normal($average, 11);
+                        $mark = $ability[$studentId] + $difficulty + $this->normal(0, 7);
 
-                        $mark = $ability[$studentId] + $difficulty[$subject] + $this->normal(0, 7);
-
-                        if (mt_rand(1, 100) <= 3) {                      // an occasional failure
+                        if (mt_rand(1, 100) <= 3) {         // an occasional failure
                             $mark = mt_rand(8, 32);
                         }
 
-                        $mark = round(max(3, min(99, $mark)), 1);
-                        $g    = $scale->gradeFor($mark);
-
-                        $batch[] = [
-                            'student_id'    => $studentId,
-                            'class_id'      => $class->id,
-                            'subject'       => $subject,
-                            'exam_type'     => $exam,
-                            'academic_year' => $year,
-                            'marks'         => $mark,
-                            'total_marks'   => 0,
-                            'grade'         => $g['grade'],
-                            'gpa'           => $g['point'],
-                            'created_at'    => $now,
-                            'updated_at'    => $now,
-                        ];
+                        $key = ['exam_id' => $exam->id, 'class_id' => $class->id, 'student_id' => $studentId, 'subject_id' => $subject['id'], 'created_at' => $now, 'updated_at' => $now];
+                        $marks[] = $key + ['component_type_id' => 0, 'marks' => round(max(3, min(99, $mark)), 1)];
+                        $attendance[] = $key + ['present' => true];
                     }
                 }
 
-                DB::transaction(function () use ($batch, $class, $exam, $year) {
-                    foreach (array_chunk($batch, 1000) as $chunk) {
-                        ResultInput::upsert($chunk, ['student_id', 'class_id', 'subject', 'exam_type', 'academic_year'], ['marks', 'grade', 'gpa', 'updated_at']);
+                DB::transaction(function () use ($marks, $attendance) {
+                    foreach (array_chunk($marks, 1000) as $chunk) {
+                        DB::table('exam_marks')->insert($chunk);
                     }
 
-                    DB::update(
-                        'UPDATE results r
-                         JOIN (SELECT student_id, SUM(marks) AS t FROM results WHERE class_id = ? AND exam_type = ? AND academic_year = ? GROUP BY student_id) x
-                           ON x.student_id = r.student_id
-                            SET r.total_marks = x.t
-                          WHERE r.class_id = ? AND r.exam_type = ? AND r.academic_year = ?',
-                        [$class->id, $exam, $year, $class->id, $exam, $year]
-                    );
+                    foreach (array_chunk($attendance, 1000) as $chunk) {
+                        DB::table('exam_attendance')->insert($chunk);
+                    }
                 });
 
-                $rows += count($batch);
+                $rows += count($marks);
             }
         }
 
-        $this->command?->info("Marks: {$rows} subject marks entered for " . implode(' and ', array_keys(self::EXAMS)) . ' examinations.');
+        $this->command?->info("Marks: {$rows} subject marks entered for " . implode(' and ', array_keys(self::EXAMS)) . '.');
     }
 
     /** a normally distributed random number (Box–Muller), repeatable through mt_srand */

@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Attendance\Record;
 use App\Models\ContactMessage;
-use App\Models\ResultInput;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
@@ -194,46 +193,6 @@ class SchoolBehaviorTest extends TestCase
     // public pages
     // ------------------------------------------------------------------
 
-    public function test_public_result_works_by_roll_and_ranks_across_the_whole_class(): void
-    {
-        $class = $this->makeClass('Class 9', null);
-        $year  = (string) $class->academic_year;
-
-        $students = [];
-        foreach ([90, 60, 75] as $i => $marks) {
-            $s = $this->makeStudent($class, "Kid{$i}", ['roll_number' => (string) (10 + $i)]);
-            ResultInput::create([
-                'student_id' => $s->id, 'class_id' => $class->id, 'subject' => 'Math', 'exam_type' => 'final',
-                'academic_year' => $year, 'marks' => $marks, 'total_marks' => $marks, 'grade' => 'A', 'gpa' => 5,
-            ]);
-            $students[$marks] = $s;
-        }
-
-        $res = $this->postJson('/result/fetch', [
-            'student_id' => '11', 'class_id' => $class->id, 'year' => $year, 'exam' => 'final',
-        ])->assertOk()->json();
-
-        $this->assertTrue($res['success']);
-        $this->assertSame('Kid1', $res['student']['name']);
-        $this->assertSame(3, $res['student']['position']);        // 60 is last of 90/75/60
-        $this->assertSame(3, $res['student']['total_students']);
-        $this->assertEquals(90, $res['subjects'][0]['highest']);  // best in the class, not just this student
-    }
-
-    public function test_public_result_cannot_be_found_by_internal_database_id(): void
-    {
-        $class = $this->makeClass('Class 9', null);
-        $s     = $this->makeStudent($class, 'Hidden', ['roll_number' => 'R-77', 'student_id' => 'STD-HIDDEN']);
-        ResultInput::create([
-            'student_id' => $s->id, 'class_id' => $class->id, 'subject' => 'Math', 'exam_type' => 'final',
-            'academic_year' => (string) $class->academic_year, 'marks' => 80, 'total_marks' => 80, 'grade' => 'A', 'gpa' => 5,
-        ]);
-
-        $this->postJson('/result/fetch', [
-            'student_id' => (string) $s->id, 'class_id' => $class->id, 'year' => (string) $class->academic_year, 'exam' => 'final',
-        ])->assertNotFound();
-    }
-
     public function test_verify_page_uses_token_and_hides_private_details(): void
     {
         $class   = $this->makeClass();
@@ -264,58 +223,4 @@ class SchoolBehaviorTest extends TestCase
             ->assertSessionHasErrors(['name', 'email', 'message']);
     }
 
-    // ------------------------------------------------------------------
-    // class-wide ranking in the admin result pages
-    // ------------------------------------------------------------------
-
-    public function test_admin_rank_is_class_wide_not_per_page(): void
-    {
-        $admin = $this->makeUser(User::ROLE_ADMIN);
-        $class = $this->makeClass('Class 8', 'R');
-        $year  = (string) $class->academic_year;
-
-        for ($i = 1; $i <= 15; $i++) {
-            $s = $this->makeStudent($class, sprintf('R%02d', $i), ['roll_number' => sprintf('%02d', $i)]);
-            ResultInput::create([
-                'student_id' => $s->id, 'class_id' => $class->id, 'subject' => 'Math', 'exam_type' => 'final',
-                'academic_year' => $year, 'marks' => $i * 6, 'total_marks' => $i * 6, 'grade' => 'A', 'gpa' => 5,
-            ]);
-        }
-
-        $this->actingAs($admin)->get("/student-results/class/{$class->id}?exam_type=final")
-            ->assertOk()
-            ->assertInertia(function ($page) {
-                $rows = collect($page->toArray()['props']['students']['data']);
-                // Page 1 holds R01..R12; R01 scored lowest of all 15 → rank 15 (not 12).
-                $this->assertSame(15, $rows->firstWhere('student_name', 'R01')['rank']);
-            });
-    }
-
-    public function test_shifting_keeps_the_student_id_links_back_and_never_duplicates(): void
-    {
-        $admin = $this->makeUser(User::ROLE_ADMIN);
-        $from  = $this->makeClass('Class 1', 'A', 2026);
-        $to    = $this->makeClass('Class 2', 'A', 2027);
-        $kid   = $this->makeStudent($from, 'Mover', ['academic_year' => 2026, 'student_id' => 'STD-2026-00001', 'roll_number' => '5']);
-
-        $shift = fn () => $this->actingAs($admin)->post('/student-results/shift', [
-            'student_ids' => [$kid->id], 'target_class' => 'Class 2', 'target_section' => 'A',
-            'from_year' => 2026, 'to_year' => 2027,
-        ])->assertSessionHas('success');
-
-        $shift();
-        $shift();   // doing it twice must not create a second 2027 record
-
-        $moved = Student::where('academic_year', 2027)->where('student_name', 'Mover')->get();
-
-        $this->assertCount(1, $moved);
-        $this->assertSame($to->id, $moved[0]->class_id);
-        $this->assertSame('STD-2026-00001', $moved[0]->student_id);          // same ID for life
-        $this->assertSame($kid->id, $moved[0]->promoted_from_id);            // linked to last year's record
-        $this->assertNotSame($kid->public_token, $moved[0]->public_token);   // but its own QR token
-
-        // The 2026 record is untouched: still Class 1, still listed.
-        $this->assertSame($from->id, $kid->fresh()->class_id);
-        $this->assertSame(1, Student::where('class_id', $from->id)->count());
-    }
 }

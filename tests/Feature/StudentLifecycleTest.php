@@ -3,11 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
-use App\Models\ResultInput;
+use App\Models\ExamMark;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
-use App\Services\TabulationBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -31,10 +30,7 @@ class StudentLifecycleTest extends TestCase
 
     private function marks(Student $s): void
     {
-        ResultInput::create([
-            'student_id' => $s->id, 'class_id' => $s->class_id, 'subject' => 'Math', 'exam_type' => 'final',
-            'academic_year' => (string) $this->class->academic_year, 'marks' => 70, 'total_marks' => 0, 'grade' => 'A', 'gpa' => 4,
-        ]);
+        $this->giveMarks($s, 'Math', 70);
     }
 
     private function admission(array $over = []): array
@@ -65,7 +61,7 @@ class StudentLifecycleTest extends TestCase
         $this->assertSame('Dropped out', $kid->status_label);
 
         // nothing was lost
-        $this->assertSame(1, ResultInput::where('student_id', $kid->id)->count());
+        $this->assertSame(1, ExamMark::where('student_id', $kid->id)->count());
     }
 
     public function test_a_student_who_left_stops_appearing_in_current_work(): void
@@ -73,12 +69,15 @@ class StudentLifecycleTest extends TestCase
         $stays = $this->makeStudent($this->class, 'Stays', ['roll_number' => '1']);
         $leaves = $this->makeStudent($this->class, 'Leaves', ['roll_number' => '2']);
         $this->marks($stays);
-        $this->marks($leaves);
 
         $this->actingAs($this->admin)->post("/students/{$leaves->id}/status", ['status' => 'dropped']);
 
-        $sheet = app(TabulationBuilder::class)->build($this->class, 'final');
-        $this->assertSame(['Stays'], collect($sheet['rows'])->pluck('name')->all());
+        $names = fn () => collect(app(\App\Services\Exams\Results::class)->compute(\App\Models\Exam::firstOrFail(), $this->class)['rows'])->pluck('name')->all();
+        $this->assertSame(['Stays'], $names());
+
+        // someone who sat an exam before leaving stays in that exam's result
+        $this->marks($leaves);
+        $this->assertSame(['Stays', 'Leaves'], $names());
     }
 
     public function test_a_student_can_be_reactivated_and_the_old_reason_is_cleared(): void
@@ -137,7 +136,7 @@ class StudentLifecycleTest extends TestCase
             $this->assertNotNull(Student::find($kid->id));
         }
 
-        $this->assertSame(1, ResultInput::count());                 // the marks are still there
+        $this->assertSame(1, ExamMark::count());                 // the marks are still there
     }
 
     public function test_the_error_says_what_is_on_record(): void

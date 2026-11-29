@@ -40,6 +40,9 @@ class ExamSettingsController extends Controller
         $data = $this->validatedScale($request, $scale);
 
         DB::transaction(function () use ($scale, $data) {
+            // processed results that used this scale are no longer current
+            DB::table('exam_classes')->whereIn('exam_id', Exam::whereIn('academic_year', ResultPolicy::where('grading_scale_id', $scale->id)->pluck('academic_year'))->pluck('id'))
+                ->whereNotNull('processed_at')->update(['stale' => true]);
             $scale->update(['name' => $data['name']]);
             $scale->rows()->delete();
             $scale->rows()->createMany($data['rows']);
@@ -111,7 +114,7 @@ class ExamSettingsController extends Controller
     {
         $years = ResultPolicy::where('grading_scale_id', $scale->id)->pluck('academic_year');
 
-        return $years->isNotEmpty() && Exam::whereIn('academic_year', $years)->where('status', 'published')->exists();
+        return $years->isNotEmpty() && DB::table('exam_classes')->whereIn('exam_id', Exam::whereIn('academic_year', $years)->pluck('id'))->whereNotNull('published_at')->exists();
     }
 
     private function validatedScale(Request $request, ?GradingScale $scale = null): array
@@ -125,18 +128,19 @@ class ExamSettingsController extends Controller
             'rows.*.is_fail'      => ['boolean'],
         ]);
 
+        $fail = fn (string $m) => throw \Illuminate\Validation\ValidationException::withMessages(['rows' => $m]);
         $mins = collect($data['rows'])->pluck('min_percent')->map(fn ($m) => (float) $m);
 
         if ($mins->unique()->count() !== $mins->count()) {
-            abort(422, 'Two grades start at the same percentage.');
+            $fail('Two grades start at the same percentage.');
         }
 
         if (! $mins->contains(0.0)) {
-            abort(422, 'The lowest grade must start at 0%, so every mark gets a grade.');
+            $fail('The lowest grade must start at 0%, so every mark gets a grade.');
         }
 
         if (! collect($data['rows'])->contains(fn ($r) => ! empty($r['is_fail']))) {
-            abort(422, 'Mark at least one grade as a failing grade.');
+            $fail('Mark at least one grade as a failing grade.');
         }
 
         $data['rows'] = collect($data['rows'])->map(fn ($r) => [
