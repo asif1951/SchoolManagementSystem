@@ -235,11 +235,14 @@ class EmployeeController extends Controller
             ];
 
         $accounts = $manage && $user->canDo('users.manage');
+        // salary still owed and advances not repaid, for those who see payroll
+        $owing = $user->canDo('payroll.view') || $user->canDo('payroll.manage') ? \App\Services\Payroll\Loans::settlement($e) : null;
 
         return Inertia::render('Hr/Person', [
             'kind' => $kind, 'person' => $data + ['incomplete' => $e->incomplete, 'show_on_website' => $e->show_on_website], 'leftStatuses' => Employee::LEFT,
             'login' => $e->user ? ['email' => $e->user->email, 'role' => $e->user->role, 'status' => $e->user->status] : null,
             'workload' => $manage ? $staffing->workload($e) : null,
+            'owing' => $owing && ((float) $owing['loan_due'] > 0 || (float) $owing['salary_due'] > 0) ? ['loan' => $owing['loan_due'], 'salary' => $owing['salary_due']] : null,
             'roles' => $accounts && ! $e->user ? \App\Models\Role::query()->when(! $user->isAdmin(), fn ($q) => $q->where('slug', '!=', User::ROLE_ADMIN))->orderBy('name')->get(['slug', 'name']) : [],
             // files hold private details, so only those who manage records may open them
             'documents' => $manage ? $e->documents->map(fn ($d) => ['id' => $d->id, 'title' => $d->title, 'file_name' => $d->file_name, 'added' => $d->created_at?->toDateString()]) : [],

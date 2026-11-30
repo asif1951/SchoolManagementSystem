@@ -11,7 +11,7 @@ class Loan extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['employee_id' => 'integer', 'journal_entry_id' => 'integer'];
+    protected $casts = ['employee_id' => 'integer', 'journal_entry_id' => 'integer', 'needs_president' => 'boolean', 'created_by' => 'integer'];
 
     public function auditLabel(): string
     {

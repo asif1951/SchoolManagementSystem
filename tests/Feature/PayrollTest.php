@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Models\Accounts\Account;
 use App\Models\Accounts\FiscalYear;
 use App\Models\AuditLog;
+use App\Models\Hr\Committee;
 use App\Models\Hr\Employee;
 use App\Models\Hr\LeaveType;
 use App\Models\Payroll\Head;
 use App\Models\Payroll\Loan;
+use App\Models\Payroll\LoanReceipt;
 use App\Models\Payroll\Payment;
 use App\Models\Payroll\Sheet;
 use App\Models\User;
@@ -96,10 +98,28 @@ class PayrollTest extends TestCase
         return DB::table('salary_items')->where('salary_sheet_id', $s->id)->where('employee_id', $e->id)->first();
     }
 
-    private function loan(Employee $e, $amount, $installment, string $from = '2026-11', array $over = [])
+    private function ask(Employee $e, $amount, $installment, string $from = '2026-11', array $over = [])
     {
         return $this->actingAs($this->accountant)->post(route('pay.loans.store'), $over + ['employee_id' => $e->id, 'type' => 'advance', 'amount' => $amount, 'installment' => $installment,
             'starts_month' => $from, 'reason' => 'Family need', 'method' => $this->methods['cash'], 'token' => (string) Str::uuid()]);
+    }
+
+    private function decideLoan(Loan $l, bool $approve = true, ?User $by = null, ?string $remarks = null)
+    {
+        return $this->actingAs($by ?? $this->head)->post(route('pay.loans.decide', $l), ['approve' => $approve, 'remarks' => $remarks]);
+    }
+
+    /** an advance asked for and approved, so it is paid and posted */
+    private function loan(Employee $e, $amount, $installment, string $from = '2026-11')
+    {
+        $this->ok($this->ask($e, $amount, $installment, $from));
+
+        return $this->decideLoan(Loan::latest('id')->firstOrFail());
+    }
+
+    private function repay(Loan $l, $amount, array $over = [], ?User $by = null)
+    {
+        return $this->actingAs($by ?? $this->accountant)->post(route('pay.loans.repay', $l), $over + ['amount' => $amount, 'method' => $this->methods['cash'], 'token' => (string) Str::uuid()]);
     }
 
     private function unpaidLeave(Employee $e, array $dates, bool $paid = false, string $status = 'approved'): void
@@ -266,15 +286,137 @@ class PayrollTest extends TestCase
         $this->assertBooksBalance();
     }
 
-    public function test_advances_are_posted_rescheduled_and_cancelled_before_any_repayment(): void
+    public function test_an_advance_is_posted_only_when_approved(): void
     {
-        $this->loan($this->salma, 1000, 2000)->assertSessionHasErrors('installment');
-        $this->loan($this->salma, 1000, 500, '2026-11', ['method' => $this->methods['bkash']])->assertSessionHasErrors('reference');
+        $this->ask($this->salma, 1000, 2000)->assertSessionHasErrors('installment');
+        $this->ask($this->salma, 1000, 500, '2026-11', ['method' => $this->methods['bkash']])->assertSessionHasErrors('reference');
         $token = (string) Str::uuid();
-        $this->ok($this->loan($this->salma, 1000, 500, '2026-11', ['token' => $token]));
-        $this->loan($this->salma, 1000, 500, '2026-11', ['token' => $token])->assertSessionHasErrors('amount');
+        $this->ok($this->ask($this->salma, 1000, 500, '2026-11', ['token' => $token]));
+        $this->ask($this->salma, 1000, 500, '2026-11', ['token' => $token])->assertSessionHasErrors('amount');
         $loan = Loan::firstOrFail();
-        $this->assertSame('1000.00', $this->balance('staff_advance', $this->salma));
+
+        // asked, not approved: nothing posted, nothing taken from salary, nothing to repay
+        $this->assertSame(['pending', '0.00', 0], [$loan->status, $this->balance('staff_advance'), DB::table('journal_entries')->count()]);
+        $this->assertSame('0.00', $this->item($this->generate('2026-10'), $this->salma)->advance_deduction);
+        $this->repay($loan, 100)->assertSessionHasErrors('amount');
+
+        $this->decideLoan($loan, true, $this->accountant)->assertForbidden();
+        $this->decideLoan($loan, false)->assertSessionHasErrors('remarks');
+        $this->ok($this->decideLoan($loan));
+        $this->assertSame(['approved', '1000.00'], [$loan->fresh()->status, $this->balance('staff_advance', $this->salma)]);
+        $this->decideLoan($loan)->assertSessionHasErrors('approval');
+
+        $this->ok($this->ask($this->rahim, 700, 700));
+        $second = Loan::latest('id')->firstOrFail();
+        $this->ok($this->decideLoan($second, false, null, 'Not now'));
+        $this->assertSame(['rejected', '1000.00'], [$second->fresh()->status, $this->balance('staff_advance')]);
+        $this->assertSame(['pay.loan_asked', 'pay.loan_rejected'], AuditLog::forRecord($second)->orderBy('id')->pluck('event')->all());
+
+        // a waiting request can be withdrawn
+        $this->ok($this->ask($this->rahim, 300, 100));
+        $third = Loan::latest('id')->firstOrFail();
+        $this->ok($this->actingAs($this->accountant)->post(route('pay.loans.cancel', $third), ['reason' => 'Changed mind']));
+        $this->decideLoan($third)->assertSessionHasErrors('approval');
+        $this->assertBooksBalance();
+    }
+
+    public function test_above_the_threshold_the_committee_president_also_approves(): void
+    {
+        $president = $this->makeUser('committee_president');
+        $this->actingAs($this->accountant)->put(route('pay.loans.rule'), ['threshold' => 5000])->assertForbidden();
+        $this->ok($this->actingAs($this->admin)->put(route('pay.loans.rule'), ['threshold' => 5000]));
+
+        // at the limit the head is enough
+        $this->ok($this->loan($this->salma, 5000, 500));
+        $this->assertSame('approved', Loan::latest('id')->first()->status);
+
+        $this->ok($this->ask($this->rahim, 5001, 500));
+        $big = Loan::latest('id')->first();
+        $this->decideLoan($big, true, $president)->assertForbidden();                       // the head goes first
+        $this->ok($this->decideLoan($big));
+        $this->assertSame(['pending', '5000.00'], [$big->fresh()->status, $this->balance('staff_advance')]);
+        $this->decideLoan($big)->assertForbidden();                                         // the head cannot give the second step
+        $this->decideLoan($big, true, $president)->assertSessionHasErrors('approval');      // no President in a committee
+
+        $option = fn (string $group, string $name) => DB::table('hr_options')->where('group', $group)->where('name', $name)->value('id');
+        $committee = Committee::create(['type_id' => $option('committee_type', 'Managing Committee'), 'formed_on' => '2026-01-01', 'term_starts_on' => '2026-01-01', 'term_ends_on' => '2027-12-31', 'status' => 'active']);
+        $committee->members()->create(['name' => 'Abdul Karim', 'position_id' => $option('position', 'President'), 'category_id' => $option('member_category', 'Founder member')]);
+
+        $this->actingAs($president)->get(route('pay.loans'))->assertInertia(fn (Page $p) => $p->where('loans.data.0.next', 'president')->where('loans.data.0.mine_to_decide', true)->where('can.manage', false));
+        $this->ok($this->decideLoan($big, true, $president));
+        $this->assertSame(['approved', '10001.00'], [$big->fresh()->status, $this->balance('staff_advance')]);
+        $this->assertSame(['Abdul Karim (Committee President)'], DB::table('approval_steps')->where('subject_id', $big->id)->where('step', 'president')->pluck('approver')->all());
+
+        // a later change of the limit does not touch what was already asked
+        $this->ok($this->actingAs($this->admin)->put(route('pay.loans.rule'), ['threshold' => null]));
+        $this->ok($this->loan($this->salma, 9000, 500));
+        $this->assertSame('approved', Loan::latest('id')->first()->status);
+    }
+
+    public function test_cash_repayment_posts_prints_and_shortens_the_schedule(): void
+    {
+        $this->ok($this->loan($this->salma, 3000, 1000, '2026-12'));
+        $loan = Loan::firstOrFail();
+        $months = fn () => $this->actingAs($this->accountant)->getJson(route('pay.loans.show', $loan))->json('schedule');
+        $this->assertSame([['month' => '2026-12', 'amount' => '1000.00'], ['month' => '2027-01', 'amount' => '1000.00'], ['month' => '2027-02', 'amount' => '1000.00']], $months());
+
+        $this->repay($loan, 3001)->assertSessionHasErrors('amount');
+        $this->repay($loan, 500, ['method' => $this->methods['bkash']])->assertSessionHasErrors('reference');
+        $this->repay($loan, 500, [], $this->head)->assertForbidden();
+        $token = (string) Str::uuid();
+        $this->ok($this->repay($loan, 1500, ['token' => $token]))->assertSessionHas('receipt');
+        $this->repay($loan, 1500, ['token' => $token])->assertSessionHasErrors('amount');
+
+        $r = LoanReceipt::firstOrFail();
+        $this->assertStringStartsWith('SR-', $r->receipt_no);
+        $this->assertSame(['1500.00', '1500.00'], [$r->amount, $r->balance_after]);
+        // 3,000 paid out of cash and 1,500 back
+        $this->assertSame(['1500.00', '-1500.00'], [$this->balance('staff_advance', $this->salma), $this->balance('cash')]);
+        $this->assertSame([['month' => '2026-12', 'amount' => '1000.00'], ['month' => '2027-01', 'amount' => '500.00']], $months());
+        $this->assertSame(1, AuditLog::where('event', 'pay.repaid')->count());
+        $this->actingAs($this->accountant)->get(route('pay.loans.receipt', $r))->assertOk()->assertSee($r->receipt_no)->assertSee('Salma Begum');
+        $this->actingAs($this->head)->post(route('pay.loans.cancel', $loan), ['reason' => 'x'])->assertSessionHasErrors('reason');      // repaid in part
+
+        // a sheet planned before a repayment has to be worked out again
+        $sheet = $this->generate('2026-12');
+        $this->assertSame('1000.00', $this->item($sheet, $this->salma)->advance_deduction);
+        $this->ok($this->repay($loan, 1000));
+        $this->actingAs($this->accountant)->post(route('pay.sheet.submit', $sheet))->assertSessionHasErrors('sheet');
+        $this->ok($this->actingAs($this->accountant)->post(route('pay.sheet.recalculate', $sheet)));
+        $this->assertSame('500.00', $this->item($sheet, $this->salma)->advance_deduction);
+
+        // a mistake is reversed and owed again
+        $this->actingAs($this->accountant)->post(route('pay.loans.receipt.reverse', $r), ['reason' => 'x'])->assertForbidden();
+        $this->ok($this->actingAs($this->head)->post(route('pay.loans.receipt.reverse', $r), ['reason' => 'Wrong person']));
+        $this->actingAs($this->head)->post(route('pay.loans.receipt.reverse', $r), ['reason' => 'x'])->assertSessionHasErrors('reason');
+        $this->assertSame('2000.00', $this->balance('staff_advance', $this->salma));
+        $this->assertBooksBalance();
+    }
+
+    public function test_the_final_settlement_of_someone_who_left(): void
+    {
+        $this->ok($this->loan($this->salma, 12000, 1000));
+        // 9,000 less the 1,000 installment, approved and not paid
+        $this->ok($this->approve($this->generate()));
+        $this->salma->update(['status' => 'resigned', 'left_on' => '2026-11-30']);
+
+        $this->actingAs($this->accountant)->get(route('pay.settlement'))->assertInertia(fn (Page $p) => $p->component('Payroll/Settlement')->where('left.0.name', 'Salma Begum')->where('left.0.loan', '11000.00')->where('left.0.salary', '8000.00'));
+        $this->actingAs($this->accountant)->get(route('pay.settlement', ['employee' => $this->salma->id]))
+            ->assertInertia(fn (Page $p) => $p->where('person.loan_due', '11000.00')->where('person.salary_due', '8000.00')->where('person.net', '-3000.00'));
+        $this->actingAs($this->accountant)->get(route('pay.settlement.print', $this->salma))->assertOk()->assertSee('11000.00')->assertSee('Net payable by the employee');
+        $this->actingAs($this->admin)->get(route('hr.people.show', ['teachers', $this->salma]))->assertInertia(fn (Page $p) => $p->where('owing.loan', '11000.00'));
+        $this->actingAs($this->makeUser(User::ROLE_TEACHER))->get(route('pay.settlement'))->assertForbidden();
+
+        // someone who has left can still repay, but cannot be given a new advance
+        $this->ok($this->repay(Loan::first(), 11000));
+        $this->actingAs($this->accountant)->get(route('pay.settlement', ['employee' => $this->salma->id]))->assertInertia(fn (Page $p) => $p->where('person.net', '8000.00')->has('person.loans', 0));
+        $this->ask($this->salma, 100, 100)->assertSessionHasErrors('employee_id');
+    }
+
+    public function test_an_approved_advance_can_be_undone_before_any_repayment(): void
+    {
+        $this->ok($this->loan($this->salma, 1000, 500));
+        $loan = Loan::firstOrFail();
 
         $this->ok($this->actingAs($this->accountant)->put(route('pay.loans.update', $loan), ['installment' => 250, 'starts_month' => '2026-12']));
         $this->assertSame('0.00', $this->item($this->generate(), $this->salma)->advance_deduction);

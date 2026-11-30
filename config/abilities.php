@@ -115,6 +115,8 @@ return [
             'accounts.view'       => ['label' => 'See the accounts: chart, fiscal years, balances and setup',                          'scoped' => false],
             'accounts.setup'      => ['label' => 'Change the chart of accounts, fiscal years, opening balances, cash, bank and payment methods', 'scoped' => false],
             'accounts.year_close' => ['label' => 'Close a fiscal year',                                                                'scoped' => false],
+            'accounts.president_approve' => ['label' => 'Give the approval of the committee President on amounts above the limit',     'scoped' => false],
+            'accounts.approval_rules'    => ['label' => 'Set the amounts above which the President must approve',                        'scoped' => false],
         ],
 
         'Payroll' => [
@@ -234,7 +236,7 @@ return [
         'committee_president' => [
             'name'      => 'Committee President',
             'description' => 'Sees the accounts and gives the approvals reserved for the President.',
-            'abilities' => ['accounts.view', 'payroll.view'],
+            'abilities' => ['accounts.view', 'payroll.view', 'accounts.president_approve'],
         ],
 
         'user' => [

@@ -3,7 +3,7 @@ import Shell from '@/Components/Exams/Shell.vue'
 import { Link, router, useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 
-const props = defineProps({ kind: String, person: Object, documents: Array, trainings: Array, leftStatuses: Object, can: Object, login: Object, workload: Object, roles: Array })
+const props = defineProps({ kind: String, person: Object, documents: Array, trainings: Array, leftStatuses: Object, can: Object, login: Object, workload: Object, roles: Array, owing: Object })
 const teachers = computed(() => props.kind === 'teachers')
 const active = computed(() => props.person.status === 'active')
 const rows = (list) => list.filter(([, v]) => v !== null && v !== '' && v !== undefined)
@@ -39,10 +39,13 @@ const removeDoc = (d) => { if (window.confirm(`Remove "${d.title}"?`)) router.de
             </template>
         </template>
         <p v-if="!active" class="mb-3 rounded-md border border-orange-300 bg-orange-50 px-4 py-2.5 text-sm text-orange-950"><b>{{ leftStatuses[person.status] }}</b> on {{ person.left_on }}. {{ person.leaving_reason }}</p>
+        <p v-if="owing && !active" class="mb-3 rounded-md border border-orange-300 bg-orange-50 px-4 py-2.5 text-sm text-orange-950">Final settlement: advances and loans outstanding <b>৳ {{ owing.loan }}</b>, salary not yet paid <b>৳ {{ owing.salary }}</b>.
+            <Link :href="route('pay.settlement', { employee: person.id })" class="font-semibold underline">Open the settlement</Link></p>
         <form v-if="leaving && active" class="mb-3 grid gap-3 rounded-lg border-2 border-red-300 bg-white p-4 sm:grid-cols-3 dark:bg-slate-900" @submit.prevent="leave">
             <label><span class="field-label">Left as</span><select v-model="move.status" class="field"><option v-for="(label, k) in leftStatuses" :key="k" :value="k">{{ label }}</option></select></label>
             <label><span class="field-label">Leaving date</span><input v-model="move.left_on" type="date" class="field" required></label>
             <label class="sm:col-span-3"><span class="field-label">Reason</span><textarea v-model="move.leaving_reason" rows="2" class="field" maxlength="500" required /></label>
+            <p v-if="owing && Number(owing.loan) > 0" class="text-sm font-semibold text-red-700 sm:col-span-3">Advance or loan not repaid: ৳ {{ owing.loan }}. It will show in the final settlement.</p>
             <div v-if="holds" class="rounded-md border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-950 sm:col-span-3">
                 <p class="font-semibold">This will be handed back; give it to someone else afterwards.</p>
                 <p v-if="workload.class_teacher.length"><b>Class teacher:</b> {{ workload.class_teacher.join(', ') }}</p>

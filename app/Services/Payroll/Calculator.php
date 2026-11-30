@@ -99,7 +99,7 @@ class Calculator
      */
     private function loans(array $employeeIds, string $month, int $sheetId): Collection
     {
-        $loans = DB::table('staff_loans')->whereIn('employee_id', $employeeIds)->where('status', 'active')->where('starts_month', '<=', $month)->orderBy('id')->get();
+        $loans = DB::table('staff_loans')->whereIn('employee_id', $employeeIds)->where('status', 'approved')->where('starts_month', '<=', $month)->orderBy('id')->get();
 
         if ($loans->isEmpty()) {
             return collect();

@@ -226,6 +226,12 @@ Each one is a deliberate choice; change it here first if you want it different.
 146. Unpaid leave = approved leave days of unpaid types in the month × (basic, or basic + allowances) ÷ 30 or the month's days. It reduces salary expense, basic first.
 147. A person is on one standing sheet per month. Sheets can be made for the current or a past month. Submission and approval refuse a sheet whose figures no longer match; recalculate it. Fixed deductions larger than pay are refused; an installment is only taken from what remains.
 148. Approval posts salary expense against salary payable, deduction accounts and staff advance, dated the month's end (never ahead of today). The sender cannot approve unless admin.
-149. Advances and loans are paid and posted at once by payroll managers (no approval step in the request). They can be cancelled (reversed) before any repayment; cash repayment outside salary is not built.
+149. Advances and loans need approval before they are paid or posted (see 152-155).
 150. An approved sheet can be reversed only when nothing is paid on it; payments are reversed first. Reversals need `payroll.approve`.
 151. Roles: accountant makes and pays; head teacher views and approves; finance head and admin do both; committee president views.
+
+152. Approval core (to be extended in section 6): the first step needs the document's approval permission (`payroll.approve`), the second `accounts.president_approve` when the amount is above the threshold set at the time of asking. The President's step records the name of the active committee's President and needs one to exist. The maker cannot approve, nor one person give both steps, except admin.
+153. Only admin sets the threshold by default (`accounts.approval_rules`); empty means the President is never needed. An advance posts on the date of final approval. Advances made before this change count as approved.
+154. A cash or bank repayment posts at once (no approval), gets a receipt number SR-year-number, shortens the installment schedule, and can be reversed by someone with `payroll.approve`.
+155. Final settlement shows approved unpaid salary less outstanding advances and loans, and lists what is still waiting for approval. It posts nothing itself: salary is paid from its sheet and advances are repaid under Advance / Loan. No leave encashment or other dues.
+
