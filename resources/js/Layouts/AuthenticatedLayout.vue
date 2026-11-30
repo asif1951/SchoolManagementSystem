@@ -160,7 +160,7 @@ const navigation = [
         name: 'Accounts',
         icon: 'fees',
         route: '/accounts',
-        ability: ['accounts.view', 'accounts.setup', 'fees.view', 'fees.collect', 'fees.manage_structures', 'fees.approve', 'fees.discount'],
+        ability: ['accounts.view', 'accounts.setup', 'fees.view', 'fees.collect', 'fees.manage_structures', 'fees.approve', 'fees.discount', 'payroll.view', 'payroll.manage', 'payroll.approve'],
         children: [
             { name: 'Chart of Accounts', icon: 'users', route: '/accounts/chart', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
             { name: 'Fiscal Years', icon: 'users', route: '/accounts/years', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
@@ -179,6 +179,10 @@ const navigation = [
             { name: 'Fee Setup', icon: 'users', route: '/fees/setup', ability: 'fees.manage_structures', section: 'Student Fees' },
             { name: 'Fee Rules', icon: 'users', route: '/fees/rules', ability: 'fees.manage_structures', section: 'Student Fees' },
             { name: 'Receipt Settings', icon: 'users', route: '/fees/receipt-settings', ability: 'fees.manage_structures', section: 'Student Fees' },
+            { name: 'Salary Sheets', icon: 'users', route: '/payroll', ability: ['payroll.view', 'payroll.manage', 'payroll.approve'], section: 'Payroll' },
+            { name: 'Salary Structure', icon: 'users', route: '/payroll/structures', ability: ['payroll.view', 'payroll.manage'], section: 'Payroll' },
+            { name: 'Advance / Loan', icon: 'users', route: '/payroll/advances', ability: ['payroll.view', 'payroll.manage'], section: 'Payroll' },
+            { name: 'Salary Heads', icon: 'users', route: '/payroll/heads', ability: ['payroll.view', 'payroll.manage'], section: 'Payroll' },
         ],
     },
     {

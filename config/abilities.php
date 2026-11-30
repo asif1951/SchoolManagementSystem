@@ -117,6 +117,12 @@ return [
             'accounts.year_close' => ['label' => 'Close a fiscal year',                                                                'scoped' => false],
         ],
 
+        'Payroll' => [
+            'payroll.view'    => ['label' => 'See salaries, salary sheets and advances',                              'scoped' => false],
+            'payroll.manage'  => ['label' => 'Set salaries, make salary sheets, pay salaries and give advances',    'scoped' => false],
+            'payroll.approve' => ['label' => 'Approve salary sheets and reverse salary, payments or advances',      'scoped' => false],
+        ],
+
         'Promotion' => [
             'promotion.propose' => ['label' => 'Propose yearly promotion for a class', 'scoped' => true],
             'promotion.run'     => ['label' => 'Run / approve yearly promotion',       'scoped' => false],
@@ -183,6 +189,7 @@ return [
                 'attendance.view', 'attendance.reports', 'attendance.export', 'attendance.print', 'attendance.leave', 'attendance.leave_approve',
                 'hr.leave', 'hr.leave_approve',
                 'accounts.view', 'fees.view', 'fees.view_dues', 'fees.reports', 'fees.approve',
+                'payroll.view', 'payroll.approve',
             ],
         ],
 
@@ -203,6 +210,7 @@ return [
                 'students.view', 'classes.view',
                 'fees.view', 'fees.view_dues', 'fees.collect', 'fees.discount',
                 'fees.manage_structures', 'fees.reverse', 'fees.reports', 'fees.approve', 'fees.waive_late',
+                'payroll.view', 'payroll.manage', 'payroll.approve',
             ],
         ],
 
@@ -219,14 +227,14 @@ return [
                 'students.view', 'classes.view',
                 'fees.view', 'fees.view_dues', 'fees.collect', 'fees.reports', 'fees.discount', 'fees.waive_late', 'fees.manage_structures', 'fees.reverse',
                 'students.admission_payments',
-                'accounts.view', 'accounts.setup', 'accounts.year_close',
+                'accounts.view', 'accounts.setup', 'accounts.year_close', 'payroll.view', 'payroll.manage',
             ],
         ],
 
         'committee_president' => [
             'name'      => 'Committee President',
             'description' => 'Sees the accounts and gives the approvals reserved for the President.',
-            'abilities' => ['accounts.view'],
+            'abilities' => ['accounts.view', 'payroll.view'],
         ],
 
         'user' => [

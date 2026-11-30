@@ -217,3 +217,15 @@ Each one is a deliberate choice; change it here first if you want it different.
 142. Due cancellation needs `fees.reverse` to ask and `fees.approve` to decide (not one's own, unless admin). A due with money, discount or late fee on a valid receipt is left out; advance used on it goes back to the student. The cancelled due stays, marked, and the same period can be raised again.
 143. Cancellation is not a waiver or a write-off; write-off is not built.
 
+
+
+## Accounts module, section 4: payroll (2026-11-30)
+
+144. The salary structure is the source for payroll; the salary fields in HR are only shown as a starting point and are not changed. The school pays "basic" and the allowances; the MPO portion is stored and printed for information and never paid or posted.
+145. Heads are fixed monthly amounts (no percentages). A sheet covers everyone with an included structure who had joined by the month's end and had not left before it began; part months are not pro-rated.
+146. Unpaid leave = approved leave days of unpaid types in the month × (basic, or basic + allowances) ÷ 30 or the month's days. It reduces salary expense, basic first.
+147. A person is on one standing sheet per month. Sheets can be made for the current or a past month. Submission and approval refuse a sheet whose figures no longer match; recalculate it. Fixed deductions larger than pay are refused; an installment is only taken from what remains.
+148. Approval posts salary expense against salary payable, deduction accounts and staff advance, dated the month's end (never ahead of today). The sender cannot approve unless admin.
+149. Advances and loans are paid and posted at once by payroll managers (no approval step in the request). They can be cancelled (reversed) before any repayment; cash repayment outside salary is not built.
+150. An approved sheet can be reversed only when nothing is paid on it; payments are reversed first. Reversals need `payroll.approve`.
+151. Roles: accountant makes and pays; head teacher views and approves; finance head and admin do both; committee president views.
