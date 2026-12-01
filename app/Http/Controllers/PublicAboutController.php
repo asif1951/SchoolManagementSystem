@@ -21,7 +21,7 @@ class PublicAboutController extends Controller
         $settings = DB::table('website_settings')->first();
 
         // ---------- Teachers preview (top 4 active) ----------
-        $teachers = Cache::remember('about_teachers_preview_v3', 60, fn () => \App\Models\Hr\Employee::website()->take(4)->values());
+        $teachers = Cache::remember('about.teachers.v4', 60, fn () => Employee::website()->take(4)->values()->all());
 
         // ---------- Stats (same as Welcome) ----------
         $currentYear = (int) date('Y');

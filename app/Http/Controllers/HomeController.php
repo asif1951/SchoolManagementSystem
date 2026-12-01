@@ -9,19 +9,27 @@ use App\Models\Notice;
 use App\Models\WebsiteEvent;
 use App\Models\SchoolClass;
 use App\Models\Gallery;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class HomeController extends Controller
 {
+    /** what the home page shows of a person */
+    private const TEACHER_FIELDS = ['id', 'name', 'designation', 'department', 'qualification', 'photo', 'bio', 'phone', 'email'];
+
     public function index()
     {
-        // ✅ Hero
-        $hero = Cache::remember('home_hero', 60, fn () => WebsiteHero::first());
+        // Everything cached here is a plain array in the shape the page receives, never a model or collection: what comes
+        // out of the cache is then exactly what went in, whichever cache store is used and whatever a later release
+        // renames. (A changed shape needs a new cache key.)
 
-        // ✅ About
-        $about = Cache::remember('home_about', 60, fn () => WebsiteAbout::first());
+        // ✅ Hero — null while none is saved
+        $hero = Cache::remember('home.hero.v2', 60, fn () => $this->hero());
+
+        // ✅ About — null while none is saved
+        $about = Cache::remember('home.about.v2', 60, fn () => $this->about());
 
         // ============================================================
         // ✅ NOTICES — backend pagination
@@ -121,8 +129,9 @@ class HomeController extends Controller
             ],
         ];
 
-        // ✅ Teachers — top 4 active teachers
-        $teachers = Cache::remember('home_teachers', 60, fn () => Employee::website()->take(4)->values());
+        // ✅ Teachers — the first four people HR shows on the website (Employee::website() already returns arrays)
+        $teachers = Cache::remember('home.teachers.v2', 60, fn () => Employee::website()->take(4)
+            ->map(fn (array $t) => Arr::only($t, self::TEACHER_FIELDS))->values()->all());
 
         // ============================================================
         // ✅ GALLERY — backend pagination
@@ -210,37 +219,8 @@ class HomeController extends Controller
             'laravelVersion' => \Illuminate\Foundation\Application::VERSION,
             'phpVersion'     => PHP_VERSION,
 
-            'hero' => $hero ? [
-                'title'     => $hero->hero_title,
-                'subtitle'  => $hero->hero_subtitle,
-                'image'     => $hero->hero_image,
-                'image_alt' => $hero->hero_image_alt,
-                'button1'   => [
-                    'show' => (bool) $hero->button1_show,
-                    'text' => $hero->button1_text,
-                    'type' => $hero->button1_type,
-                    'page' => $this->normalizePage($hero->button1_page),
-                    'url'  => $hero->button1_url,
-                ],
-                'button2'   => [
-                    'show' => (bool) $hero->button2_show,
-                    'text' => $hero->button2_text,
-                    'type' => $hero->button2_type,
-                    'page' => $this->normalizePage($hero->button2_page),
-                    'url'  => $hero->button2_url,
-                ],
-            ] : null,
-
-            'about' => $about ? [
-                'title'       => $about->about_title,
-                'subtitle'    => $about->about_subtitle,
-                'description' => $about->about_description,
-                'image'       => $about->about_image,
-                'history'     => $about->school_history,
-                'mission'     => $about->mission,
-                'vision'      => $about->vision,
-                'core_values' => $about->core_values,
-            ] : null,
+            'hero'  => $hero,
+            'about' => $about,
 
             // ✅ Paginated notices { data, meta }
             'notices' => $notices,
@@ -248,19 +228,9 @@ class HomeController extends Controller
             // ✅ Paginated events { data, meta }
             'events' => $events,
 
-            'teachers' => $teachers->map(fn ($t) => [
-                'id'            => $t->id,
-                'name'          => $t->name,
-                'designation'   => $t->designation,
-                'department'    => $t->department,
-                'qualification' => $t->qualification,
-                'photo'         => $t->photo,
-                'bio'           => $t->bio,
-                'phone'         => $t->phone,
-                'email'         => $t->email,
-            ])->values(),
+            'teachers' => $teachers,
 
-            'teachersCount' => $teachers->count(),
+            'teachersCount' => count($teachers),
 
             // ✅ Paginated galleries { data, meta }
             'galleries' => $galleries,
@@ -272,6 +242,48 @@ class HomeController extends Controller
                 'yearsOfExcellence' => $yearsOfExcellence,
             ],
         ]);
+    }
+
+    private function hero(): ?array
+    {
+        $hero = WebsiteHero::query()->first();
+
+        if (! $hero) {
+            return null;
+        }
+
+        $button = fn (int $n) => [
+            'show' => (bool) $hero->{"button{$n}_show"},
+            'text' => $hero->{"button{$n}_text"},
+            'type' => $hero->{"button{$n}_type"},
+            'page' => $this->normalizePage($hero->{"button{$n}_page"}),
+            'url'  => $hero->{"button{$n}_url"},
+        ];
+
+        return [
+            'title'     => $hero->hero_title,
+            'subtitle'  => $hero->hero_subtitle,
+            'image'     => $hero->hero_image,
+            'image_alt' => $hero->hero_image_alt,
+            'button1'   => $button(1),
+            'button2'   => $button(2),
+        ];
+    }
+
+    private function about(): ?array
+    {
+        $about = WebsiteAbout::query()->first();
+
+        return $about ? [
+            'title'       => $about->about_title,
+            'subtitle'    => $about->about_subtitle,
+            'description' => $about->about_description,
+            'image'       => $about->about_image,
+            'history'     => $about->school_history,
+            'mission'     => $about->mission,
+            'vision'      => $about->vision,
+            'core_values' => $about->core_values,
+        ] : null;
     }
 
     private function normalizePage(?string $value): ?string
