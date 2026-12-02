@@ -97,6 +97,7 @@ const navigation = [
         children: [
             { name: 'Student Entry', icon: 'students', route: '/student-module/students', ability: 'students.view' },
             { name: 'Quick Student Entry', icon: 'students', route: '/student-module/students/quick', ability: 'students.create' },
+            { name: 'Admission Form', icon: 'students', route: '/student-module/admission-form', ability: ['students.create', 'students.edit'] },
             { name: 'Import Student', icon: 'students', route: '/student-module/import', ability: 'students.import_students' },
             { name: 'Change Requests', icon: 'students', route: '/student-module/change-requests', ability: 'students.approve_change' },
             { name: 'Student Promotion (Auto)', icon: 'students', route: '/student-module/promotion/auto', ability: 'students.promote_students' },

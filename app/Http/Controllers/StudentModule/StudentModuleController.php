@@ -303,6 +303,7 @@ class StudentModuleController extends Controller
         return \Illuminate\Support\Facades\DB::table('online_applications')
             ->selectRaw('1')
             ->whereColumn('online_applications.profile_id', 'students.profile_id')
+            ->where('online_applications.kind', 'new')               // an online update or re-admission does not make a child "admitted online"
             ->where('online_applications.status', 'approved');
     }
 

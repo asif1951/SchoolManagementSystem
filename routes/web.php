@@ -18,9 +18,11 @@ use App\Http\Controllers\ClassSettingsController;
 use App\Http\Controllers\StudentStatusController;
 use App\Http\Controllers\StudentModule\ChangeRequestController;
 use App\Http\Controllers\StudentModule\ImportController;
+use App\Http\Controllers\PublicAdmissionController;
 use App\Http\Controllers\PublicApplyController;
 use App\Http\Controllers\StudentModule\AdmissionPaymentController;
 use App\Http\Controllers\StudentModule\CertificateController;
+use App\Http\Controllers\StudentModule\AdmissionFormController;
 use App\Http\Controllers\StudentModule\OnlineAdmissionController;
 use App\Http\Controllers\Routine\RoutineController;
 use App\Http\Controllers\StudentModule\PhotoController;
@@ -90,6 +92,13 @@ Route::get('/student/{token}/verify', [StudentController::class, 'verify'])
 // the public online admission form (no login): rate-limited, with a honeypot
 Route::get('/apply', [PublicApplyController::class, 'show'])->name('apply.show');
 Route::post('/apply', [PublicApplyController::class, 'store'])->middleware('throttle:5,10')->name('apply.store');
+
+// the admission form landing page: new admission, update of details, re-admission (approved by the office)
+Route::get('/admission', [PublicAdmissionController::class, 'show'])->name('admission.show');
+Route::get('/admission/print', [PublicAdmissionController::class, 'print'])->middleware('throttle:30,1')->name('admission.print');
+Route::post('/admission/verify', [PublicAdmissionController::class, 'verify'])->middleware('throttle:10,10')->name('admission.verify');
+Route::post('/admission/forget', [PublicAdmissionController::class, 'forget'])->name('admission.forget');
+Route::post('/admission', [PublicAdmissionController::class, 'store'])->middleware('throttle:5,10')->name('admission.store');
 
 // language of the interface (English / Bangla), kept in the session; also used by the public form
 Route::post('/locale', function (\Illuminate\Http\Request $request) {
@@ -329,6 +338,15 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
             Route::post('/students', [StudentModuleController::class, 'store'])->name('students.store');
             Route::get('/students/quick', [StudentModuleController::class, 'quick'])->name('students.quick');
             Route::post('/students/quick', [StudentModuleController::class, 'quickStore'])->name('students.quick.store');
+        });
+
+        // the admission form at the office (each action checks its own ability: create, edit, online_admission)
+        Route::prefix('admission-form')->name('admission-form.')->middleware('can:students.view')->group(function () {
+            Route::get('/', [AdmissionFormController::class, 'show'])->name('show');
+            Route::get('/find', [AdmissionFormController::class, 'find'])->middleware('throttle:120,1')->name('find');
+            Route::get('/print', [AdmissionFormController::class, 'print'])->middleware('throttle:60,1')->name('print');
+            Route::post('/', [AdmissionFormController::class, 'store'])->name('store');
+            Route::put('/settings', [AdmissionFormController::class, 'saveSettings'])->name('settings');
         });
 
         Route::middleware('can:students.view')->group(function () {

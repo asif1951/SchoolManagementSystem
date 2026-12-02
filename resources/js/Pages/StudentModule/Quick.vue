@@ -69,7 +69,10 @@ const cls = (field) => [input, form.errors[field] ? bad : ok]
                         <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ t('quick_entry') }}</h1>
                         <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{{ t('quick_note') }}</p>
                     </div>
-                    <LanguageSwitch />
+                    <div class="flex items-center gap-2">
+                        <Link :href="route('sm.admission-form.show')" class="inline-flex h-8 items-center rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{{ t('form_title') }} →</Link>
+                        <LanguageSwitch />
+                    </div>
                 </header>
 
                 <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash.success }}</div>
