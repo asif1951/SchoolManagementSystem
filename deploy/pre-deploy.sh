@@ -40,4 +40,7 @@ echo "Database backup: $FILE ($(du -h "$FILE" | cut -f1))"
 # Keep only the 15 newest backups.
 ls -1t "$BACKUP_DIR"/*.sql.gz | tail -n +16 | xargs -r rm --
 
+# A stale package cache (see post-deploy.sh) must not stop artisan from putting the site down.
+rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
+"$PHP" artisan package:discover > /dev/null 2>&1 || true
 "$PHP" artisan down --retry=30 || true

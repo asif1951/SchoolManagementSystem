@@ -18,6 +18,11 @@ mkdir -p storage/app/public storage/logs bootstrap/cache \
          storage/framework/cache/data storage/framework/sessions storage/framework/views
 chmod -R ug+rwX storage bootstrap/cache
 
+# The package list cached by the previous release may name packages this release no longer has
+# (dev packages such as laravel/pail are not shipped). It must be rebuilt before any other artisan command.
+rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
+"$PHP" artisan package:discover
+
 "$PHP" artisan migrate --force
 "$PHP" artisan optimize:clear
 "$PHP" artisan optimize
