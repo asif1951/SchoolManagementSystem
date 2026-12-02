@@ -46,7 +46,7 @@ Repo → **Settings** → **Environments** → **New environment** named `produc
 | `SSH_HOST` | the server host name (cPanel Terminal: `hostname`) |
 | `SSH_PORT` | `22` |
 | `SSH_USER` | the cPanel username (cPanel Terminal: `whoami`) |
-| `SSH_KEY` | the private key `school_deploy_key` as one line of base64 (safest: `base64 -w0 school_deploy_key | clip` in Git Bash, then paste), or the file contents as is |
+| `SSH_KEY` | the private key `school_deploy_key` as one line of base64 (safest: `base64 -w0 school_deploy_key \| clip` in Git Bash, then paste), or the file contents as is |
 | `DEPLOY_PATH` | the app folder, the one that holds `artisan` and `.env` |
 
 Optional **variables** (same page, *Environment variables*):
