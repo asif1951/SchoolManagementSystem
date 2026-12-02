@@ -117,6 +117,41 @@ class StudentModuleHttpTest extends TestCase
         $this->assertEqualsCanonicalizing(['With Brn', 'No Brn'], $get('class_id=' . $this->class->id));
     }
 
+    public function test_total_online_offline_and_class_wise_buttons_filter_and_count_on_the_server(): void
+    {
+        $other = $this->makeClass('Class 7', 'A');
+        $web = $this->admit(['name_en' => 'Web Child', 'roll_number' => '1']);
+        $rejected = $this->admit(['name_en' => 'Desk Child', 'dob' => '2013-03-03', 'guardian_mobile' => '01899999999', 'roll_number' => '2']);
+        $this->admit(['name_en' => 'Seventh Web', 'dob' => '2012-04-04', 'guardian_mobile' => '01788888888', 'class_id' => $other->id, 'roll_number' => '1']);
+        $seventh = Student::where('class_id', $other->id)->first();
+
+        $application = fn (Student $s, string $status, string $no) => DB::table('online_applications')->insert([
+            'application_no' => $no, 'academic_year' => (string) now()->year, 'class_name' => 'Class 6', 'name_en' => $s->student_name,
+            'guardian_mobile' => '01700000000', 'status' => $status, 'profile_id' => $status === 'approved' ? $s->profile_id : null,
+        ]);
+        $application($web, 'approved', 'APP-1');
+        $application($seventh, 'approved', 'APP-2');
+        $application($rejected, 'rejected', 'APP-3');        // a rejected application does not make a child "online"
+
+        $page = fn (string $qs = '') => $this->actingAs($this->admin)->get("/student-module/students?{$qs}")->viewData('page')['props'];
+        $names = fn (string $qs) => collect($page($qs)['students']['data'])->pluck('name')->all();
+
+        $this->assertEqualsCanonicalizing(['Web Child', 'Seventh Web'], $names('source=online'));
+        $this->assertSame(['Desk Child'], $names('source=offline'));
+        $this->assertSame(['Web Child'], $names("source=online&class_id={$this->class->id}"));
+        $this->assertCount(3, $names('source=bogus'));                                     // unknown value = no filter
+
+        $all = $page();
+        $this->assertSame(['total' => 3, 'online' => 2, 'offline' => 1], array_intersect_key($all['counts'], array_flip(['total', 'online', 'offline'])));
+        $this->assertEquals([$this->class->id => 2, $other->id => 1], (array) $all['counts']['classes']);
+
+        // a button's count follows the other filters but not its own: in Class 6, 1 online + 1 offline; online children per class
+        $inClass = $page("class_id={$this->class->id}&source=online");
+        $this->assertSame(['total' => 2, 'online' => 1, 'offline' => 1], array_intersect_key($inClass['counts'], array_flip(['total', 'online', 'offline'])));
+        $this->assertEquals([$this->class->id => 1, $other->id => 1], (array) $inClass['counts']['classes']);
+        $this->assertSame('online', $inClass['filters']['source']);
+    }
+
     public function test_the_brn_is_masked_in_the_list_unless_the_user_may_see_it(): void
     {
         $this->admit(['brn' => self::BRN]);

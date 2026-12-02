@@ -25,6 +25,11 @@ return [
     'brn_missing' => 'জন্ম নিবন্ধন নেই',
     'no_students' => 'এই ফিল্টারে কোনো শিক্ষার্থী পাওয়া যায়নি।',
     'clear_filters' => 'ফিল্টার মুছুন',
+    'quick_filters' => 'দ্রুত ফিল্টার',
+    'src_total' => 'মোট',
+    'src_online' => 'অনলাইন',
+    'src_offline' => 'অফলাইন',
+    'src_classwise' => 'শ্রেণিভিত্তিক',
     'showing' => ':total জনের মধ্যে :from–:to',
     'sort_by' => 'সাজান',
 

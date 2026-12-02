@@ -38,12 +38,33 @@ class StudentModuleController extends Controller
         $session = (string) $request->input('session', $sessions[0] ?? now()->year);
 
         $sort = in_array($request->input('sort'), ['name', 'code', 'roll'], true) ? $request->input('sort') : 'roll';
+        $source = in_array($request->input('source'), ['online', 'offline'], true) ? $request->input('source') : '';
+        $term = trim((string) $request->input('search'));
 
-        $query = Student::query()
-            ->visibleTo($user, 'students.view')
-            ->join('student_profiles', 'student_profiles.id', '=', 'students.profile_id')
+        // The list, the Total / Online / Offline buttons and the class-wise buttons all use these same filters.
+        // A button's own filter is left out of its count (the Online count ignores "source", a class's count ignores
+        // "class"), so every button says how many students clicking it would show.
+        $filtered = function (array $skip = []) use ($request, $user, $session, $source, $term) {
+            $q = Student::query()
+                ->visibleTo($user, 'students.view')
+                ->join('student_profiles', 'student_profiles.id', '=', 'students.profile_id')
+                ->where('students.academic_year', $session);
+
+            $this->applyFilters($q, $request, $term);
+
+            if (! in_array('class', $skip, true) && $request->filled('class_id')) {
+                $q->where('students.class_id', (int) $request->input('class_id'));
+            }
+
+            if (! in_array('source', $skip, true) && $source !== '') {
+                $source === 'online' ? $q->whereExists($this->onlineAdmission()) : $q->whereNotExists($this->onlineAdmission());
+            }
+
+            return $q;
+        };
+
+        $query = $filtered()
             ->join('classes', 'classes.id', '=', 'students.class_id')
-            ->where('students.academic_year', $session)
             ->select([
                 'students.id', 'students.profile_id', 'students.class_id', 'students.roll_number', 'students.status', 'students.academic_year',
                 'student_profiles.code', 'student_profiles.name_en', 'student_profiles.gender', 'student_profiles.guardian_mobile',
@@ -51,26 +72,6 @@ class StudentModuleController extends Controller
                 // aliased: Student has its own `section` / `class` accessors that would otherwise load the class again for every row
                 'classes.class_name as cls_name', 'classes.section as cls_section', 'classes.class_title as cls_title', 'classes.section_title as cls_stitle',
             ]);
-
-        if ($term = trim((string) $request->input('search'))) {
-            $digits = preg_replace('/\D+/', '', $term);
-
-            $query->where(function ($q) use ($term, $digits) {
-                // indexed lookups only: exact code / mobile, or the start of the name
-                $q->where('student_profiles.code', $term)
-                  ->orWhere('student_profiles.name_normalized', 'like', Normalize::name($term) . '%');
-
-                if (strlen($digits) >= 7) {
-                    $q->orWhere('student_profiles.guardian_mobile_norm', Normalize::mobile($digits));
-                }
-            });
-        }
-
-        $query
-            ->when($request->filled('class_id'), fn ($q) => $q->where('students.class_id', (int) $request->input('class_id')))
-            ->when($request->filled('status'), fn ($q) => $q->where('students.status', $request->input('status')))
-            ->when($request->filled('gender'), fn ($q) => $q->where('student_profiles.gender', $request->input('gender')))
-            ->when($request->boolean('brn_missing'), fn ($q) => $q->whereNull('student_profiles.brn'));
 
         match ($sort) {
             'name' => $query->orderBy('student_profiles.name_normalized'),
@@ -102,13 +103,31 @@ class StudentModuleController extends Controller
         ]));
         $students = \App\Support\Paging::shape($paged, $count);
 
+        // Total / Online / Offline in one query: every student counted once, online ones flagged by EXISTS.
+        $online = $this->onlineAdmission();
+        $bySource = $filtered(['source'])->toBase()->cloneWithout(['columns', 'orders'])
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('COALESCE(SUM(EXISTS(' . $online->toSql() . ')), 0) as online', $online->getBindings())
+            ->first();
+
+        $byClass = $filtered(['class'])->toBase()->cloneWithout(['columns', 'orders'])
+            ->selectRaw('students.class_id, COUNT(*) as n')
+            ->groupBy('students.class_id')
+            ->pluck('n', 'class_id');
+
         return Inertia::render('StudentModule/Index', [
             'students' => $students,
             'sessions' => $sessions,
             'classes'  => $this->classOptions($session),
             'statuses' => Student::STATUSES,
-            'filters'  => ['session' => $session, 'search' => $term ?? '', 'class_id' => $request->input('class_id', ''), 'status' => $request->input('status', ''),
-                           'gender' => $request->input('gender', ''), 'brn_missing' => $request->boolean('brn_missing'), 'sort' => $sort],
+            'counts'   => [
+                'total'   => (int) $bySource->total,
+                'online'  => (int) $bySource->online,
+                'offline' => (int) $bySource->total - (int) $bySource->online,
+                'classes' => (object) $byClass->map(fn ($n) => (int) $n)->all(),   // {class_id: n}; an object even when empty
+            ],
+            'filters'  => ['session' => $session, 'search' => $term, 'class_id' => $request->input('class_id', ''), 'status' => $request->input('status', ''),
+                           'gender' => $request->input('gender', ''), 'brn_missing' => $request->boolean('brn_missing'), 'sort' => $sort, 'source' => $source],
             'can'      => $this->can($request),
             'flash'    => session()->only(['success', 'error']),
         ]);
@@ -250,6 +269,42 @@ class StudentModuleController extends Controller
     }
 
     // ------------------------------------------------------------------
+
+    /** search, status, gender and BRN filters of the student list (the class and source filters are added by index()) */
+    private function applyFilters($query, Request $request, string $term): void
+    {
+        if ($term !== '') {
+            $digits = preg_replace('/\D+/', '', $term);
+
+            $query->where(function ($q) use ($term, $digits) {
+                // indexed lookups only: exact code / mobile, or the start of the name
+                $q->where('student_profiles.code', $term)
+                  ->orWhere('student_profiles.name_normalized', 'like', Normalize::name($term) . '%');
+
+                if (strlen($digits) >= 7) {
+                    $q->orWhere('student_profiles.guardian_mobile_norm', Normalize::mobile($digits));
+                }
+            });
+        }
+
+        $query
+            ->when($request->filled('status'), fn ($q) => $q->where('students.status', $request->input('status')))
+            ->when($request->filled('gender'), fn ($q) => $q->where('student_profiles.gender', $request->input('gender')))
+            ->when($request->boolean('brn_missing'), fn ($q) => $q->whereNull('student_profiles.brn'));
+    }
+
+    /**
+     * "Admitted online": the child came in through an approved online application (the public /apply form).
+     * Matched on the child (profile), so they stay "online" in later sessions too. Everyone else is "offline"
+     * (Student Entry, Quick Entry, import, Accounts admission). Uses the profile_id foreign-key index.
+     */
+    private function onlineAdmission(): \Illuminate\Database\Query\Builder
+    {
+        return \Illuminate\Support\Facades\DB::table('online_applications')
+            ->selectRaw('1')
+            ->whereColumn('online_applications.profile_id', 'students.profile_id')
+            ->where('online_applications.status', 'approved');
+    }
 
     /** The latest enrollment, after checking the user may use $ability on that class (no IDOR through a guessed id). */
     private function authorizeProfile($user, StudentProfile $profile, string $ability): Student

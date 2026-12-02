@@ -29,6 +29,11 @@ return [
     'brn_missing' => 'BRN missing',
     'no_students' => 'No students match these filters.',
     'clear_filters' => 'Clear filters',
+    'quick_filters' => 'Quick filters',
+    'src_total' => 'Total',
+    'src_online' => 'Online',
+    'src_offline' => 'Offline',
+    'src_classwise' => 'Class-wise',
     'showing' => 'Showing :from–:to of :total',
     'sort_by' => 'Sort by',
 

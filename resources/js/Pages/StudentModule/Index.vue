@@ -2,7 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import LanguageSwitch from '@/Components/StudentModule/LanguageSwitch.vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import { computed, onBeforeUnmount, reactive, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useT } from '@/composables/useT'
 
 const props = defineProps({
@@ -10,6 +10,7 @@ const props = defineProps({
     sessions: { type: Array, default: () => [] },
     classes: { type: Array, default: () => [] },
     statuses: { type: Object, default: () => ({}) },
+    counts: { type: Object, default: () => ({ total: 0, online: 0, offline: 0, classes: {} }) },
     filters: { type: Object, default: () => ({}) },
     can: { type: Object, default: () => ({}) },
     flash: { type: Object, default: () => ({}) },
@@ -25,9 +26,30 @@ const f = reactive({
     gender: props.filters.gender || '',
     brn_missing: !!props.filters.brn_missing,
     sort: props.filters.sort || 'roll',
+    source: props.filters.source || '',
 })
 
-const hasFilters = computed(() => f.search || f.class_id || f.status || f.gender || f.brn_missing)
+const hasFilters = computed(() => f.search || f.class_id || f.status || f.gender || f.brn_missing || f.source)
+
+// Total / Online / Offline / Class-wise: every button only sets a filter; the server filters and counts.
+const showClasses = ref(!!f.class_id)
+
+const setSource = (source) => {
+    f.source = source
+    load()
+}
+
+const setClass = (id) => {
+    f.class_id = id ? String(id) : ''
+    load()
+}
+
+// classes that have students under the current filters (and the chosen one, even if it has none)
+const classButtons = computed(() => props.classes
+    .map((c) => ({ ...c, n: props.counts.classes?.[c.id] ?? 0 }))
+    .filter((c) => c.n > 0 || String(c.id) === f.class_id))
+
+const classTotal = computed(() => Object.values(props.counts.classes || {}).reduce((a, n) => a + n, 0))
 
 const load = (extra = {}) => {
     const query = { ...f, ...extra }
@@ -53,7 +75,7 @@ const changeSession = () => {
 }
 
 const clear = () => {
-    Object.assign(f, { search: '', class_id: '', status: '', gender: '', brn_missing: false })
+    Object.assign(f, { search: '', class_id: '', status: '', gender: '', brn_missing: false, source: '' })
     load()
 }
 
@@ -65,6 +87,12 @@ const badge = (status) => (status === 'active'
 
 const input = 'h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
 const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400'
+const chip = 'inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600/30'
+const chipOn = 'border-blue-700 bg-blue-700 text-white'
+const chipOff = 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+const count = 'rounded px-1.5 py-0.5 text-xs font-semibold tabular-nums'
+const countOn = 'bg-white/20 text-white'
+const countOff = 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
 </script>
 
 <template>
@@ -90,6 +118,40 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
 
                 <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900">{{ flash.success }}</div>
                 <div v-if="flash.error" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-red-500 dark:bg-slate-900">{{ flash.error }}</div>
+
+                <!-- quick filters: Total / Online / Offline / Class-wise (counts come from the server) -->
+                <section class="mb-4" :aria-label="t('quick_filters')">
+                    <div class="flex flex-wrap gap-2" role="group">
+                        <button v-for="b in [
+                                    { key: '', label: t('src_total'), n: counts.total },
+                                    { key: 'online', label: t('src_online'), n: counts.online },
+                                    { key: 'offline', label: t('src_offline'), n: counts.offline },
+                                ]" :key="b.key" type="button" :aria-pressed="f.source === b.key"
+                                :class="[chip, f.source === b.key ? chipOn : chipOff]" @click="setSource(b.key)">
+                            {{ b.label }}
+                            <span :class="[count, f.source === b.key ? countOn : countOff]">{{ b.n }}</span>
+                        </button>
+                        <button type="button" :aria-expanded="showClasses" aria-controls="class-wise"
+                                :class="[chip, showClasses || f.class_id ? chipOn : chipOff]" @click="showClasses = !showClasses">
+                            {{ t('src_classwise') }}
+                            <span :class="[count, showClasses || f.class_id ? countOn : countOff]">{{ classButtons.length }}</span>
+                            <span aria-hidden="true" class="text-xs">{{ showClasses ? '▲' : '▼' }}</span>
+                        </button>
+                    </div>
+
+                    <div v-if="showClasses" id="class-wise" class="mt-2 flex flex-wrap gap-2 rounded-md border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900" role="group">
+                        <button type="button" :aria-pressed="!f.class_id" :class="[chip, !f.class_id ? chipOn : chipOff]" @click="setClass('')">
+                            {{ t('all_classes') }}
+                            <span :class="[count, !f.class_id ? countOn : countOff]">{{ classTotal }}</span>
+                        </button>
+                        <button v-for="c in classButtons" :key="c.id" type="button" :aria-pressed="String(c.id) === f.class_id"
+                                :class="[chip, String(c.id) === f.class_id ? chipOn : chipOff]" @click="setClass(c.id)">
+                            {{ c.label }}
+                            <span :class="[count, String(c.id) === f.class_id ? countOn : countOff]">{{ c.n }}</span>
+                        </button>
+                        <p v-if="!classButtons.length" class="text-sm text-slate-500 dark:text-slate-400">{{ t('no_students') }}</p>
+                    </div>
+                </section>
 
                 <!-- filters -->
                 <section class="mb-4 rounded-md border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
