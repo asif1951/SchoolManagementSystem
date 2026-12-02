@@ -1,0 +1,130 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Exam;
+use App\Models\SchoolClass;
+use App\Models\Subject;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Concerns\MakesSchoolData;
+use Tests\TestCase;
+
+/** Exam Routine: the date and time of each paper, filtered and paged on the server, changed one by one. */
+class ExamRoutineTest extends TestCase
+{
+    use RefreshDatabase, MakesSchoolData;
+
+    private User $admin;
+    private User $teacher;
+    private SchoolClass $a;
+    private SchoolClass $b;
+    private Exam $exam;
+    private int $math;
+    private int $english;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->admin = $this->makeUser(User::ROLE_ADMIN);
+        $this->teacher = $this->makeUser(User::ROLE_TEACHER);
+        $this->a = $this->makeClass('Class 6', 'A', 2027, teacher: $this->teacher);
+        $this->b = $this->makeClass('Class 7', 'A', 2027);
+        $this->math = Subject::findOrCreateByName('Math')->id;
+        $this->english = Subject::findOrCreateByName('English')->id;
+
+        $this->actingAs($this->admin)->post('/exam', ['academic_year' => '2027', 'name' => 'Half Yearly', 'weight' => 40, 'is_final' => false, 'class_ids' => [$this->a->id, $this->b->id]])
+            ->assertSessionHasNoErrors();
+        $this->exam = Exam::firstOrFail();
+    }
+
+    private function add(SchoolClass $class, int $subject, string $date, ?string $from = '10:00', ?string $to = '12:00')
+    {
+        return $this->actingAs($this->admin)->post('/exam/routine', ['exam_id' => $this->exam->id, 'class_id' => $class->id, 'subject_id' => $subject, 'date' => $date, 'starts_at' => $from, 'ends_at' => $to]);
+    }
+
+    private function rows(string $qs = '', ?User $as = null): array
+    {
+        return $this->actingAs($as ?? $this->admin)->get("/exam/routine?exam={$this->exam->id}&{$qs}")->assertOk()->viewData('page')['props']['rows'];
+    }
+
+    public function test_a_paper_is_added_and_listed_with_all_classes_together_or_one_class(): void
+    {
+        $this->add($this->a, $this->math, '2027-03-07')->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->add($this->b, $this->english, '2027-03-08')->assertSessionHasNoErrors();
+
+        $all = $this->rows();
+        $this->assertSame(2, $all['total']);
+        $this->assertSame(['Math', 'English'], array_column($all['data'], 'subject'));       // in date order
+        $this->assertSame('10:00 AM – 12:00 PM', $all['data'][0]['time']);
+
+        $this->assertSame(['English'], array_column($this->rows("class={$this->b->id}")['data'], 'subject'));
+        $this->assertSame(['Math'], array_column($this->rows('date=2027-03-07')['data'], 'subject'));
+        $this->assertSame(['English'], array_column($this->rows('q=Eng')['data'], 'subject'));
+    }
+
+    public function test_pages_come_from_the_server(): void
+    {
+        foreach (range(1, 25) as $i) {
+            DB::table('exam_schedules')->insert(['exam_id' => $this->exam->id, 'class_id' => $this->a->id, 'subject_id' => Subject::findOrCreateByName("Paper {$i}")->id,
+                'date' => sprintf('2027-04-%02d', $i), 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        $first = $this->rows();
+        $this->assertSame(25, $first['total']);
+        $this->assertCount(20, $first['data']);
+        $this->assertCount(5, $this->rows('page=2')['data']);
+    }
+
+    public function test_two_papers_of_a_class_cannot_overlap_and_a_paper_ends_after_it_starts(): void
+    {
+        $this->add($this->a, $this->math, '2027-03-07', '10:00', '12:00');
+        $this->add($this->a, $this->english, '2027-03-07', '11:00', '13:00')->assertSessionHasErrors('starts_at');
+        $this->add($this->a, $this->english, '2027-03-07', '12:00', '11:00')->assertSessionHasErrors('ends_at');
+        $this->add($this->a, $this->english, '2027-03-07', '12:00', '14:00')->assertSessionHasNoErrors();   // right after is fine
+        $this->add($this->b, $this->math, '2027-03-07', '10:00', '12:00')->assertSessionHasNoErrors();      // another class is fine
+
+        $this->add($this->a, $this->math, '2027-03-09')->assertSessionHasErrors('subject_id');              // already has a date
+    }
+
+    public function test_only_a_subject_the_class_offers_can_be_added(): void
+    {
+        $art = Subject::findOrCreateByName('Art')->id;
+        $this->add($this->a, $art, '2027-03-07')->assertSessionHasErrors('subject_id');
+    }
+
+    public function test_a_paper_is_moved_and_deleted(): void
+    {
+        $this->add($this->a, $this->math, '2027-03-07');
+        $id = DB::table('exam_schedules')->value('id');
+
+        $this->actingAs($this->admin)->put("/exam/routine/{$id}", ['date' => '2027-03-10', 'starts_at' => '09:00', 'ends_at' => '11:00'])
+            ->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('success', fn ($m) => str_contains($m, '10 Mar 2027'));
+        $this->assertDatabaseHas('exam_schedules', ['id' => $id, 'starts_at' => '09:00', 'ends_at' => '11:00']);
+
+        $this->actingAs($this->admin)->delete("/exam/routine/{$id}")->assertRedirect()->assertSessionHas('success');
+        $this->assertDatabaseMissing('exam_schedules', ['id' => $id]);
+    }
+
+    public function test_a_paper_on_an_off_day_is_flagged(): void
+    {
+        // the default week runs Sunday to Thursday: 2027-03-05 is a Friday
+        $this->add($this->a, $this->math, '2027-03-05')->assertSessionHas('success', fn ($m) => str_contains($m, 'that day is off'));
+        $this->assertSame('Weekly off day', $this->rows()['data'][0]['off']);
+    }
+
+    public function test_a_teacher_reads_only_their_classes_and_cannot_change_anything(): void
+    {
+        $this->add($this->a, $this->math, '2027-03-07');
+        $this->add($this->b, $this->math, '2027-03-08');
+
+        $this->assertSame([$this->a->id], array_column($this->rows('', $this->teacher)['data'], 'class_id'));
+
+        $id = DB::table('exam_schedules')->value('id');
+        $this->actingAs($this->teacher)->post('/exam/routine', ['exam_id' => $this->exam->id, 'class_id' => $this->a->id, 'subject_id' => $this->english, 'date' => '2027-03-09'])->assertForbidden();
+        $this->actingAs($this->teacher)->put("/exam/routine/{$id}", ['date' => '2027-03-09'])->assertForbidden();
+        $this->actingAs($this->teacher)->delete("/exam/routine/{$id}")->assertForbidden();
+    }
+}

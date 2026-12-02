@@ -234,6 +234,27 @@ class AcademicCalendar
         return $this->judge($date, $classId, $this->byDay($date, $date)[$date] ?? []);
     }
 
+    /**
+     * Every day of a range for one class, with the events read once for the whole range.
+     *
+     * @return array<string,array{working:bool, reason:?string, type:?string, tentative:bool, exam:?string, routine_day:?int}>
+     */
+    public function daysFor(string $from, string $to, ?int $classId = null): array
+    {
+        if ($to < $from || Carbon::parse($from)->diffInDays($to) > 1100) {
+            return [];
+        }
+
+        $map = $this->byDay($from, $to);
+        $out = [];
+
+        for ($d = Carbon::parse($from); ($s = $d->toDateString()) <= $to; $d->addDay()) {
+            $out[$s] = $this->judge($s, $classId, $map[$s] ?? []);
+        }
+
+        return $out;
+    }
+
     public function isWorkingDay(string $date, ?int $classId = null): bool
     {
         return $this->day($date, $classId)['working'];

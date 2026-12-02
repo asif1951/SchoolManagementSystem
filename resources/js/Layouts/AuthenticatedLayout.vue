@@ -119,6 +119,7 @@ const navigation = [
         children: [
             { name: 'Create Exam and Config', icon: 'classes', route: '/exam/create', ability: 'exams.manage', section: 'Exam Setup' },
             { name: 'Exam List and Filter', icon: 'classes', route: '/exam/list', ability: ['exams.manage', 'exams.publish'], section: 'Exam Setup' },
+            { name: 'Exam Routine', icon: 'attendance', route: '/exam/routine', ability: ['exams.manage', 'exams.publish', 'results.view'], section: 'Exam Setup' },
             { name: 'Admit Card Issue', icon: 'classes', route: '/exam/admit-cards', ability: 'exams.manage', section: 'Exam Setup' },
             { name: 'Exam Seat Plan', icon: 'classes', route: '/exam/seat-plan', ability: 'exams.manage', section: 'Exam Setup' },
             { name: 'Exam Summary', icon: 'classes', route: '/exam/summary', ability: ['results.view', 'exams.manage'], section: 'Exam Setup' },
@@ -204,6 +205,8 @@ const navigation = [
         ability: ['routine.view', 'routine.manage'],
         children: [
             { name: 'Class Routines', icon: 'classes', route: '/routine', ability: ['routine.view', 'routine.manage'] },
+            { name: 'Daily Routine', icon: 'attendance', route: '/routine/daily', ability: ['routine.view', 'routine.manage'] },
+            { name: 'Off Days', icon: 'attendance', route: '/routine/off-days', ability: ['routine.view', 'routine.manage'] },
             { name: 'Teacher Routines', icon: 'users', route: '/routine/teachers', ability: ['routine.view', 'routine.manage'] },
             { name: 'Periods & Days', icon: 'classes', route: '/routine/periods', ability: 'routine.manage' },
         ]

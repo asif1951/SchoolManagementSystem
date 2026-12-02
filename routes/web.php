@@ -265,6 +265,14 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::get('/teachers', [RoutineController::class, 'teachers'])->name('teachers');
         Route::get('/teachers/{teacher}/print', [RoutineController::class, 'printTeacher'])->whereNumber('teacher')->name('teachers.print');
 
+        // the routine by date, and the off days that change it (filtering and paging on the server)
+        Route::get('/daily', [\App\Http\Controllers\Routine\RoutineDayController::class, 'daily'])->name('daily');
+        Route::get('/off-days', [\App\Http\Controllers\Routine\RoutineDayController::class, 'offDays'])->name('off-days');
+        Route::put('/off-days/weekly', [\App\Http\Controllers\Routine\RoutineDayController::class, 'saveWeekly'])->name('off-days.weekly');
+        Route::post('/off-days', [\App\Http\Controllers\Routine\RoutineDayController::class, 'store'])->middleware('throttle:60,1')->name('off-days.store');
+        Route::put('/off-days/{event}', [\App\Http\Controllers\Routine\RoutineDayController::class, 'update'])->whereNumber('event')->name('off-days.update');
+        Route::delete('/off-days/{event}', [\App\Http\Controllers\Routine\RoutineDayController::class, 'destroy'])->whereNumber('event')->name('off-days.destroy');
+
         Route::get('/classes/{class}', [RoutineController::class, 'editor'])->whereNumber('class')->name('editor');
         Route::get('/classes/{class}/print', [RoutineController::class, 'print'])->whereNumber('class')->name('print');
         Route::put('/classes/{class}/cell', [RoutineController::class, 'cell'])->whereNumber('class')->middleware('throttle:240,1')->name('cell');

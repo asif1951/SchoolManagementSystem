@@ -5,6 +5,7 @@ use App\Http\Controllers\Exams\HallController;
 use App\Http\Controllers\Exams\MarkController;
 use App\Http\Controllers\Exams\PrintController;
 use App\Http\Controllers\Exams\ResultController;
+use App\Http\Controllers\Exams\RoutineController;
 use App\Http\Controllers\Exams\SetupController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,14 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('exam')->name('exam.')->group(function () {
+    // Exam Routine: the date and time of each paper (filtered and paged on the server)
+    Route::controller(RoutineController::class)->prefix('routine')->name('routine')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'store')->name('.store');
+        Route::put('/{schedule}', 'update')->whereNumber('schedule')->name('.update');
+        Route::delete('/{schedule}', 'destroy')->whereNumber('schedule')->name('.destroy');
+    });
+
     // Exam Setup
     Route::controller(SetupController::class)->group(function () {
         Route::get('/create', 'create')->name('create');
