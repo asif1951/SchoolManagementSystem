@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PHP_VERSION: ${{ vars.PHP_VERSION || '8.2' }}
+  PHP_VERSION: ${{ vars.PHP_VERSION || '8.4' }}   # the live server runs PHP 8.4
 
 jobs:
   test:
@@ -112,24 +112,22 @@ jobs:
           PHP_BIN: ${{ vars.PHP_BIN || 'php' }}
         run: ssh live "DEPLOY_PATH='$DEPLOY_PATH' PHP_BIN='$PHP_BIN' bash -s" < deploy/pre-deploy.sh
 
-      # No --delete: files that exist only on the server (.env, uploads) are never removed.
+      # The server has no rsync, composer or node: the whole release is packed here and unpacked there.
+      # Unpacking only adds and overwrites. Files that exist only on the server (.env, storage/, uploads,
+      # the root .htaccess) are not in the archive, so they are never touched.
       - name: Upload files
         env:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
-          rsync -az --info=stats1 \
-            --exclude='.git/' --exclude='.github/' --exclude='node_modules/' \
-            --exclude='/.env' --exclude='/storage/' --exclude='/bootstrap/cache/*.php' \
-            --exclude='/public/storage' --exclude='/public/hot' --exclude='/public/build.zip' \
-            --exclude='/tests/' --exclude='/docs/' \
-            ./ "live:$DEPLOY_PATH/"
-
-      - name: Copy public assets to public_html
-        if: ${{ vars.PUBLIC_DIR != '' }}
-        env:
-          PUBLIC_DIR: ${{ vars.PUBLIC_DIR }}
-        run: |
-          rsync -az public/build public/fonts public/favicon.ico public/robots.txt "live:$PUBLIC_DIR/"
+          tar -czf /tmp/release.tgz \
+            --exclude='./.git' --exclude='./.github' --exclude='./node_modules' \
+            --exclude='./.env' --exclude='./storage' --exclude='./bootstrap/cache/*.php' \
+            --exclude='./public/storage' --exclude='./public/hot' --exclude='./public/build.zip' \
+            --exclude='./tests' --exclude='./docs' \
+            .
+          ls -lh /tmp/release.tgz
+          # old build files are removed first, so stale assets do not pile up
+          ssh live "cd '$DEPLOY_PATH' && rm -rf public/build && tar -xzf - --no-same-owner" < /tmp/release.tgz
 
       - name: Migrate, cache and go live
         env:

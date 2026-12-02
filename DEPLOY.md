@@ -3,10 +3,12 @@
 Every push to `main` runs `.github/workflows/deploy.yml`:
 
 1. **Test**: runs all tests on GitHub. If any test fails, nothing is deployed.
-2. **Build**: `composer install --no-dev` and `npm run build` on GitHub (the server needs neither composer nor node).
+2. **Build**: `composer install --no-dev` and `npm run build` on GitHub. The server has no composer, node or rsync, and does not need them.
 3. **Backup**: dumps the live database to `~/db-backups/` on the server (15 newest kept). If the backup fails, the deploy stops.
 4. **Maintenance mode**: `php artisan down`.
-5. **Upload**: rsync over SSH. `.env`, `storage/` and uploaded files on the server are never touched or deleted.
+5. **Upload**: the release is packed with `tar`, sent over SSH and unpacked into the app folder.
+   Unpacking only adds and overwrites. `.env`, `storage/`, uploaded files and the root `.htaccess`
+   (which sends every request to `public/`) are not in the archive, so they are never touched.
 6. **Migrate and go live**: `migrate --force`, `optimize`, `queue:restart`, `php artisan up`.
 
 If a migration fails, the site **stays in maintenance mode** and GitHub emails you. Fix the data
@@ -15,62 +17,55 @@ or press **Run workflow** on the Actions tab.
 
 To deploy again without a new commit: GitHub → **Actions** → *Test and deploy* → **Run workflow**.
 
+Note: the server folder is an old git clone, but it is no longer updated with `git pull` (the
+server's GitHub key has no access). `git status` there will show changed files after a deploy.
+That is expected; do not run `git pull` or `git checkout` there.
+
 ## One-time setup
 
-### 1. SSH key (on your computer)
+### 1. SSH key
+
+Make a key pair on your computer (the private key never goes into the repository):
 
 ```bash
-ssh-keygen -t ed25519 -f deploy_key -N "" -C "github-deploy"
+ssh-keygen -t ed25519 -f school_deploy_key -N "" -C "github-deploy-school"
 ```
 
-This makes `deploy_key` (private) and `deploy_key.pub` (public).
+cPanel → **SSH Access** → **Manage SSH Keys** → **Import Key**: paste `school_deploy_key.pub`,
+then **Manage** → **Authorize**.
 
-- cPanel → **SSH Access** → **Manage SSH Keys** → **Import Key**: paste `deploy_key.pub`, then **Authorize** it.
-- Keep `deploy_key` for step 3, then delete both files from your computer.
+### 2. GitHub secrets
 
-### 2. Server folder
+The repository is public, so server details are kept in secrets, never in files.
 
-The app lives **outside** `public_html`, for example `/home/USERNAME/school-management`.
-
-- Create `/home/USERNAME/school-management/.env` (copy `.env.example`, set `APP_ENV=production`,
-  `APP_DEBUG=false`, `APP_URL`, the cPanel database name, user and password, and an `APP_KEY`.
-  Make the key locally with `php artisan key:generate --show`).
-- Point the domain to the app's `public` folder. Either:
-  - **A (best):** cPanel → **Domains** → set the document root to `school-management/public`; or
-  - **B:** keep `public_html` and set the `PUBLIC_DIR` variable (step 3). The deploy then copies
-    `build`, `fonts`, `favicon.ico` and `robots.txt` into it. Do this once by hand:
-    copy `public/index.php` and `public/.htaccess` into `public_html`, change the two
-    `__DIR__.'/../...'` paths in that `index.php` to `__DIR__.'/../school-management/...'`, and
-    link storage: `ln -s ~/school-management/storage/app/public ~/public_html/storage`.
-- Queue cron (cPanel → **Cron Jobs**, every minute):
-  `cd ~/school-management && php artisan schedule:run >> /dev/null 2>&1`
-  and, if not already there, a worker:
-  `cd ~/school-management && php artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1`
-
-### 3. GitHub settings
-
-Repo → **Settings** → **Environments** → **New environment** named `production`. In it:
-
-**Secrets**
+Repo → **Settings** → **Environments** → **New environment** named `production` →
+**Add environment secret** for each:
 
 | Name | Value |
 |---|---|
-| `SSH_HOST` | server host name or IP (from cPanel) |
-| `SSH_PORT` | SSH port (often `22`; some hosts use e.g. `21098`) |
-| `SSH_USER` | cPanel username |
-| `SSH_KEY` | the full contents of `deploy_key` (private key) |
-| `DEPLOY_PATH` | `/home/USERNAME/school-management` |
+| `SSH_HOST` | the server host name (cPanel Terminal: `hostname`) |
+| `SSH_PORT` | `22` |
+| `SSH_USER` | the cPanel username (cPanel Terminal: `whoami`) |
+| `SSH_KEY` | the full contents of the private key file `school_deploy_key`, including the `-----BEGIN` and `-----END` lines |
+| `DEPLOY_PATH` | the app folder, the one that holds `artisan` and `.env` |
 
-**Variables** (all optional)
+Optional **variables** (same page, *Environment variables*):
 
 | Name | When to set |
 |---|---|
-| `PHP_VERSION` | the server's PHP version, e.g. `8.3` (default `8.2`). Check with `php -v` over SSH. |
-| `PHP_BIN` | if `php -v` over SSH is not 8.2+, the full path, e.g. `/opt/cpanel/ea-php83/root/usr/bin/php` |
-| `PUBLIC_DIR` | only for option B above, e.g. `/home/USERNAME/public_html` |
+| `PHP_VERSION` | if the server's PHP is not 8.4 (`php -v` over SSH) |
+| `PHP_BIN` | if `php` over SSH is not the right version, its full path |
 
 Tip: under the `production` environment you can add **Required reviewers**, so each deploy waits
 for your click before going live.
+
+### 3. Server
+
+- PHP extensions `zip`, `mbstring`, `pdo_mysql`, `gd`, `intl`, `bcmath` on (cPanel → **Select PHP Version** → **Extensions**).
+- Queue cron (cPanel → **Cron Jobs**, every minute):
+  `cd ~/APP_FOLDER && php artisan schedule:run >> /dev/null 2>&1`
+  and, if there is none yet, a worker:
+  `cd ~/APP_FOLDER && php artisan queue:work --stop-when-empty --max-time=55 >> /dev/null 2>&1`
 
 ## Restore a backup
 
