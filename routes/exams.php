@@ -18,6 +18,7 @@ Route::prefix('exam')->name('exam.')->group(function () {
     // Exam Routine: the date and time of each paper (filtered and paged on the server)
     Route::controller(RoutineController::class)->prefix('routine')->name('routine')->group(function () {
         Route::get('/', 'index');
+        Route::get('/print', 'print')->middleware('throttle:30,1')->name('.print');
         Route::post('/', 'store')->name('.store');
         Route::put('/{schedule}', 'update')->whereNumber('schedule')->name('.update');
         Route::delete('/{schedule}', 'destroy')->whereNumber('schedule')->name('.destroy');

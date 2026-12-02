@@ -9,7 +9,7 @@ import Pager from '@/Components/Routine/Pager.vue'
 import Toast from '@/Components/Routine/Toast.vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Head, Link, router } from '@inertiajs/vue3'
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 
 const props = defineProps({
     rows: { type: Object, required: true },
@@ -34,6 +34,9 @@ const load = () => {
 }
 
 const setStatus = (s) => { f.status = s; load() }
+
+// the print uses the filters the server last answered with, so it prints exactly what the list shows
+const printUrl = computed(() => route('routine.daily.print', Object.fromEntries(Object.entries(props.filters).filter(([, v]) => v !== '' && v != null))))
 
 // quick ranges, worked out in the browser's own date (the server checks and clips them)
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -81,6 +84,7 @@ const chipOff = 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark
                         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">The published routine on each date. Weekly off days and off dates are left out by themselves.</p>
                     </div>
                     <div class="flex gap-2">
+                        <a :href="printUrl" target="_blank" rel="noopener" class="btn btn-primary">Print{{ f.class_id ? '' : ' (each class on its own page)' }}</a>
                         <Link :href="route('routine.off-days')" class="btn">Off days</Link>
                         <Link :href="route('routine.index')" class="btn">Class routines</Link>
                     </div>
@@ -126,6 +130,10 @@ const chipOff = 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark
                             type="button" :aria-pressed="f.status === b.k" :class="[chip, f.status === b.k ? chipOn : chipOff]" @click="setStatus(b.k)">
                         {{ b.l }} <span class="rounded bg-black/10 px-1.5 text-xs tabular-nums dark:bg-white/10">{{ b.n }}</span>
                     </button>
+                    <div v-if="!f.class_id" class="ml-auto flex gap-2" role="group" aria-label="Arrange">
+                        <button v-for="o in [{ k: 'date', l: 'Date-wise' }, { k: 'class', l: 'Class-wise' }]" :key="o.k" type="button" :aria-pressed="f.by === o.k"
+                                :class="[chip, f.by === o.k ? chipOn : chipOff]" @click="f.by = o.k; load()">{{ o.l }}</button>
+                    </div>
                 </div>
 
                 <!-- the days -->

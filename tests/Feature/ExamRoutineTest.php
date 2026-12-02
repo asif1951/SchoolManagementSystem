@@ -127,4 +127,21 @@ class ExamRoutineTest extends TestCase
         $this->actingAs($this->teacher)->put("/exam/routine/{$id}", ['date' => '2027-03-09'])->assertForbidden();
         $this->actingAs($this->teacher)->delete("/exam/routine/{$id}")->assertForbidden();
     }
+
+    public function test_the_print_is_class_wise_and_lists_subjects_still_without_a_date(): void
+    {
+        $this->add($this->a, $this->math, "2027-03-07");
+
+        $html = $this->actingAs($this->admin)->get("/exam/routine/print?exam={$this->exam->id}")->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, "<div class=\"sheet\">"));                 // both classes, a page each
+        $this->assertStringContainsString("07 Mar 2027", $html);
+        $this->assertStringContainsString("Date to be announced:</b> English", $html);
+
+        $one = $this->actingAs($this->admin)->get("/exam/routine/print?exam={$this->exam->id}&class={$this->a->id}")->assertOk()->getContent();
+        $this->assertSame(1, substr_count($one, "<div class=\"sheet\">"));
+
+        // a teacher prints only their own class
+        $this->actingAs($this->teacher)->get("/exam/routine/print?exam={$this->exam->id}&class={$this->b->id}")->assertForbidden();
+        $this->assertSame(1, substr_count($this->actingAs($this->teacher)->get("/exam/routine/print?exam={$this->exam->id}")->getContent(), "<div class=\"sheet\">"));
+    }
 }

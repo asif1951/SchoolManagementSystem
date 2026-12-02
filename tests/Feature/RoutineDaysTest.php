@@ -215,4 +215,27 @@ class RoutineDaysTest extends TestCase
         $this->daily('from=' . self::MON . '&to=' . self::MON);           // class B has no routine yet
         $this->assertSame($before, \Illuminate\Support\Facades\DB::table('class_routines')->count());
     }
+
+    public function test_class_wise_keeps_each_classs_dates_together(): void
+    {
+        $p = $this->daily("from=" . self::MON . "&to=" . self::TUE . "&by=class");
+        $this->assertSame([$this->a->id, $this->a->id, $this->b->id, $this->b->id], array_column($p["rows"]["data"], "class_id"));
+        $this->assertSame("class", $p["filters"]["by"]);
+
+        $byDate = $this->daily("from=" . self::MON . "&to=" . self::TUE);
+        $this->assertSame([self::MON, self::MON, self::TUE, self::TUE], array_column($byDate["rows"]["data"], "date"));
+    }
+
+    public function test_the_print_puts_each_class_on_its_own_page_with_its_periods_and_off_days(): void
+    {
+        $html = $this->actingAs($this->admin)->get("/routine/daily/print?session=2027&from=" . self::MON . "&to=" . self::FRI)->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, "<div class=\"sheet\">"));
+        $this->assertStringContainsString("Math", $html);
+        $this->assertStringContainsString("Off · Weekly off day", $html);
+        $this->assertStringContainsString("No routine has been published for this class yet", $html);    // class B
+
+        $one = $this->actingAs($this->teacher)->get("/routine/daily/print?session=2027&from=" . self::MON . "&to=" . self::MON . "&class_id=" . $this->a->id)->assertOk()->getContent();
+        $this->assertSame(1, substr_count($one, "<div class=\"sheet\">"));
+        $this->assertStringContainsString($this->a->full_label, $one);
+    }
 }

@@ -62,6 +62,9 @@ const remove = () => {
     <Shell title="Exam Routine" subtitle="The date and time of each paper. Choose a class, or leave it empty to see all classes together."
            route="exam.routine" v-bind="{ years, year, exams, examId, classes, classId }" class-optional>
         <template #actions>
+            <a v-if="examId" :href="route('exam.routine.print', { exam: examId, class: classId || undefined })" target="_blank" rel="noopener" class="btn">
+                Print{{ classId ? '' : ' (each class on its own page)' }}
+            </a>
             <button v-if="can.manage && examId" type="button" class="btn btn-primary" @click="openAdd">+ Add paper</button>
         </template>
         <template #picker>

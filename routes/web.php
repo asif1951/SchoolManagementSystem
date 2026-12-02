@@ -267,6 +267,7 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
 
         // the routine by date, and the off days that change it (filtering and paging on the server)
         Route::get('/daily', [\App\Http\Controllers\Routine\RoutineDayController::class, 'daily'])->name('daily');
+        Route::get('/daily/print', [\App\Http\Controllers\Routine\RoutineDayController::class, 'dailyPrint'])->middleware('throttle:30,1')->name('daily.print');
         Route::get('/off-days', [\App\Http\Controllers\Routine\RoutineDayController::class, 'offDays'])->name('off-days');
         Route::put('/off-days/weekly', [\App\Http\Controllers\Routine\RoutineDayController::class, 'saveWeekly'])->name('off-days.weekly');
         Route::post('/off-days', [\App\Http\Controllers\Routine\RoutineDayController::class, 'store'])->middleware('throttle:60,1')->name('off-days.store');

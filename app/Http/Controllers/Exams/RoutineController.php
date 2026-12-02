@@ -78,6 +78,51 @@ class RoutineController extends Controller
         ]);
     }
 
+    /**
+     * Print: one page per class (class-wise). One class when chosen, else every class of the exam the user may see.
+     * Every paper of the class is printed, dated ones in order, subjects still without a date listed at the end.
+     */
+    public function print(Request $request, \App\Services\TabulationBuilder $school)
+    {
+        $user = $this->need($request, 'exams.manage', 'exams.publish', 'results.view');
+        $exam = Exam::findOrFail($request->integer('exam'));
+        $classes = $this->examClasses($user, $exam, 'results.view');
+
+        if ($request->filled('class')) {
+            $classes = $classes->where('id', $request->integer('class'))->values();
+            abort_if($classes->isEmpty(), 403);
+        }
+
+        $schedule = DB::table('exam_schedules as es')->join('subjects as s', 's.id', '=', 'es.subject_id')
+            ->where('es.exam_id', $exam->id)->whereIn('es.class_id', $classes->pluck('id'))
+            ->orderBy('es.date')->orderByRaw('es.starts_at IS NULL, es.starts_at')->orderBy('s.name')
+            ->get(['es.class_id', 'es.subject_id', 'es.date', 'es.starts_at', 'es.ends_at', 's.name'])
+            ->groupBy('class_id');
+
+        $sheets = $classes->map(function (SchoolClass $class) use ($schedule) {
+            $rows = collect($schedule->get($class->id, []))->map(function ($r) use ($class) {
+                $d = Carbon::parse($r->date);
+                $day = $this->calendar->day($d->toDateString(), $class->id);
+
+                return ['date' => $d->format('d M Y'), 'weekday' => RoutineService::DAYS[$d->dayOfWeek]['en'], 'time' => $this->time($r->starts_at, $r->ends_at),
+                        'subject' => $r->name, 'off' => $day['working'] ? null : $day['reason']];
+            })->values()->all();
+
+            $dated = collect($schedule->get($class->id, []))->pluck('subject_id')->map(fn ($i) => (int) $i)->all();
+            $missing = collect($class->subjectPlan())->reject(fn ($s) => in_array((int) $s['subject_id'], $dated, true))->pluck('name')->values()->all();
+
+            return ['class' => $this->label($class), 'shift' => $class->shift_name, 'rows' => $rows, 'missing' => $missing];
+        });
+
+        $info = $school->school();
+        $asked = in_array($request->input('orientation'), ['portrait', 'landscape'], true) ? $request->input('orientation') : 'auto';
+
+        return view('print.exam-routine', [
+            'sheets' => $sheets, 'exam' => $exam, 'school' => $info, 'frameColor' => $info['color'], 'hasLogo' => (bool) $info['logo'],
+            'asked' => $asked, 'orientation' => $asked === 'auto' ? 'portrait' : $asked, 'keep' => $request->except('orientation'),
+        ]);
+    }
+
     /** papers with a date, papers still without one, and the first and last day */
     private function stats(Exam $exam, $classIds): array
     {

@@ -121,8 +121,9 @@ class RoutineDayController extends Controller
             }
         }
 
-        // date first, then class: "all classes" reads as one school day after another
-        usort($rows, fn ($a, $b) => strcmp($a['date'], $b['date']));
+        // by date: one school day after another, every class under it; by class: rows are already class by class
+        $by = $request->input('by') === 'class' ? 'class' : 'date';
+        $by === 'date' && usort($rows, fn ($a, $b) => strcmp($a['date'], $b['date']));
 
         $perPage = 10;
         $page = max(1, $request->integer('page', 1));
@@ -139,7 +140,7 @@ class RoutineDayController extends Controller
 
         $paginator = (new LengthAwarePaginator($items, count($rows), $perPage, $page, [
             'path' => route('routine.daily'),
-            'query' => array_filter(['session' => $year, 'from' => $from, 'to' => $to, 'class_id' => $classId, 'status' => $status ?: null]),
+            'query' => array_filter(['session' => $year, 'from' => $from, 'to' => $to, 'class_id' => $classId, 'status' => $status ?: null, 'by' => $by === 'class' ? 'class' : null]),
         ]))->onEachSide(1);
 
         return Inertia::render('Routine/Daily', [
@@ -147,12 +148,59 @@ class RoutineDayController extends Controller
             'years' => $years,
             'classes' => $classes->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label])->values(),
             'counts' => $counts,
-            'filters' => ['session' => $year, 'from' => $from, 'to' => $to, 'class_id' => $classId ? (string) $classId : '', 'status' => $status],
+            'filters' => ['session' => $year, 'from' => $from, 'to' => $to, 'class_id' => $classId ? (string) $classId : '', 'status' => $status, 'by' => $by],
             'clipped' => $clipped,
             'maxDays' => self::MAX_RANGE_DAYS,
             'types' => $this->typeLabels(),
             'days' => $this->dayNames(),
             'can' => ['manage' => $this->canManage($request), 'edit_routine' => $request->user()->canDo('routine.manage')],
+        ]);
+    }
+
+    /**
+     * Print: one page per class (class-wise), dates down the side and that class's periods across.
+     * The same filters as the screen; "all classes" prints every class, each on its own page.
+     */
+    public function dailyPrint(Request $request, \App\Services\TabulationBuilder $school)
+    {
+        $this->authorizeRead($request);
+
+        $years = $this->years();
+        $year = in_array((string) $request->input('session'), $years, true) ? (string) $request->input('session') : $years[0];
+        $from = $this->date($request->input('from')) ?? AcademicCalendar::today();
+        $to = $this->date($request->input('to')) ?? Carbon::parse($from)->addDays(6)->toDateString();
+        $to < $from && [$from, $to] = [$to, $from];
+        Carbon::parse($from)->diffInDays($to) >= self::MAX_RANGE_DAYS && $to = Carbon::parse($from)->addDays(self::MAX_RANGE_DAYS - 1)->toDateString();
+        $status = in_array($request->input('status'), ['working', 'off'], true) ? $request->input('status') : '';
+
+        $classes = $this->classesOf($year);
+        $classId = $request->integer('class_id') ?: null;
+        $classId && $classes = $classes->where('id', $classId)->values();
+        abort_if($classes->isEmpty(), 404);
+
+        $sheets = $classes->map(function (SchoolClass $class) use ($from, $to, $status) {
+            $grid = $this->published($class);
+            $rows = [];
+
+            foreach ($this->calendar->daysFor($from, $to, $class->id) as $date => $day) {
+                if ($status === '' || ($status === 'working') === $day['working']) {
+                    $rows[] = $this->dayRow($date, $class, $day, $grid);
+                }
+            }
+
+            return ['class' => $class->full_label, 'shift' => $class->shift_name, 'periods' => $grid['periods'], 'published' => $grid['published'], 'rows' => $rows];
+        });
+
+        $info = $school->school();
+        $asked = in_array($request->input('orientation'), ['portrait', 'landscape'], true) ? $request->input('orientation') : 'auto';
+        $widest = $sheets->max(fn ($s) => count($s['periods']));
+
+        return view('print.routine-daily', [
+            'sheets' => $sheets, 'school' => $info, 'frameColor' => $info['color'], 'hasLogo' => (bool) $info['logo'],
+            'asked' => $asked, 'orientation' => $asked === 'auto' ? ($widest > 5 ? 'landscape' : 'portrait') : $asked,
+            'keep' => $request->except('orientation'), 'examTypes' => [], 'examValue' => '',
+            'range' => Carbon::parse($from)->format('d M Y') . ($from === $to ? '' : ' – ' . Carbon::parse($to)->format('d M Y')),
+            'sessionLabel' => $year,
         ]);
     }
 
