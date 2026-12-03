@@ -6,6 +6,8 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 const props = defineProps({ filters: Object, found: Array, classes: Array, student: Object, methods: Array, token: String, can: Object, today: Object })
 const pick = (s) => router.get(route('fee.collect'), { student: s.id }, { preserveScroll: true })
+// the pay slip shows the ticked dues, or everything that is open when none is ticked
+const slipUrl = computed(() => route('fee.slips', { student: props.student.id, ...(choice.dues.length ? { dues: choice.dues } : {}) }))
 
 const blank = () => ({ dues: [], amount: '', amounts: {}, discount: '', discount_reason: '', waive: [], waive_reason: '', advance: '' })
 const choice = reactive(blank())
@@ -62,7 +64,11 @@ const save = () => {
 
 <template>
     <Shell title="Fee Collection" :subtitle="`Today: ${today.receipts} receipt(s), ৳ ${today.total} collected by you`">
-        <template #actions><Link v-if="student" :href="route('fee.collect')" class="btn">← Another student</Link></template>
+        <template #actions>
+            <Link v-if="student" :href="route('fee.collect')" class="btn">← Another student</Link>
+            <a v-if="student?.dues.length" :href="slipUrl" target="_blank" rel="noopener" class="btn btn-primary">Pay slip / PDF</a>
+            <a v-if="!student && filters.class_id" :href="route('fee.slips', { class_id: filters.class_id })" target="_blank" rel="noopener" class="btn btn-primary">Pay slips of the whole class</a>
+        </template>
         <StudentSearch v-if="!student" :q="filters.q" :found="found" :classes="classes" :class-id="filters.class_id" @pick="pick" />
         <template v-else>
             <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
@@ -71,6 +77,19 @@ const save = () => {
                 <span class="flex-1" /><span v-if="Number(student.advance) > 0" class="badge bg-green-100 text-green-900">Advance held ৳ {{ student.advance }}</span>
                 <Link :href="route('fee.ledger', { student: student.id })" class="font-medium text-brand-700 hover:underline">Ledger</Link>
             </div>
+            <dl class="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-5">
+                <div v-for="c in [
+                    { label: 'Total due now', value: student.month.total, note: Number(student.month.late) ? `with late fee ${student.month.late}` : '', strong: true },
+                    { label: 'Earlier due', value: student.month.previous, note: `before ${student.month.label}` },
+                    { label: `Fee of ${student.month.label}`, value: student.month.charged, note: Number(student.month.charged) ? '' : 'not raised yet' },
+                    { label: 'Still due this month', value: student.month.due, note: '' },
+                    { label: 'Paid this month', value: student.month.paid, note: '' },
+                ]" :key="c.label" class="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                    <dt class="text-xs text-slate-500 dark:text-slate-400">{{ c.label }}</dt>
+                    <dd class="text-lg font-semibold tabular-nums" :class="c.strong && Number(c.value) && 'text-red-700 dark:text-red-400'">৳ {{ c.value }}</dd>
+                    <dd v-if="c.note" class="text-xs text-slate-500 dark:text-slate-400">{{ c.note }}</dd>
+                </div>
+            </dl>
             <p v-if="student.waivers.length" class="mb-3 text-sm text-slate-600 dark:text-slate-400">Waivers: <span v-for="(w, i) in student.waivers" :key="i" class="mr-3">{{ w.type }} on {{ w.head }} {{ w.mode === 'percent' ? `${Number(w.value)}%` : `৳ ${w.value}` }} (to {{ w.ends_on }})</span></p>
             <div class="grid gap-4 lg:grid-cols-3">
                 <div class="min-w-0 lg:col-span-2">

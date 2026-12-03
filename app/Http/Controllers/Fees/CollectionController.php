@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Fees;
 use App\Models\Student;
 use App\Services\Fees\Accounts;
 use App\Services\Fees\Collection;
+use App\Services\Fees\PaySlips;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -36,10 +37,13 @@ class CollectionController extends Controller
     {
         $on = now('Asia/Dhaka')->toDateString();
         $profile = Accounts::profile($s);
+        $open = $accounts->open($profile, $on);
+        $summary = app(PaySlips::class)->summary($profile, $open);
 
         return $this->brief($s) + [
+            'month' => ['label' => $summary['label']] + array_map(fn (int $p) => $this->taka($p), array_diff_key($summary, ['label' => 1])),
             'guardian' => $s->guardian_name ?: $s->father_name, 'phone' => $s->guardian_phone ?: $s->father_phone,
-            'dues' => $accounts->open($profile, $on)->map(fn ($d) => ['id' => $d->id, 'head' => $d->head, 'period' => $d->period_label, 'session' => $d->academic_year, 'due_date' => $d->due_date,
+            'dues' => $open->map(fn ($d) => ['id' => $d->id, 'head' => $d->head, 'period' => $d->period_label, 'session' => $d->academic_year, 'due_date' => $d->due_date,
                 'overdue' => $d->due_date < $on, 'amount' => $d->amount, 'waiver' => $d->waiver, 'settled' => $this->taka((int) round(($d->paid + $d->discount) * 100)),
                 'open' => $this->taka($d->open), 'late' => $this->taka($d->late)])->values(),
             'advance' => $this->taka($accounts->advance($profile)),

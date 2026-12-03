@@ -3,7 +3,14 @@ import Shell from '@/Components/Exams/Shell.vue'
 import { Link, router } from '@inertiajs/vue3'
 import { computed, reactive, ref, watch } from 'vue'
 
-const props = defineProps({ classes: Array, heads: Array, frequencies: Object, exams: Array, today: String, result: Object, history: Array })
+const props = defineProps({ classes: Array, heads: Array, frequencies: Object, exams: Array, today: String, result: Object, history: Array, auto: Object, autoLast: Object })
+const auto = reactive({ enabled: props.auto.enabled, day: props.auto.day, due_day: props.auto.due_day, classes: [...props.auto.classes] })
+const classNames = computed(() => [...new Set(props.classes.map((c) => c.name))])
+const savingAuto = ref(false)
+const saveAuto = () => {
+    if (auto.enabled && !window.confirm('From the chosen day of every month the monthly fees will be raised and posted to the ledger without asking. If that day has passed, this month is raised now. Continue?')) return
+    router.put(route('fee.generate.auto'), { ...auto }, { preserveScroll: true, preserveState: true, onStart: () => { savingAuto.value = true }, onFinish: () => { savingAuto.value = false } })
+}
 const sessions = computed(() => [...new Set(props.classes.map((c) => c.session))])
 const f = reactive({ session: sessions.value[0] ?? '', classes: [], frequency: 'monthly', month: props.today.slice(0, 7), exam_id: '', label: '', heads: [], due_date: `${props.today.slice(0, 8)}${props.today.slice(8) > '10' ? props.today.slice(8) : '10'}` })
 const mine = computed(() => props.classes.filter((c) => c.session === f.session))
@@ -25,6 +32,21 @@ const ready = computed(() => f.classes.length && f.heads.length && f.due_date &&
 
 <template>
     <Shell title="Fee Generation" subtitle="Raise the dues of a month, a term or an exam. Students already charged for it are skipped.">
+        <form class="mb-4 space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900" @submit.prevent="saveAuto">
+            <div>
+                <h2 class="font-semibold">Automatic monthly entry</h2>
+                <p class="text-slate-500">Every month the monthly fees are raised by themselves, each class at its own amount from <Link :href="route('fee.setup')" class="font-medium text-brand-700 hover:underline">Fee Setup</Link>.</p>
+            </div>
+            <label class="flex items-center gap-2 font-medium"><input v-model="auto.enabled" type="checkbox"> Switch on</label>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label><span class="field-label">Raise on day of month (1–28)</span><input v-model.number="auto.day" type="number" min="1" max="28" class="field" required></label>
+                <label><span class="field-label">Last date of payment (day)</span><input v-model.number="auto.due_day" type="number" min="1" max="28" class="field" required></label>
+            </div>
+            <fieldset><legend class="field-label">Classes (tick none for all classes)</legend><label v-for="n in classNames" :key="n" class="mr-4 inline-flex items-center gap-1.5"><input v-model="auto.classes" type="checkbox" :value="n"> {{ n }}</label></fieldset>
+            <p v-if="autoLast" :class="autoLast.error ? 'text-red-700' : 'text-slate-500'">Last run {{ autoLast.at }} for {{ autoLast.month }}: {{ autoLast.error ?? `${autoLast.dues} new due(s), ৳ ${autoLast.amount}` }}</p>
+            <button type="submit" class="btn btn-primary" :disabled="savingAuto">{{ savingAuto ? 'Saving…' : 'Save' }}</button>
+        </form>
+        <h2 class="mb-2 text-sm font-semibold">Raise by hand</h2>
         <section class="space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label><span class="field-label">Session</span><select v-model="f.session" class="field"><option v-for="s in sessions" :key="s">{{ s }}</option></select></label>

@@ -544,6 +544,41 @@ class StudentFeesTest extends TestCase
         $this->actingAs($this->cashier)->get(route('fee.receipt', $r))->assertInertia(fn (Page $p) => $p->where('frame.settings.paper', 't80')->where('frame.signatures.cashier', fn ($v) => str_starts_with($v, 'data:image/png;base64,')));
     }
 
+    public function test_pay_slips_show_what_is_owed_with_three_copies(): void
+    {
+        $this->raise('2026-07');
+        $this->raise('2026-08');
+
+        $this->actingAs($this->cashier)->get(route('fee.collect', ['student' => $this->rahim->id]))->assertInertia(fn (Page $p) => $p
+            ->where('student.month.total', '2000.00')->where('student.month.previous', '1000.00')->where('student.month.charged', '1000.00')
+            ->where('student.month.due', '1000.00')->where('student.month.paid', '0.00'));
+        $this->actingAs($this->cashier)->get(route('fee.slips', ['student' => $this->rahim->id]))->assertOk()
+            ->assertSee('Student Copy')->assertSee('School Copy')->assertSee('Bank Copy')->assertSee('2,000.00')->assertDontSee('Karim Ali');
+        $this->actingAs($this->cashier)->get(route('fee.slips', ['student' => $this->rahim->id, 'dues' => [$this->due($this->rahim, '2026-08')->id], 'copies' => ['bank']]))
+            ->assertOk()->assertSee('1,000.00')->assertDontSee('2,000.00')->assertDontSee('July 2026');
+        $this->actingAs($this->cashier)->get(route('fee.slips', ['class_id' => $this->class->id]))->assertOk()->assertSee('Rahim Uddin')->assertSee('Karim Ali');
+        $this->actingAs($this->makeUser(User::ROLE_TEACHER))->get(route('fee.slips', ['student' => $this->rahim->id]))->assertForbidden();
+        $this->assertSame(0, Receipt::count());
+    }
+
+    public function test_automatic_monthly_entry_is_off_until_switched_on_and_never_charges_twice(): void
+    {
+        $this->artisan('fees:auto-generate')->assertSuccessful();
+        $this->assertSame(0, DB::table('fee_dues')->count());
+
+        $settings = ['enabled' => true, 'day' => 25, 'due_day' => 28, 'classes' => []];
+        $this->actingAs($this->cashier)->put(route('fee.generate.auto'), $settings)->assertForbidden();
+        $this->ok($this->actingAs($this->accountant)->put(route('fee.generate.auto'), $settings));
+        $this->assertSame(0, DB::table('fee_dues')->count());                                              // the 25th has not come
+
+        Carbon::setTestNow('2026-08-26 10:00:00');
+        $this->artisan('fees:auto-generate')->assertSuccessful();
+        $this->artisan('fees:auto-generate')->assertSuccessful();
+        $this->assertSame(2, DB::table('fee_dues')->count());
+        $this->assertSame('2026-08-28', $this->due($this->rahim, '2026-08')->due_date);
+        $this->assertBooksBalance();
+    }
+
     public function test_every_screen_opens_for_the_right_people(): void
     {
         $this->raise('2026-07');

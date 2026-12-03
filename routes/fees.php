@@ -7,6 +7,7 @@ use App\Http\Controllers\Fees\GenerationController;
 use App\Http\Controllers\Fees\ReceiptController;
 use App\Http\Controllers\Fees\ReportController;
 use App\Http\Controllers\Fees\SetupController;
+use App\Http\Controllers\Fees\SlipController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -19,6 +20,9 @@ Route::prefix('fees')->name('fee.')->group(function () {
         Route::post('/students/{student}/quote', 'quote')->whereNumber('student')->name('quote');
         Route::post('/students/{student}/collect', 'store')->whereNumber('student')->name('collect.store');
     });
+
+    // pay slips to print before paying: one student (?student=) or a whole class (?class_id=)
+    Route::get('/slips', [SlipController::class, 'print'])->middleware('throttle:60,1')->name('slips');
 
     Route::controller(ReceiptController::class)->group(function () {
         Route::get('/receipts', 'index')->name('receipts');
@@ -48,6 +52,7 @@ Route::prefix('fees')->name('fee.')->group(function () {
     Route::controller(GenerationController::class)->group(function () {
         Route::get('/generate', 'index')->name('generate');
         Route::post('/generate', 'run')->name('generate.run');
+        Route::put('/generate/auto', 'saveAuto')->name('generate.auto');
     });
 
     Route::controller(ReportController::class)->group(function () {
