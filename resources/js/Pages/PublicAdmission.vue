@@ -1,6 +1,7 @@
 <script setup>
 import AdmissionFields from '@/Components/StudentModule/AdmissionFields.vue'
 import LanguageSwitch from '@/Components/StudentModule/LanguageSwitch.vue'
+import PublicNavbar from '@/Components/PublicNavbar.vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import { useT } from '@/composables/useT'
@@ -50,6 +51,8 @@ const err = 'mt-1 text-xs text-red-600 dark:text-red-400'
     <Head :title="settings.title" />
 
     <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
+        <PublicNavbar />
+
         <div class="mx-auto max-w-2xl px-4 py-8 sm:px-6">
             <header class="mb-5 flex items-start justify-between gap-3">
                 <div>

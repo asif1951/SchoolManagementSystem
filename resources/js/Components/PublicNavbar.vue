@@ -88,6 +88,7 @@ const logout = () => {
 const links = [
     { name: 'Home',     href: '/' },
     { name: 'About',    href: '/about' },
+    { name: 'Admission', href: '/admission' },
     { name: 'Result',   href: '/result' },
     { name: 'Teachers', href: '/teachers' },
     { name: 'Contact',  href: '/contact' },
