@@ -21,8 +21,14 @@ class Accounts
     /** @return Collection<int,object> open dues, oldest first, each with its head and the late fee of the day */
     public function open(int $profile, string $on, bool $lock = false): Collection
     {
+        return $this->openFor([$profile], $on, $lock);
+    }
+
+    /** the same for many students at once, in one query */
+    public function openFor(array $profiles, string $on, bool $lock = false): Collection
+    {
         return DB::table('fee_dues as d')->join('fee_heads as h', 'h.id', '=', 'd.fee_head_id')->leftJoin('classes as c', 'c.id', '=', 'd.class_id')
-            ->where('d.profile_id', $profile)->where('d.balance', '>', 0)
+            ->whereIn('d.profile_id', $profiles)->where('d.balance', '>', 0)
             ->orderBy('d.period_start')->orderBy('d.due_date')->orderBy('h.sort_order')->orderBy('d.id')
             ->when($lock, fn ($q) => $q->lockForUpdate())
             ->get(['d.*', 'h.name_en as head', 'h.name_bn as head_bn', 'h.sort_order', 'h.frequency', 'c.class_name'])

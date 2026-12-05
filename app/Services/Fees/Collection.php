@@ -305,7 +305,7 @@ class Collection
                     ?? Money::fail('collect', "There is no open fiscal year for {$on}.");
 
                 $receipt->forceFill(['journal_entry_id' => $entry?->id, 'receipt_no' => $this->receipts->number($year),
-                    'snapshot' => $this->receipts->snapshot($student, $by, $t['previous'], $t['remaining'], $this->accounts->advance($profile))])->save();
+                    'snapshot' => $this->receipts->snapshot($student, $by, $t['previous'], $t['remaining'], $this->accounts->advance($profile), $this->accounts->open($profile, $on))])->save();
 
                 AuditLog::record($receipt, 'fee.collected', array_filter(['receipt_no' => $receipt->receipt_no, 'total' => $receipt->total, 'discount' => $t['discount'] ? $receipt->discount : null,
                     'discount_reason' => $receipt->discount_reason, 'late_waived' => $t['waived'] ? $receipt->late_waived : null, 'waive_reason' => $receipt->waive_reason]), $by->id);

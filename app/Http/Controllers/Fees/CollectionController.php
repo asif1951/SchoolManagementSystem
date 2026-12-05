@@ -6,6 +6,7 @@ use App\Models\Student;
 use App\Services\Fees\Accounts;
 use App\Services\Fees\Collection;
 use App\Services\Fees\PaySlips;
+use App\Services\Fees\Receipts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -22,13 +23,15 @@ class CollectionController extends Controller
         return Inertia::render('Fees/Collect', [
             'filters' => ['q' => (string) $request->input('q', ''), 'class_id' => $classId],
             'found' => $student ? [] : $this->search((string) $request->input('q', ''), $classId),
-            'classes' => collect($this->classes())->map(fn ($c) => ['id' => $c['id'], 'label' => "{$c['label']} ({$c['session']})"]),
+            // closures: picking a student asks only for what changes
+            'classes' => fn () => collect($this->classes())->map(fn ($c) => ['id' => $c['id'], 'label' => "{$c['label']} ({$c['session']})"]),
+            'copies' => fn () => ['all' => Receipts::COPIES, 'usual' => Receipts::settings()['copies']],
             'student' => $student ? $this->panel($student, $accounts) : null,
-            'methods' => DB::table('payment_methods as m')->join('cash_accounts as c', 'c.id', '=', 'm.cash_account_id')->where('m.is_active', true)->where('c.is_active', true)
+            'methods' => fn () => DB::table('payment_methods as m')->join('cash_accounts as c', 'c.id', '=', 'm.cash_account_id')->where('m.is_active', true)->where('c.is_active', true)
                 ->orderBy('m.sort_order')->get(['m.id', 'm.name', 'm.kind', 'm.reference']),
             // a new form gets a new token, so one payment cannot be saved twice
             'token' => (string) \Illuminate\Support\Str::uuid(), 'can' => $this->can($request),
-            'today' => DB::table('fee_receipts')->where('date', now('Asia/Dhaka')->toDateString())->where('collected_by', $request->user()->id)->where('status', 'posted')
+            'today' => fn () => DB::table('fee_receipts')->where('date', now('Asia/Dhaka')->toDateString())->where('collected_by', $request->user()->id)->where('status', 'posted')
                 ->selectRaw('COUNT(*) AS receipts, COALESCE(SUM(total), 0) AS total')->first(),
         ]);
     }

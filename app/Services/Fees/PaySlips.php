@@ -47,22 +47,28 @@ class PaySlips
      * One student's slip; null when there is nothing to pay.
      *
      * @param  array<int,int>|null  $only  the chosen dues; null = every open due
+     * @param  bool  $byHead  one line for each fee head; otherwise one for each month or period
+     * @param  Collection<int,object>|null  $open  the student's open dues, when already read
      * @return array<string,mixed>|null
      */
-    public function of(Student $student, ?array $only = null): ?array
+    public function of(Student $student, ?array $only = null, bool $byHead = true, ?Collection $open = null): ?array
     {
         $on = now('Asia/Dhaka')->toDateString();
-        $open = $this->accounts->open(Accounts::profile($student), $on);
+        $open ??= $this->accounts->open(Accounts::profile($student), $on);
         $only === null || $open = $open->whereIn('id', $only)->values();
 
         if ($open->isEmpty()) {
             return null;
         }
 
-        $line = fn ($d) => ['label' => $d->head, 'period' => $d->period_label, 'amount' => $d->open];
-        $fold = $open->count() > self::LINES ? $open->count() - self::LINES + 1 : 0;
-        $lines = $open->slice($fold)->map($line)->values();
-        $fold && $lines->prepend(['label' => 'Earlier dues', 'period' => "{$fold} items", 'amount' => $open->take($fold)->sum('open')]);
+        if ($byHead) {
+            $lines = collect(self::byHead($open));
+        } else {
+            $line = fn ($d) => ['label' => $d->head, 'period' => $d->period_label, 'amount' => $d->open];
+            $fold = $open->count() > self::LINES ? $open->count() - self::LINES + 1 : 0;
+            $lines = $open->slice($fold)->map($line)->values();
+            $fold && $lines->prepend(['label' => 'Earlier dues', 'period' => "{$fold} items", 'amount' => $open->take($fold)->sum('open')]);
+        }
         $late = $open->sum('late');
         $total = $open->sum('open') + $late;
         // the nearest date still ahead; when everything is overdue it is payable now
@@ -72,11 +78,27 @@ class PaySlips
         return [
             'number' => 'PS-' . $student->student_id . '-' . str_replace('-', '', $on),
             'name' => $student->student_name, 'code' => $student->student_id, 'roll' => $student->roll_number,
-            'class' => trim(($class?->class_name ?? '') . ' ' . ($class?->section ?? '')), 'session' => (string) $student->academic_year,
+            'class' => (string) $class?->class_name, 'section' => (string) $class?->section, 'session' => (string) $student->academic_year,
             'guardian' => $student->guardian_name ?: $student->father_name,
             'lines' => $lines->all(), 'late' => $late, 'total' => $total, 'words' => Words::en($total),
             'due_date' => $ahead, 'overdue' => $open->contains(fn ($d) => $d->due_date < $on),
         ];
+    }
+
+    /**
+     * What is owed under each fee head, without late fees; amounts in paisa.
+     *
+     * @return array<int,array{label:string, label_bn:?string, period:string, amount:int}>
+     */
+    public static function byHead(Collection $open): array
+    {
+        return $open->filter(fn ($d) => $d->open > 0)->groupBy('fee_head_id')->sortBy(fn ($g) => $g->first()->sort_order)->map(function ($g) {
+            $periods = $g->pluck('period_label')->unique()->values();
+
+            return ['label' => $g->first()->head, 'label_bn' => $g->first()->head_bn,
+                'period' => $periods->count() > 3 ? "{$periods->first()} – {$periods->last()} ({$periods->count()})" : $periods->implode(', '),
+                'amount' => $g->sum('open')];
+        })->values()->all();
     }
 
     /** @return Collection<int,object> the active bank accounts money can be deposited into */

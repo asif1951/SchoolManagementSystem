@@ -1,10 +1,14 @@
 <script setup>
+import CopyPicker from '@/Components/Fees/CopyPicker.vue'
 import ReceiptSheet from '@/Components/Fees/ReceiptSheet.vue'
+import { useCopies } from '@/composables/useCopies'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import { computed, nextTick, ref } from 'vue'
 
 const props = defineProps({ receipt: Object, data: Object, frame: Object, requests: Array, refundable: Array, methods: Array, can: Object })
 const page = usePage()
+const copies = useCopies(props.frame.settings.copies)
+const names = { student: 'Student copy', office: 'School copy', bank: 'Bank copy' }
 // the first print is the original; a receipt already printed shows as a duplicate
 const duplicate = ref(props.receipt.printed)
 const busy = ref(false)
@@ -16,7 +20,8 @@ const print = async () => {
         window.print()
     } finally { busy.value = false }
 }
-const size = computed(() => ({ a4: 'A4', a5: 'A5', half: 'A4', t80: '80mm auto', t58: '58mm auto' })[props.frame.settings.paper])
+const lying = computed(() => props.frame.settings.paper === 'a4' && !props.frame.settings.separate && copies.value.length > 1)
+const size = computed(() => lying.value ? 'A4 landscape' : ({ a4: 'A4', a5: 'A5', half: 'A4', t80: '80mm auto', t58: '58mm auto' })[props.frame.settings.paper])
 const margin = computed(() => (props.frame.settings.paper.startsWith('t') ? '2mm' : '7mm'))
 
 const cancel = useForm({ reason: '' })
@@ -36,13 +41,13 @@ const errors = computed(() => Object.values({ ...cancel.errors, ...refund.errors
             <Link :href="route('fee.receipts')" class="btn">Receipts</Link>
             <span v-if="data.cancelled" class="badge bg-red-100 text-red-800">Cancelled</span>
             <span v-else-if="duplicate" class="badge bg-yellow-100 text-yellow-900">Will print as DUPLICATE</span>
+            <CopyPicker v-model="copies" :all="names" />
             <span class="flex-1" />
             <button v-if="can.reverse && !data.cancelled && refundable.length" type="button" class="btn" @click="panel = panel === 'refund' ? '' : 'refund'">Refund…</button>
             <button v-if="can.reverse && !data.cancelled" type="button" class="btn" @click="panel = panel === 'cancel' ? '' : 'cancel'">Cancel receipt…</button>
             <button type="button" class="btn btn-primary" :disabled="busy" @click="print">🖨 Print</button>
         </div>
         <div class="mx-auto max-w-3xl px-3 print:hidden">
-            <p v-if="page.props.flash?.success" class="mt-3 rounded-md border border-green-300 bg-green-50 px-4 py-2 text-sm text-green-900" role="status">{{ page.props.flash.success }}</p>
             <p v-for="e in errors" :key="e" class="mt-3 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert">{{ e }}</p>
             <p v-for="r in requests" :key="r.id" class="mt-3 rounded-md border border-slate-200 bg-white px-4 py-2 text-sm">{{ r.type === 'cancel' ? 'Cancellation' : `Refund of ${r.amount}` }}: <b>{{ r.status }}</b> · {{ r.reason }}<template v-if="r.remarks"> · {{ r.remarks }}</template></p>
             <form v-if="panel === 'cancel'" class="mt-3 flex flex-wrap items-end gap-2 rounded-lg border-2 border-red-600 bg-white p-3 text-sm" @submit.prevent="askCancel">
@@ -58,6 +63,6 @@ const errors = computed(() => Object.values({ ...cancel.errors, ...refund.errors
                 <div><button type="submit" class="btn btn-primary" :disabled="refund.processing">Send for approval</button></div>
             </form>
         </div>
-        <div class="overflow-x-auto px-3 py-4 print:overflow-visible print:p-0"><ReceiptSheet :data="data" :frame="frame" :duplicate="duplicate" /></div>
+        <div class="overflow-x-auto px-3 py-4 print:overflow-visible print:p-0"><ReceiptSheet :data="data" :frame="frame" :duplicate="duplicate" :copies="copies" /></div>
     </div>
 </template>

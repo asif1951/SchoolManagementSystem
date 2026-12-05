@@ -3,12 +3,12 @@
 import QrcodeVue from 'qrcode.vue'
 import { computed } from 'vue'
 
-const props = defineProps({ data: Object, frame: Object, duplicate: Boolean })
+const props = defineProps({ data: Object, frame: Object, duplicate: Boolean, copies: { type: Array, default: null } })
 const s = computed(() => props.frame.settings)
 const school = computed(() => props.frame.school)
 const thermal = computed(() => s.value.paper.startsWith('t'))
-const bn = { receipt: 'রসিদ', number: 'রসিদ নং', date: 'তারিখ', name: 'নাম', id: 'আইডি', roll: 'রোল', class: 'শ্রেণি', session: 'শিক্ষাবর্ষ', guardian: 'অভিভাবক', head: 'বিবরণ', period: 'সময়কাল', fee: 'ফি', waiver: 'মওকুফ', discount: 'ছাড়', late: 'বিলম্ব ফি', paidcol: 'পরিশোধ', total: 'মোট', previous: 'পূর্বের বকেয়া', paid: 'এখন পরিশোধ', remaining: 'অবশিষ্ট বকেয়া', advance: 'অগ্রিম জমা', method: 'পরিশোধ মাধ্যম', ref: 'লেনদেন নং', collector: 'গ্রহণকারী', time: 'সময়', words: 'কথায়', change: 'ফেরত', received: 'গৃহীত', student: 'শিক্ষার্থীর কপি', office: 'অফিস কপি', bank: 'ব্যাংক কপি', cashier: 'ক্যাশিয়ার', accountant: 'হিসাবরক্ষক', headsign: 'প্রধান শিক্ষক', verify: 'যাচাই করুন', advanceIn: 'অগ্রিম' }
-const en = { receipt: 'Money Receipt', number: 'Receipt no', date: 'Date', name: 'Name', id: 'Student ID', roll: 'Roll', class: 'Class', session: 'Session', guardian: 'Guardian', head: 'Particulars', period: 'Period', fee: 'Fee', waiver: 'Waiver', discount: 'Discount', late: 'Late fee', paidcol: 'Paid', total: 'Total', previous: 'Previous due', paid: 'Paid now', remaining: 'Remaining due', advance: 'Advance balance', method: 'Paid by', ref: 'Transaction ID', collector: 'Collected by', time: 'Date and time', words: 'In words', change: 'Change returned', received: 'Received', student: 'Student copy', office: 'Office copy', bank: 'Bank copy', cashier: 'Cashier', accountant: 'Accountant', headsign: 'Head Teacher', verify: 'Scan to verify', advanceIn: 'Advance' }
+const bn = { receipt: 'রসিদ', number: 'রসিদ নং', date: 'তারিখ', name: 'নাম', id: 'আইডি', roll: 'রোল', class: 'শ্রেণি', section: 'শাখা', dueUnder: 'যে খাতে বাকি', session: 'শিক্ষাবর্ষ', guardian: 'অভিভাবক', head: 'বিবরণ', period: 'সময়কাল', fee: 'ফি', waiver: 'মওকুফ', discount: 'ছাড়', late: 'বিলম্ব ফি', paidcol: 'পরিশোধ', total: 'মোট', previous: 'পূর্বের বকেয়া', paid: 'এখন পরিশোধ', remaining: 'অবশিষ্ট বকেয়া', advance: 'অগ্রিম জমা', method: 'পরিশোধ মাধ্যম', ref: 'লেনদেন নং', collector: 'গ্রহণকারী', time: 'সময়', words: 'কথায়', change: 'ফেরত', received: 'গৃহীত', student: 'শিক্ষার্থীর কপি', office: 'স্কুল কপি', bank: 'ব্যাংক কপি', cashier: 'আদায়কারীর স্বাক্ষর', accountant: 'হিসাবরক্ষক', headsign: 'প্রধান শিক্ষক', verify: 'যাচাই করুন', advanceIn: 'অগ্রিম' }
+const en = { receipt: 'Money Receipt', number: 'Receipt no', date: 'Date', name: 'Name', id: 'Student ID', roll: 'Roll', class: 'Class', section: 'Section', dueUnder: 'Still due under', session: 'Session', guardian: 'Guardian', head: 'Particulars', period: 'Period', fee: 'Fee', waiver: 'Waiver', discount: 'Discount', late: 'Late fee', paidcol: 'Paid', total: 'Total', previous: 'Previous due', paid: 'Paid now', remaining: 'Remaining due', advance: 'Advance balance', method: 'Paid by', ref: 'Transaction ID', collector: 'Collected by', time: 'Date and time', words: 'In words', change: 'Change returned', received: 'Received', student: 'Student copy', office: 'School copy', bank: 'Bank copy', cashier: 'Collector\'s signature', accountant: 'Accountant', headsign: 'Head Teacher', verify: 'Scan to verify', advanceIn: 'Advance' }
 const t = (k) => (s.value.language === 'bn' ? bn[k] : s.value.language === 'both' ? `${en[k]} / ${bn[k]}` : en[k])
 const label = (en_, bn_) => (s.value.language === 'bn' ? bn_ || en_ : s.value.language === 'both' && bn_ ? `${en_} / ${bn_}` : en_)
 const on = (k) => s.value.fields[k]
@@ -18,7 +18,7 @@ const info = computed(() => {
     const st = props.data.student
     return [
         ['name', t('name'), st.name, true], ['student_id', t('id'), st.student_id], ['roll', t('roll'), st.roll],
-        ['class', t('class'), [st.class, st.section, st.group].filter(Boolean).join(', ')], ['session', t('session'), st.session], ['guardian', t('guardian'), st.guardian],
+        ['class', t('class'), [st.class, st.group].filter(Boolean).join(', ')], ['class', t('section'), st.section], ['session', t('session'), st.session], ['guardian', t('guardian'), st.guardian],
     ].filter(([k, , v, always]) => (always || on(k)) && v)
 })
 const sums = computed(() => [
@@ -28,20 +28,22 @@ const sums = computed(() => [
     on('previous_due') && [t('previous'), props.data.student.previous_due],
     on('paid') && [t('paid'), props.data.totals.paid, true],
     Number(props.data.totals.change) > 0 && [t('change'), props.data.totals.change],
-    on('remaining_due') && [t('remaining'), props.data.student.remaining_due],
+    on('remaining_due') && !props.data.student.remaining_items?.length && [t('remaining'), props.data.student.remaining_due],
     on('advance') && [t('advance'), props.data.student.advance],
 ].filter(Boolean))
 // half A4 puts two receipts on a page: the chosen copies are paired
 const sheets = computed(() => {
-    const copies = s.value.copies
+    const copies = props.copies ?? s.value.copies
     if (thermal.value || s.value.separate) return copies.map((c) => [c])
     if (s.value.paper === 'half') { const out = []; for (let i = 0; i < copies.length; i += 2) out.push(copies.length === 1 ? [copies[0], copies[0]] : copies.slice(i, i + 2)); return out }
     return [copies]
 })
+// several copies on A4 stand side by side on a lying sheet, so they share one page
+const side = computed(() => s.value.paper === 'a4' && !s.value.separate && sheets.value[0].length > 1)
 </script>
 
 <template>
-    <div class="receipts" :class="[`paper-${s.paper}`, thermal && 'thermal']" :lang="s.language === 'bn' ? 'bn' : 'en'">
+    <div class="receipts" :class="[`paper-${s.paper}`, thermal && 'thermal', side && 'side', side && sheets[0].length > 2 && 'three']" :lang="s.language === 'bn' ? 'bn' : 'en'">
         <div v-for="(sheet, n) in sheets" :key="n" class="sheet">
             <section v-for="(copy, c) in sheet" :key="c" class="copy">
                 <div v-if="data.cancelled" class="mark">CANCELLED</div>
@@ -53,7 +55,7 @@ const sheets = computed(() => {
                         <p v-if="s.header.address && school.address">{{ school.address }}</p>
                         <p>
                             <span v-if="s.header.eiin && s.eiin">EIIN: {{ s.eiin }} </span>
-                            <span v-if="s.header.phone && school.phone">☎ {{ school.phone }} </span>
+                            <span v-if="s.header.phone && school.phone">☎ {{ school.phone }}&nbsp;&nbsp;</span>
                             <span v-if="s.header.email && school.email">✉ {{ school.email }}</span>
                         </p>
                         <p v-if="s.header.custom && s.header_text">{{ s.header_text }}</p>
@@ -62,7 +64,7 @@ const sheets = computed(() => {
                 <div class="title"><b>{{ t('receipt') }}</b><span>{{ t(copy) }}</span></div>
                 <div class="meta"><span>{{ t('number') }}: <b>{{ data.number }}</b></span><span>{{ t('date') }}: <b>{{ data.date }}</b></span></div>
                 <div class="who-row">
-                    <dl><template v-for="[k, l, v] in info" :key="k"><dt>{{ l }}</dt><dd>{{ v }}</dd></template></dl>
+                    <dl><template v-for="[k, l, v] in info" :key="l"><dt>{{ l }}</dt><dd>{{ v }}</dd></template></dl>
                     <img v-if="on('photo') && data.student.photo" :src="data.student.photo" alt="" class="photo">
                 </div>
                 <table v-if="on('breakdown')">
@@ -75,6 +77,14 @@ const sheets = computed(() => {
                 </table>
                 <p v-else-if="on('period')" class="line">{{ t('period') }}: {{ [...new Set(data.items.map((i) => i.period).filter(Boolean))].join(', ') }}</p>
                 <div class="sums"><div v-for="[l, v, strong] in sums" :key="l" :class="strong && 'strong'"><span>{{ l }}</span><b>{{ money(v) }}</b></div></div>
+                <table v-if="on('remaining_due') && data.student.remaining_items?.length" class="left">
+                    <thead><tr><th>{{ t('dueUnder') }}</th><th v-if="!thermal">{{ t('period') }}</th><th class="n">{{ t('total') }}</th></tr></thead>
+                    <tbody>
+                        <tr v-for="(i, k) in data.student.remaining_items" :key="k"><td>{{ label(i.label, i.label_bn) }}<small v-if="thermal">{{ i.period }}</small></td><td v-if="!thermal">{{ i.period }}</td><td class="n">{{ money(i.amount) }}</td></tr>
+                        <tr v-if="Number(data.student.remaining_late)"><td :colspan="thermal ? 1 : 2">{{ t('late') }}</td><td class="n">{{ money(data.student.remaining_late) }}</td></tr>
+                        <tr><th :colspan="thermal ? 1 : 2">{{ t('remaining') }}</th><th class="n">{{ money(data.student.remaining_due) }}</th></tr>
+                    </tbody>
+                </table>
                 <p v-if="['en', 'both'].includes(s.words)" class="line">{{ data.words_en }}</p>
                 <p v-if="['bn', 'both'].includes(s.words)" class="line" lang="bn">{{ data.words_bn }}</p>
                 <p v-if="on('method') && data.payments.length" class="line">{{ t('method') }}:
@@ -84,7 +94,7 @@ const sheets = computed(() => {
                     <div v-if="s.qr" class="qr"><QrcodeVue :value="data.verify" :size="thermal ? 80 : 64" render-as="svg" :margin="0" /><small>{{ t('verify') }}</small></div>
                     <p v-if="s.footer" class="note">{{ s.footer }}</p>
                     <div class="signs">
-                        <template v-for="(on_, who) in s.signatures" :key="who"><div v-if="on_" class="sign"><img v-if="frame.signatures[who]" :src="frame.signatures[who]" alt=""><span>{{ t(who === 'head' ? 'headsign' : who) }}</span></div></template>
+                        <template v-for="(on_, who) in s.signatures" :key="who"><div v-if="on_" class="sign"><img v-if="frame.signatures[who]" :src="frame.signatures[who]" alt=""><span>{{ t(who === 'head' ? 'headsign' : who) }}</span><small v-if="who === 'cashier' && on('collector')">{{ data.student.collector }}</small></div></template>
                     </div>
                 </footer>
             </section>
@@ -132,7 +142,17 @@ const sheets = computed(() => {
 .receipts .sign { display: flex; flex-direction: column; align-items: center; min-width: 26mm; }
 .receipts .sign img { max-height: 36px; max-width: 34mm; }
 .receipts .sign span { border-top: 1px solid #333; padding: 1px 8px 0; margin-top: 4px; }
+.receipts.side .sheet { display: flex; width: 297mm; padding: 7mm; }
+.receipts.side .copy { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; padding: 0 4mm; }
+.receipts.side .copy + .copy { margin: 0; padding-top: 0; border-top: 0; border-left: 1px dashed #999; }
+.receipts.side dl { grid-template-columns: auto 1fr; }
+.receipts.side footer { margin-top: auto; padding-top: 8mm; }
+.receipts.side .sums { max-width: none; width: 100%; }
+.receipts.side.three { font-size: 10px; }
+.receipts.side.three h1 { font-size: 14px; }
+.receipts.side.three th, .receipts.side.three td { padding: 1px 3px; }
 @media print {
+    .receipts.side .sheet { width: auto; min-height: 190mm; padding: 0; }
     .receipts .sheet { width: auto; margin: 0; padding: 0; box-shadow: none; break-after: page; }
     .receipts .sheet:last-child { break-after: auto; }
 }

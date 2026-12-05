@@ -54,11 +54,15 @@ class Receipts
         return app(VoucherNumbers::class)->next($year, 'receipt', $s['format'], $s['prefix']);
     }
 
-    public function snapshot(Student $student, User $by, int $previous, int $remaining, int $advance): array
+    public function snapshot(Student $student, User $by, int $previous, int $remaining, int $advance, ?\Illuminate\Support\Collection $left = null): array
     {
         $class = $student->schoolClass?->loadMissing('studyGroup');
 
-        return ['name' => $student->student_name, 'student_id' => $student->student_id, 'roll' => $student->roll_number, 'class' => $class?->class_name, 'section' => $class?->section,
+        $taka = fn (array $line) => ['amount' => Money::taka($line['amount'])] + $line;
+        $late = (int) $left?->sum('late');
+
+        return ['remaining_items' => $left ? array_map($taka, PaySlips::byHead($left)) : [], 'remaining_late' => Money::taka($late),
+            'name' => $student->student_name, 'student_id' => $student->student_id, 'roll' => $student->roll_number, 'class' => $class?->class_name, 'section' => $class?->section,
             'group' => DB::table('study_groups')->where('id', $student->study_group_id)->value('name'), 'session' => (string) $student->academic_year,
             'guardian' => $student->guardian_name ?: $student->father_name, 'photo' => $student->student_photo, 'collector' => $by->name,
             'previous_due' => Money::taka($previous), 'remaining_due' => Money::taka($remaining), 'advance' => Money::taka($advance), 'at' => now('Asia/Dhaka')->format('d M Y, h:i A')];
@@ -109,7 +113,8 @@ class Receipts
     {
         return ['number' => 'MR-2026-000001', 'date' => now('Asia/Dhaka')->toDateString(), 'cancelled' => false,
             'student' => ['name' => 'Sample Student', 'student_id' => 'STU-2026-0001', 'roll' => 7, 'class' => 'Class 8', 'section' => 'A', 'group' => null, 'session' => (string) now()->year,
-                'guardian' => 'Sample Guardian', 'photo' => null, 'collector' => 'Cashier', 'previous_due' => '2150.00', 'remaining_due' => '500.00', 'advance' => '0.00', 'at' => now('Asia/Dhaka')->format('d M Y, h:i A')],
+                'guardian' => 'Sample Guardian', 'photo' => null, 'collector' => 'Cashier', 'previous_due' => '2150.00', 'remaining_due' => '500.00', 'remaining_late' => '0.00',
+                'remaining_items' => [['label' => 'Tuition Fee', 'label_bn' => 'বেতন', 'period' => now()->format('F Y'), 'amount' => '500.00']], 'advance' => '0.00', 'at' => now('Asia/Dhaka')->format('d M Y, h:i A')],
             'items' => [['label' => 'Tuition Fee', 'label_bn' => 'বেতন', 'period' => now()->format('F Y'), 'amount' => '1200.00', 'waiver' => '200.00', 'paid' => '950.00', 'discount' => '50.00', 'late' => '50.00'],
                 ['label' => 'Examination Fee', 'label_bn' => 'পরীক্ষা ফি', 'period' => 'Half Yearly', 'amount' => '600.00', 'waiver' => '0.00', 'paid' => '600.00', 'discount' => '0.00', 'late' => '0.00']],
             'totals' => ['fee' => '1550.00', 'late' => '50.00', 'late_waived' => '0.00', 'discount' => '50.00', 'advance_in' => '0.00', 'paid' => '1600.00', 'tendered' => '2000.00', 'change' => '400.00', 'waiver' => '200.00'],

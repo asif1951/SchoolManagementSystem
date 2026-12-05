@@ -544,7 +544,7 @@ class StudentFeesTest extends TestCase
         $this->actingAs($this->cashier)->get(route('fee.receipt', $r))->assertInertia(fn (Page $p) => $p->where('frame.settings.paper', 't80')->where('frame.signatures.cashier', fn ($v) => str_starts_with($v, 'data:image/png;base64,')));
     }
 
-    public function test_pay_slips_show_what_is_owed_with_three_copies(): void
+    public function test_due_slips_show_what_is_owed_with_the_chosen_copies(): void
     {
         $this->raise('2026-07');
         $this->raise('2026-08');
@@ -552,13 +552,22 @@ class StudentFeesTest extends TestCase
         $this->actingAs($this->cashier)->get(route('fee.collect', ['student' => $this->rahim->id]))->assertInertia(fn (Page $p) => $p
             ->where('student.month.total', '2000.00')->where('student.month.previous', '1000.00')->where('student.month.charged', '1000.00')
             ->where('student.month.due', '1000.00')->where('student.month.paid', '0.00'));
+        // the usual copies of the receipt settings: student and school, one line for the fee head
         $this->actingAs($this->cashier)->get(route('fee.slips', ['student' => $this->rahim->id]))->assertOk()
-            ->assertSee('Student Copy')->assertSee('School Copy')->assertSee('Bank Copy')->assertSee('2,000.00')->assertDontSee('Karim Ali');
+            ->assertSee('Student Copy')->assertSee('School Copy')->assertDontSee('<span>Bank Copy</span>', false)->assertSee('2,000.00')->assertSee('July 2026, August 2026')
+            ->assertSee($this->cashier->name)->assertDontSee('Karim Ali');
+        $this->actingAs($this->cashier)->get(route('fee.slips', ['student' => $this->rahim->id, 'copies' => ['student', 'office', 'bank'], 'view' => 'month']))
+            ->assertOk()->assertSee('<span>Bank Copy</span>', false)->assertDontSee('July 2026, August 2026');
         $this->actingAs($this->cashier)->get(route('fee.slips', ['student' => $this->rahim->id, 'dues' => [$this->due($this->rahim, '2026-08')->id], 'copies' => ['bank']]))
             ->assertOk()->assertSee('1,000.00')->assertDontSee('2,000.00')->assertDontSee('July 2026');
         $this->actingAs($this->cashier)->get(route('fee.slips', ['class_id' => $this->class->id]))->assertOk()->assertSee('Rahim Uddin')->assertSee('Karim Ali');
         $this->actingAs($this->makeUser(User::ROLE_TEACHER))->get(route('fee.slips', ['student' => $this->rahim->id]))->assertForbidden();
         $this->assertSame(0, Receipt::count());
+
+        // the receipt keeps what stays due under each fee head
+        $this->collect($this->rahim, ['dues' => [$this->due($this->rahim, '2026-07')->id]], $this->cashPay(1000));
+        $left = Receipt::firstOrFail()->snapshot['remaining_items'];
+        $this->assertSame(['August 2026', '1000.00'], [$left[0]['period'], $left[0]['amount']]);
     }
 
     public function test_automatic_monthly_entry_is_off_until_switched_on_and_never_charges_twice(): void

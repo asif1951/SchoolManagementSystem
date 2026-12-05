@@ -7,9 +7,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fee pay slip — {{ $title }}</title>
+<title>Due fee slip — {{ $title }}</title>
 <style>
-    /* one student on one A4 landscape page, the copies side by side to be cut apart */
+    /* one student on one A4 landscape page, the chosen copies side by side to be cut apart */
     @page { size: A4 landscape; margin: 7mm; }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
@@ -20,7 +20,9 @@
     .toolbar .spacer { flex: 1; }
     .empty { margin: 30px auto; max-width: 500px; padding: 20px; background: #fff; text-align: center; font-size: 11pt; }
     .page { display: flex; width: 297mm; min-height: 208mm; margin: 14px auto; padding: 7mm; background: #fff; box-shadow: 0 0 5px rgba(0,0,0,.35); }
-    .copy { flex: 0 0 33.333%; min-width: 0; display: flex; flex-direction: column; padding: 0 3.5mm; }
+    .copy { flex: 0 0 {{ count($copies) > 2 ? '33.333%' : '50%' }}; min-width: 0; display: flex; flex-direction: column; padding: 0 3.5mm; }
+    @if (count($copies) === 1) .page { justify-content: center; } @endif
+    @if (count($copies) < 3) .copy { font-size: 10pt; padding: 0 6mm; } .copy .school b { font-size: 13pt; } .copy .school span, .copy .words, .copy .bank, .copy .note, .copy .signs { font-size: 8.5pt; } @endif
     .copy + .copy { border-left: .6pt dashed #555; }
     .school { display: flex; align-items: center; justify-content: center; gap: 2mm; text-align: center; }
     .school img { max-height: 13mm; max-width: 13mm; }
@@ -39,6 +41,9 @@
     .note { margin: 1.5mm 0 0; font-size: 7pt; }
     .signs { display: flex; gap: 5mm; margin-top: auto; padding-top: 12mm; font-size: 7.5pt; }
     .signs div { flex: 1; border-top: .5pt solid #000; padding-top: 1mm; text-align: center; }
+    .signs small { display: block; }
+    table.id td.k { width: 22mm; }
+    @media screen and (max-width: 800px) { .page { zoom: .45; } }
     @media print {
         body { background: #fff; }
         .toolbar, .empty-hide { display: none; }
@@ -50,7 +55,7 @@
 <body>
 
 <form class="toolbar" method="get">
-    <strong>Fee pay slip — {{ $title }} ({{ $slips->count() }})</strong>
+    <strong>Due fee slip — {{ $title }} ({{ $slips->count() }})</strong>
     @foreach ($keep as $name => $value)
         @foreach ((array) $value as $item)
             <input type="hidden" name="{{ is_array($value) ? $name . '[]' : $name }}" value="{{ $item }}">
@@ -59,6 +64,12 @@
     @foreach ($labels as $key => $label)
         <label><input type="checkbox" name="copies[]" value="{{ $key }}" @checked(in_array($key, $copies)) onchange="this.form.submit()"> {{ $label }}</label>
     @endforeach
+    <label>Show
+        <select name="view" onchange="this.form.submit()">
+            <option value="head" @selected($byHead)>Total of each fee head</option>
+            <option value="month" @selected(! $byHead)>Month by month</option>
+        </select>
+    </label>
     @if ($banks->isNotEmpty())
         <label>Bank account
             <select name="bank" onchange="this.form.submit()">
@@ -83,25 +94,26 @@
                     <div>
                         <b>{{ $school['name'] }}</b>
                         @if ($school['address'])<span>{{ $school['address'] }}</span>@endif
-                        @if ($school['phone'])<span>Tel: {{ $school['phone'] }}</span>@endif
+                        @if ($school['phone'] || $school['email'])<span>@if ($school['phone'])Phone: {{ $school['phone'] }}@endif @if ($school['email']) · {{ $school['email'] }}@endif</span>@endif
                     </div>
                 </div>
-                <div class="title"><span>Fee Pay Slip</span><span>{{ $labels[$copy] }}</span></div>
-                <table>
-                    <tr><td class="k">Slip no.</td><td>{{ $s['number'] }}</td></tr>
-                    <tr><td class="k">Date</td><td>{{ $date }}</td></tr>
-                    <tr><td class="k">Student</td><td><b>{{ $s['name'] }}</b></td></tr>
-                    <tr><td class="k">Student ID</td><td>{{ $s['code'] }}</td></tr>
-                    <tr><td class="k">Class / Roll</td><td>{{ $s['class'] }} / {{ $s['roll'] }} ({{ $s['session'] }})</td></tr>
-                    @if ($s['guardian'])<tr><td class="k">Guardian</td><td>{{ $s['guardian'] }}</td></tr>@endif
+                <div class="title"><span>Due Fee Slip · বকেয়া রশিদ</span><span>{{ $labels[$copy] }}</span></div>
+                <table class="id">
+                    <tr><td class="k">Slip no.</td><td colspan="3">{{ $s['number'] }}</td></tr>
+                    <tr><td class="k">Date</td><td colspan="3">{{ $date }}</td></tr>
+                    <tr><td class="k">Name</td><td colspan="3"><b>{{ $s['name'] }}</b></td></tr>
+                    <tr><td class="k">Student ID</td><td colspan="3">{{ $s['code'] }}</td></tr>
+                    <tr><td class="k">Class</td><td>{{ $s['class'] }}</td><td class="k">Section</td><td>{{ $s['section'] ?: '—' }}</td></tr>
+                    <tr><td class="k">Roll</td><td>{{ $s['roll'] }}</td><td class="k">Session</td><td>{{ $s['session'] }}</td></tr>
+                    @if ($s['guardian'])<tr><td class="k">Guardian</td><td colspan="3">{{ $s['guardian'] }}</td></tr>@endif
                 </table>
                 <table class="fees">
-                    <tr><th>Fee</th><th>Period</th><th class="num">Taka</th></tr>
+                    <tr><th>Due under</th><th>Period</th><th class="num">Taka</th></tr>
                     @foreach ($s['lines'] as $line)
                         <tr><td>{{ $line['label'] }}</td><td>{{ $line['period'] }}</td><td class="num">{{ $money($line['amount']) }}</td></tr>
                     @endforeach
                     @if ($s['late'])<tr><td colspan="2">Late fee (as of {{ $date }})</td><td class="num">{{ $money($s['late']) }}</td></tr>@endif
-                    <tr class="total"><td colspan="2">Total payable</td><td class="num">{{ $money($s['total']) }}</td></tr>
+                    <tr class="total"><td colspan="2">Total due · মোট বকেয়া</td><td class="num">{{ $money($s['total']) }}</td></tr>
                 </table>
                 <p class="words">In words: <b>{{ $s['words'] }}</b></p>
                 <p class="words">Last date: <b>{{ $s['due_date'] ? $day($s['due_date']) : 'Payable immediately' }}</b>@if ($s['overdue'] && $s['due_date']) (includes overdue fees)@endif</p>
@@ -113,10 +125,11 @@
                         @if ($bank->routing_number) · Routing: {{ $bank->routing_number }}@endif
                     </div>
                 @endif
-                <p class="note">This is a pay slip, not a receipt. A late fee may be added after the last date.</p>
+                <p class="note">This slip shows what is due; it is not proof of payment. A late fee may be added after the last date.</p>
                 <div class="signs">
                     <div>Depositor</div>
-                    <div>{{ $copy === 'bank' ? 'Bank officer & seal' : 'Cashier' }}</div>
+                    @if ($copy === 'bank')<div>Bank officer &amp; seal</div>@endif
+                    <div>Collector's signature · আদায়কারী<small>{{ $collector }}</small></div>
                 </div>
             </section>
         @endforeach
