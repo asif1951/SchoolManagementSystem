@@ -48,7 +48,6 @@ const input = 'h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-
                     <LanguageSwitch />
                 </header>
 
-                <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash.success }}</div>
                 <div v-if="flash.error || errors.dues || errors.override_reason || errors.status || errors.remark" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-red-500 dark:bg-slate-900" role="alert">{{ flash.error || errors.dues || errors.override_reason || errors.status || errors.remark }}</div>
 
                 <div class="mb-3 flex gap-1 border-b border-slate-200 dark:border-slate-800" role="tablist">

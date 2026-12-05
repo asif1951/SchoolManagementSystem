@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\WebsiteEvent;
+use App\Support\Lists;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -29,7 +30,7 @@ class WebsiteEventController extends Controller
             $query->where('status', $request->status);
         }
 
-        $events = $query->orderBy('event_date', 'desc')->get();
+        $events = Lists::page($query->orderByDesc('event_date')->orderByDesc('id'), 10);
 
         return Inertia::render('WebsiteManagement/Events', [
             'events'  => $events,

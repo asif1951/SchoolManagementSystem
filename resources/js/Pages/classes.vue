@@ -49,8 +49,6 @@ const latest = computed(() => props.classes?.data || [])
                     <Link href="/classesmanagement" class="btn">All classes</Link>
                 </header>
 
-                <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" role="status">{{ flash.success }}</div>
-                <div v-if="flash.error" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" role="alert">{{ flash.error }}</div>
 
                 <section class="panel p-5">
                     <ClassForm :form="form" mode="create" :teachers="teachers" :subject-options="subjectOptions" :study-groups="studyGroups" :shifts="shifts" :mediums="mediums" submit-label="Create class" @submit="save" @cancel="reset" />

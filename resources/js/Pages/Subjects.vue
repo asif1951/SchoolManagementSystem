@@ -1,14 +1,18 @@
 <script setup>
+import Pager from '@/Components/Pager.vue';
+import { useFilters } from '@/composables/useFilters';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
 const props = defineProps({
-    subjects: { type: Array,  default: () => [] },
+    subjects: { type: Object, required: true },
+    filters:  { type: Object, required: true },
+    counts:   { type: Object, required: true },
     flash:    { type: Object, default: () => ({}) },
 });
 
-const search   = ref('');
+const filters = useFilters('subjects.index', props.filters);
 const showForm = ref(false);
 const editing  = ref(null);          // subject being edited, or null = adding
 
@@ -28,14 +32,6 @@ const submitBulk = () => {
         onSuccess: () => { showBulk.value = false; bulk.reset(); },
     });
 };
-
-const filtered = computed(() => {
-    const q = search.value.trim().toLowerCase();
-    if (!q) return props.subjects;
-    return props.subjects.filter((s) => `${s.name} ${s.code ?? ''} ${s.short_name ?? ''}`.toLowerCase().includes(q));
-});
-
-const activeCount = computed(() => props.subjects.filter((s) => s.is_active).length);
 
 const openAdd = () => {
     editing.value = null;
@@ -91,11 +87,12 @@ const remove = (s) => {
                     <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Subjects</h1>
                     <p class="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
                         The school's master list of subjects. Classes and exams pick from this list, so a subject is spelled the same everywhere.
-                        {{ activeCount }} of {{ subjects.length }} active.
+                        {{ counts.active }} of {{ counts.all }} active.
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
-                    <input v-model="search" type="search" placeholder="Search subjects…"
+                    <select v-model="filters.status" aria-label="Status" class="rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-9 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white"><option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+                    <input v-model="filters.search" type="search" placeholder="Search subjects…"
                            class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
                     <button type="button" class="rounded-xl border border-indigo-200 px-4 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300 dark:hover:bg-indigo-950/30" @click="showBulk = true">
                         Add several…
@@ -106,8 +103,6 @@ const remove = (s) => {
                 </div>
             </div>
 
-            <div v-if="flash?.success" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/20 dark:text-emerald-300">{{ flash.success }}</div>
-            <div v-if="flash?.error" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 dark:border-red-800/60 dark:bg-red-900/20 dark:text-red-300">{{ flash.error }}</div>
 
             <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
                 <table class="w-full text-left text-sm">
@@ -122,7 +117,7 @@ const remove = (s) => {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                        <tr v-for="s in filtered" :key="s.id" :class="s.is_active ? '' : 'opacity-60'">
+                        <tr v-for="s in subjects.data" :key="s.id" :class="s.is_active ? '' : 'opacity-60'">
                             <td class="px-4 py-3 text-slate-400">{{ s.sort_order }}</td>
                             <td class="px-4 py-3">
                                 <div class="font-semibold text-slate-800 dark:text-white">{{ s.name }}</div>
@@ -142,12 +137,13 @@ const remove = (s) => {
                                 <button type="button" class="text-xs font-semibold text-red-600 hover:underline" @click="remove(s)">Delete</button>
                             </td>
                         </tr>
-                        <tr v-if="!filtered.length">
+                        <tr v-if="!subjects.data.length">
                             <td colspan="6" class="px-4 py-10 text-center text-slate-400">No subjects found.</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
+            <Pager :page="subjects" />
         </div>
 
         <!-- add / edit -->

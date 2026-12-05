@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CurriculumSubject;
 use App\Models\StudyGroup;
+use App\Support\Lists;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -13,13 +14,16 @@ use Inertia\Inertia;
  */
 class StudyGroupController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $groups = StudyGroup::query()
-            ->withCount(['classes', 'students'])
-            ->ordered()
-            ->get()
-            ->map(fn (StudyGroup $g) => [
+        $search = trim((string) $request->input('search'));
+        $status = (string) $request->input('status');
+        $query = StudyGroup::query()->withCount(['classes', 'students'])->ordered()
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%")))
+            ->when(in_array($status, ['active', 'inactive'], true), fn ($q) => $q->where('is_active', $status === 'active'));
+
+        $groups = Lists::page($query, 12)
+            ->through(fn (StudyGroup $g) => [
                 'id'             => $g->id,
                 'name'           => $g->name,
                 'code'           => $g->code,
@@ -32,6 +36,7 @@ class StudyGroupController extends Controller
 
         return Inertia::render('StudyGroups', [
             'groups' => $groups,
+            'filters' => ['search' => $search, 'status' => $status],
             'flash'  => session()->only(['success', 'error']),
         ]);
     }

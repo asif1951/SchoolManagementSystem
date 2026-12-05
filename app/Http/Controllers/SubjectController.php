@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Subject;
+use App\Support\Lists;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -13,13 +14,16 @@ use Inertia\Inertia;
  */
 class SubjectController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $subjects = Subject::query()
-            ->withCount('classes')
-            ->ordered()
-            ->get()
-            ->map(fn (Subject $s) => [
+        $search = trim((string) $request->input('search'));
+        $status = (string) $request->input('status');
+        $query = Subject::query()->withCount('classes')->ordered()
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('code', 'like', "%{$search}%")->orWhere('short_name', 'like', "%{$search}%")))
+            ->when(in_array($status, ['active', 'inactive'], true), fn ($q) => $q->where('is_active', $status === 'active'));
+
+        $subjects = Lists::page($query, 15)
+            ->through(fn (Subject $s) => [
                 'id'            => $s->id,
                 'name'          => $s->name,
                 'code'          => $s->code,
@@ -32,6 +36,8 @@ class SubjectController extends Controller
 
         return Inertia::render('Subjects', [
             'subjects' => $subjects,
+            'filters'  => ['search' => $search, 'status' => $status],
+            'counts'   => ['all' => Subject::count(), 'active' => Subject::where('is_active', true)->count()],
             'flash'    => session()->only(['success', 'error']),
         ]);
     }

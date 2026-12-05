@@ -61,7 +61,6 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
                 </header>
                 <CalendarStrip types="admission" title="Admission periods" class="mb-4" />
 
-                <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash.success }}</div>
                 <div v-if="errors.duplicate || flash.error || errors.class_id || errors.override_reason" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-red-500 dark:bg-slate-900" role="alert">
                     {{ errors.duplicate || flash.error || errors.class_id || errors.override_reason }}
                     <p v-if="duplicate && canOverride" class="mt-1 text-xs text-slate-500">{{ t('override_hint') }}</p>

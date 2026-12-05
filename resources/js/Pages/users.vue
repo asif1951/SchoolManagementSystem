@@ -1,4 +1,5 @@
 <script setup>
+import { toast as say } from '@/toast'
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import { Head, useForm, router } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
@@ -111,41 +112,7 @@ const statCards = computed(() => [
 // ============================================================
 // TOAST
 // ============================================================
-const toast = ref({ show: false, type: 'success', message: '' });
-let toastTimer = null;
-
-const hideToast = () => {
-    toast.value.show = false;
-    if (toastTimer) {
-        clearTimeout(toastTimer);
-        toastTimer = null;
-    }
-};
-
-const showToast = (type, message) => {
-    if (!message) return;
-    if (toastTimer) clearTimeout(toastTimer);
-    toast.value = { show: true, type, message };
-    toastTimer = setTimeout(() => {
-        toast.value.show = false;
-    }, 4000);
-};
-
-// Show toast from server flash messages (create / update / delete)
-watch(
-    () => props.flash,
-    (flash) => {
-        if (!flash) return;
-        if (flash.success) showToast('success', flash.success);
-        else if (flash.error) showToast('error', flash.error);
-        else if (flash.warning) showToast('error', flash.warning);
-    },
-    { immediate: true }
-);
-
-onBeforeUnmount(() => {
-    if (toastTimer) clearTimeout(toastTimer);
-});
+const showToast = (type, message) => say(message, type);
 
 // Computed
 const hasUsers = computed(() => {
@@ -343,62 +310,6 @@ watch([filterStatus, filterRole], () => {
     <Head title="Users" />
 
     <AuthenticatedLayout>
-        <!-- ==================== TOAST ==================== -->
-        <Transition name="toast">
-            <div
-                v-if="toast.show"
-                class="fixed top-4 right-4 z-[60] w-[calc(100%-2rem)] sm:w-auto sm:min-w-[320px] sm:max-w-sm"
-                role="status"
-                aria-live="polite"
-            >
-                <div
-                    :class="[
-                        'relative flex items-start gap-3 overflow-hidden rounded-xl border bg-white dark:bg-slate-900 px-4 py-3.5 shadow-2xl',
-                        toast.type === 'success'
-                            ? 'border-emerald-200 dark:border-emerald-800/60 shadow-emerald-500/10'
-                            : 'border-red-200 dark:border-red-800/60 shadow-red-500/10'
-                    ]"
-                >
-                    <!-- Accent bar -->
-                    <span
-                        :class="[
-                            'absolute inset-y-0 left-0 w-1',
-                            toast.type === 'success' ? 'bg-gradient-to-b from-emerald-400 to-emerald-600' : 'bg-gradient-to-b from-red-400 to-red-600'
-                        ]"
-                    ></span>
-
-                    <span
-                        :class="[
-                            'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                            toast.type === 'success'
-                                ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400'
-                                : 'bg-red-50 text-red-600 dark:bg-red-900/30 dark:text-red-400'
-                        ]"
-                    >
-                        <CheckCircleIcon v-if="toast.type === 'success'" class="w-5 h-5" />
-                        <ExclamationCircleIcon v-else class="w-5 h-5" />
-                    </span>
-
-                    <div class="min-w-0 flex-1 pt-0.5">
-                        <p class="text-sm font-semibold text-slate-800 dark:text-white">
-                            {{ toast.type === 'success' ? 'Success' : 'Error' }}
-                        </p>
-                        <p class="mt-0.5 text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 break-words">
-                            {{ toast.message }}
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        @click="hideToast"
-                        class="shrink-0 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
-                        title="Close"
-                    >
-                        <XMarkIcon class="w-4 h-4" />
-                    </button>
-                </div>
-            </div>
-        </Transition>
 
         <div class="relative min-h-screen overflow-hidden py-6 sm:py-8 lg:py-12 bg-gradient-to-br from-slate-50 via-indigo-50/40 to-violet-50/50 dark:from-slate-950 dark:via-slate-950 dark:to-indigo-950/30 transition-colors duration-500">
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Hr\Employee;
 use App\Models\ClassSubjectTeacher;
 use App\Models\SchoolClass;
+use App\Support\Lists;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -31,13 +32,22 @@ class SubjectTeacherController extends Controller
             ->orderBy('section')
             ->get();
 
+        $search = trim((string) $request->input('search'));
+        // subjects are kept as a list inside the class, so the search looks into that list too
+        $shown = Lists::page(SchoolClass::query()
+            ->where('academic_year', $year)
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('class_name', 'like', "%{$search}%")->orWhere('section', 'like', "%{$search}%")->orWhere('subjects', 'like', "%{$search}%")))
+            ->orderBy('class_name')
+            ->orderBy('section')
+            ->orderBy('id'), 8);
+
         $assignments = ClassSubjectTeacher::query()
             ->whereIn('class_id', $classes->pluck('id'))
             ->whereNull('ends_on')
             ->get()
             ->groupBy('class_id');
 
-        $payload = $classes->map(function (SchoolClass $c) use ($assignments) {
+        $payload = $shown->through(function (SchoolClass $c) use ($assignments) {
             $bySubject = ($assignments->get($c->id) ?? collect())->sortBy('id')->groupBy('subject');
 
             return [
@@ -53,7 +63,7 @@ class SubjectTeacherController extends Controller
                     'teacher_id'  => $bySubject->get($subject)?->first()?->teacher_id,
                 ])->values(),
             ];
-        })->values();
+        });
 
         $teachers = Employee::teacherOptions();
 
@@ -66,7 +76,12 @@ class SubjectTeacherController extends Controller
             ->groupBy('teacher_id')
             ->pluck('total', 'teacher_id');
 
+        $unassigned = $classes->sum(fn (SchoolClass $c) => collect($c->subjects ?? [])
+            ->diff(($assignments->get($c->id) ?? collect())->pluck('subject'))->count());
+
         return Inertia::render('SubjectTeachers', [
+            'filters'  => ['search' => $search],
+            'unassigned' => $unassigned,
             'year'     => $year,
             'years'    => $years,
             'classes'  => $payload,

@@ -92,7 +92,6 @@ const shiftName = (id) => props.shifts.find((s) => s.id === id)?.name
                     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">The bell schedule every routine is built on. Shifts that run at different times can have their own periods.</p>
                 </header>
 
-                <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" role="status">{{ flash.success }}</div>
                 <div v-if="errors.periods || errors.days" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" role="alert">{{ errors.periods || errors.days }}</div>
 
                 <!-- working days -->

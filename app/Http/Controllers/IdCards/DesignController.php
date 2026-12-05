@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Support\Lists;
 use Inertia\Inertia;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
@@ -30,9 +31,15 @@ class DesignController extends Controller
     {
         $this->allow($request);
 
+        $type = array_key_exists((string) $request->input('type'), CardDesign::TYPES) ? (string) $request->input('type') : 'student';
+        $search = trim((string) $request->input('search'));
+        $query = CardDesign::where('type', $type)
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+            ->orderByDesc('is_default')->orderBy('name')->orderBy('id');
+
         return Inertia::render('IdCards/Designs', [
-            'designs' => CardDesign::orderBy('type')->orderByDesc('is_default')->orderBy('name')->get()
-                ->map(fn (CardDesign $d) => ['id' => $d->id, 'name' => $d->name, 'type' => $d->type, 'layout' => $d->layout, 'is_default' => $d->is_default, 'updated' => $d->updated_at->format('d M Y')]),
+            'designs' => Lists::page($query, 8)->through(fn (CardDesign $d) => ['id' => $d->id, 'name' => $d->name, 'type' => $d->type, 'layout' => $d->layout, 'is_default' => $d->is_default, 'updated' => $d->updated_at->format('d M Y')]),
+            'filters' => ['type' => $type, 'search' => $search],
             'school'  => $this->people->school(),
         ]);
     }

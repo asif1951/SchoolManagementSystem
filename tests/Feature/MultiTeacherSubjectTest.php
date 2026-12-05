@@ -97,7 +97,7 @@ class MultiTeacherSubjectTest extends TestCase
         $this->assertSame(2, $this->open()->count());
 
         $this->actingAs($this->admin)->get(route('subject-teachers.index', ['year' => (string) $this->class->academic_year]))
-            ->assertInertia(fn (Assert $p) => $p->where('classes.0.subjects.0.teacher_ids', [$this->physics->employeeId(), $this->chemistry->employeeId()]));
+            ->assertInertia(fn (Assert $p) => $p->where('classes.data.0.subjects.0.teacher_ids', [$this->physics->employeeId(), $this->chemistry->employeeId()]));
 
         $post(['teacher_id' => $this->physics->employeeId()])->assertSessionHas('success');             // the older single form
         $this->assertSame([$this->physics->employeeId()], $this->open()->pluck('teacher_id')->all());

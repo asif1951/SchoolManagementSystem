@@ -1,4 +1,5 @@
 <script setup>
+import { toast as say } from '@/toast'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
@@ -17,31 +18,7 @@ const page = usePage()
 // ============================================================
 // TOAST SYSTEM (inline)
 // ============================================================
-const toasts = ref([])
-let toastId = 0
-
-const showToast = (message, type = 'success') => {
-    const isDuplicate = toasts.value.some(
-        t => t.message === message && t.type === type
-    )
-    if (isDuplicate) return
-
-    const id = ++toastId
-    toasts.value.push({ id, message, type })
-    setTimeout(() => {
-        toasts.value = toasts.value.filter(t => t.id !== id)
-    }, 3500)
-}
-
-const removeToast = (id) => {
-    toasts.value = toasts.value.filter(t => t.id !== id)
-}
-
-watch(() => props.flash, (flash) => {
-    if (flash?.success) showToast(flash.success, 'success')
-    if (flash?.error) showToast(flash.error, 'error')
-    if (flash?.warning) showToast(flash.warning, 'warning')
-}, { deep: true, immediate: true })
+const showToast = (message, type = 'success') => say(message, type)
 
 // ============================================================
 // STATE
@@ -243,55 +220,6 @@ onBeforeUnmount(() => {
 
             <!-- ═══ TOAST CONTAINER ═══ -->
             <div class="fixed top-20 right-4 z-[9999] flex flex-col gap-2 w-[320px] max-w-[calc(100vw-2rem)] pointer-events-none">
-                <TransitionGroup
-                    enter-active-class="transition duration-300 ease-out"
-                    enter-from-class="opacity-0 translate-x-8"
-                    enter-to-class="opacity-100 translate-x-0"
-                    leave-active-class="transition duration-200 ease-in"
-                    leave-from-class="opacity-100 translate-x-0"
-                    leave-to-class="opacity-0 translate-x-8"
-                    move-class="transition duration-200"
-                >
-                    <div
-                        v-for="toast in toasts"
-                        :key="toast.id"
-                        class="pointer-events-auto flex items-start gap-3 rounded-xl border shadow-lg backdrop-blur-sm px-4 py-3"
-                        :class="{
-                            'bg-emerald-50 dark:bg-emerald-900/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200': toast.type === 'success',
-                            'bg-rose-50 dark:bg-rose-900/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200': toast.type === 'error',
-                            'bg-amber-50 dark:bg-amber-900/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200': toast.type === 'warning',
-                        }"
-                    >
-                        <div
-                            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white text-xs font-bold"
-                            :class="{
-                                'bg-emerald-500': toast.type === 'success',
-                                'bg-rose-500': toast.type === 'error',
-                                'bg-amber-500': toast.type === 'warning',
-                            }"
-                        >
-                            <svg v-if="toast.type === 'success'" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
-                            </svg>
-                            <svg v-else-if="toast.type === 'error'" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                            <svg v-else class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 9v2m0 4h.01" />
-                            </svg>
-                        </div>
-                        <p class="flex-1 text-sm font-medium leading-snug pt-0.5">{{ toast.message }}</p>
-                        <button
-                            type="button"
-                            @click="removeToast(toast.id)"
-                            class="shrink-0 rounded-md p-0.5 text-current/70 hover:bg-black/5 dark:hover:bg-white/10 transition"
-                        >
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-                </TransitionGroup>
             </div>
 
             <!-- ═══ HEADER ═══ -->

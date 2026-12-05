@@ -1,10 +1,12 @@
 <script setup>
+import Pager from '@/Components/Pager.vue'
+import { toast as say } from '@/toast'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Head, useForm, usePage, router, Link } from '@inertiajs/vue3'
 import { ref, computed, watch, onMounted } from 'vue'
 
 const props = defineProps({
-    events: { type: Array, default: () => [] },
+    events: { type: Object, required: true },
     filters: { type: Object, default: () => ({}) },
 })
 
@@ -34,19 +36,7 @@ const form = useForm({
 // ============================================================
 // INLINE TOAST
 // ============================================================
-const toast = ref({ show: false, message: '', type: 'success' })
-let toastTimeout = null
-
-const showToast = (message, type = 'success') => {
-    if (toastTimeout) clearTimeout(toastTimeout)
-    toast.value = { show: true, message, type }
-    toastTimeout = setTimeout(() => (toast.value.show = false), 3500)
-}
-
-onMounted(() => {
-    if (page.props.flash?.success) showToast(page.props.flash.success, 'success')
-    if (page.props.flash?.error) showToast(page.props.flash.error, 'error')
-})
+const showToast = (message, type = 'success') => say(message, type)
 
 // ============================================================
 // OPEN MODAL — Create
@@ -272,41 +262,6 @@ const statusMeta = (status) => {
 
             <div class="relative w-full">
 
-                <!-- INLINE TOAST -->
-                <Transition
-                    enter-active-class="transition ease-out duration-300"
-                    enter-from-class="opacity-0 -translate-y-3 scale-[0.98]"
-                    enter-to-class="opacity-100 translate-y-0 scale-100"
-                    leave-active-class="transition ease-in duration-200"
-                    leave-from-class="opacity-100 translate-y-0 scale-100"
-                    leave-to-class="opacity-0 -translate-y-3 scale-[0.98]"
-                >
-                    <div
-                        v-if="toast.show"
-                        :class="[
-                            'mb-4 sm:mb-6 flex items-start gap-3 rounded-2xl border-2 p-3 sm:p-4 shadow-lg backdrop-blur-sm',
-                            toast.type === 'success' ? 'bg-emerald-50/90 dark:bg-emerald-900/40 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200' : '',
-                            toast.type === 'error'   ? 'bg-rose-50/90 dark:bg-rose-900/40 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200' : '',
-                            toast.type === 'info'    ? 'bg-blue-50/90 dark:bg-blue-900/40 border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-200' : '',
-                        ]"
-                    >
-                        <span class="text-xl flex-shrink-0 leading-none mt-0.5">
-                            {{ toast.type === 'success' ? '✅' : toast.type === 'error' ? '❌' : 'ℹ️' }}
-                        </span>
-                        <p class="text-xs sm:text-sm font-semibold flex-1 break-words leading-relaxed">
-                            {{ toast.message }}
-                        </p>
-                        <button
-                            type="button"
-                            @click="toast.show = false"
-                            class="flex-shrink-0 rounded-lg p-1 transition text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
-                        >
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-                </Transition>
 
                 <!-- PAGE HEADER -->
                 <div class="mb-5 sm:mb-6 lg:mb-8">
@@ -395,7 +350,7 @@ const statusMeta = (status) => {
                 </div>
 
                 <!-- EMPTY STATE -->
-                <div v-if="events.length === 0" class="rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-100 dark:border-slate-800 shadow-sm p-8 sm:p-16 text-center transition-colors duration-300">
+                <div v-if="events.data.length === 0" class="rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-100 dark:border-slate-800 shadow-sm p-8 sm:p-16 text-center transition-colors duration-300">
                     <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-purple-100 to-pink-100 dark:from-purple-900/50 dark:to-pink-900/50 mb-4">
                         <svg class="h-10 w-10 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -418,7 +373,7 @@ const statusMeta = (status) => {
                 <!-- EVENTS GRID -->
                 <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                     <div
-                        v-for="event in events"
+                        v-for="event in events.data"
                         :key="event.id"
                         class="group relative overflow-hidden rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-purple-200 dark:hover:border-purple-700 transition-all duration-300"
                     >
@@ -514,6 +469,8 @@ const statusMeta = (status) => {
                         </div>
                     </div>
                 </div>
+
+                <Pager :page="events" />
 
                 <!-- ============================================= -->
                 <!-- CREATE / EDIT MODAL -->

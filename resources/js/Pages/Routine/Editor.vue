@@ -1,4 +1,5 @@
 <script setup>
+import { toast as say } from '@/toast'
 /**
  * The routine of one class. Everything done in the table (drag and drop, swap, place, empty) stays on this screen until
  * "Save changes" is pressed: nothing is sent to the server while arranging, so it is instant. The rules (a teacher is
@@ -114,13 +115,7 @@ const labelCell = (text) => ({ subject: text, short: null, is_subject: false, te
 const freeTeacher = (s, day, period) => (s.teachers || []).find((t) => !busyFor(day, period, t.id))
 
 // ---- messages ---------------------------------------------------------------------------------------------------------
-const toast = ref(null)            // { type, text }
-let toastTimer = null
-const notify = (type, text) => {
-    toast.value = { type, text }
-    clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => { toast.value = null }, type === 'error' ? 9000 : 3500)
-}
+const notify = (type, text) => say(text, type)
 
 // ---- drag and drop ----------------------------------------------------------------------------------------------------
 // Our own dragging (pointer events), so the card that follows the mouse is solid and sharp, and drops are exact.
@@ -294,7 +289,6 @@ onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKey)
     window.removeEventListener('beforeunload', beforeUnload)
     stopWatchingVisits?.()
-    clearTimeout(toastTimer)
     cancelDrag()
 })
 
@@ -367,8 +361,6 @@ const periodSourceText = computed(() => ({ class: 'its own periods', shift: 'the
                     </div>
                 </section>
 
-                <div v-if="flash.success" class="mb-3 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" role="status">{{ flash.success }}</div>
-                <div v-if="flash.error" class="mb-3 rounded-md border border-l-4 border-slate-200 border-l-amber-500 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" role="alert">{{ flash.error }}</div>
                 <div v-if="pageError" class="mb-3 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900" role="alert">{{ pageError }}</div>
 
                 <p v-if="!teaching.length" class="panel px-4 py-10 text-center text-sm text-slate-500">
@@ -567,11 +559,6 @@ const periodSourceText = computed(() => ({ class: 'its own periods', shift: 'the
             </div>
         </aside>
 
-        <div v-if="toast" class="fixed right-4 z-[60] flex max-w-sm items-start gap-3 rounded-md border border-l-4 border-slate-200 bg-white px-4 py-3 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900"
-             :class="[toast.type === 'error' ? 'border-l-red-600' : 'border-l-green-600', dirty ? 'bottom-20' : 'bottom-4']" :role="toast.type === 'error' ? 'alert' : 'status'">
-            <span>{{ toast.text }}</span>
-            <button type="button" class="text-slate-400 hover:text-slate-700" aria-label="Dismiss" @click="toast = null">×</button>
-        </div>
 
         <!-- whole-routine dialogs -->
         <div v-if="dialog" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-8" @mousedown.self="dialog = null">

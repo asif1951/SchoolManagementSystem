@@ -166,8 +166,6 @@ const num = (n) => (mode.value === 'bangla' ? digits(n) : n)
                     </div>
                 </header>
 
-                <div v-if="flash.success" class="mb-3 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900" role="status">{{ flash.success }}</div>
-                <div v-if="flash.error" class="mb-3 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900" role="alert">{{ flash.error }}</div>
 
                 <section class="panel mb-3 flex flex-wrap items-center gap-3 p-3">
                     <div class="flex gap-1" role="tablist" aria-label="View">

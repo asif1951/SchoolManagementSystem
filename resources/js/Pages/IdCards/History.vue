@@ -43,7 +43,6 @@ const small = 'rounded-md border border-slate-300 px-2.5 py-1 text-xs font-mediu
                     <p class="mt-1 text-sm text-slate-500">Every card that was issued. View or reprint it as it was, or cancel a lost or wrong one.</p>
                 </header>
 
-                <div v-if="flash" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash }}</div>
 
                 <section class="mb-3 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">
                     <div><label :class="label" for="q">Search serial, ID or name</label><input id="q" v-model="f.q" type="search" :class="input" /></div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContactMessage;
+use App\Support\Lists;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -30,7 +31,7 @@ class ContactMessageController extends Controller
             $query->where('status', $request->status);
         }
 
-        $messages = $query->orderBy('created_at', 'desc')->get();
+        $messages = Lists::page($query->orderByDesc('created_at')->orderByDesc('id'), 15);
 
         return Inertia::render('WebsiteManagement/Messages', [
             'messages' => $messages,

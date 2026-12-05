@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notice;
+use App\Support\Lists;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -22,10 +23,7 @@ class NoticeController extends Controller
             $query->where('status', $request->status);
         }
 
-        $notices = $query
-            ->orderBy('featured', 'desc')
-            ->orderBy('notice_date', 'desc')
-            ->get();
+        $notices = Lists::page($query->orderByDesc('featured')->orderByDesc('notice_date')->orderByDesc('id'), 10);
 
         return Inertia::render('WebsiteManagement/Notices', [
             'notices' => $notices,

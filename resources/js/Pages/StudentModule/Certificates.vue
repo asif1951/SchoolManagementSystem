@@ -68,7 +68,6 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
                     <LanguageSwitch />
                 </header>
 
-                <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash.success }}</div>
 
                 <section v-if="can.issue" class="mb-4 rounded-md border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                     <h2 class="text-sm font-semibold">{{ t('cert_issue') }}</h2>

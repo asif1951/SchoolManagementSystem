@@ -1,8 +1,8 @@
 <script setup>
+import { toast as say } from '@/toast'
 /** The frame of every exam screen: heading, the year → exam → class choice, messages. */
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { Head, router, usePage } from '@inertiajs/vue3'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { Head, router } from '@inertiajs/vue3'
 
 const props = defineProps({
     title: { type: String, required: true }, subtitle: { type: String, default: '' },
@@ -11,13 +11,7 @@ const props = defineProps({
     needClass: Boolean, hideClass: Boolean, classOptional: Boolean,
 })
 const go = (params) => router.get(window.route(props.route), Object.fromEntries(Object.entries(params).filter(([, v]) => v)), { preserveScroll: true })
-const page = usePage()
-const toast = ref(null)
-let timer = null
-const notify = (text, type = 'success') => { toast.value = { text, type }; clearTimeout(timer); timer = setTimeout(() => { toast.value = null }, type === 'error' ? 12000 : 4000) }
-watch(() => page.props.flash, (f) => { if (f?.error) notify(f.error, 'error'); else if (f?.success) notify(f.success) }, { immediate: true, deep: true })
-const off = router.on('error', (e) => notify(Object.values(e.detail.errors)[0], 'error'))
-onBeforeUnmount(() => { off(); clearTimeout(timer) })
+const notify = (text, type = 'success') => say(text, type)
 defineExpose({ notify })
 </script>
 
@@ -43,11 +37,6 @@ defineExpose({ notify })
                 <p v-else-if="route && needClass && !classId" class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">{{ classes.length ? 'Choose a class to continue.' : 'No class of this exam is available to you.' }}</p>
                 <slot v-else />
             </div>
-        </div>
-        <div v-if="toast" class="fixed left-3 right-3 top-20 z-[70] flex items-start gap-3 rounded-md border border-l-4 border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-lg sm:left-auto sm:max-w-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-             :class="toast.type === 'error' ? 'border-l-red-600' : 'border-l-green-600'" :role="toast.type === 'error' ? 'alert' : 'status'">
-            <span class="min-w-0 flex-1">{{ toast.text }}</span>
-            <button type="button" class="text-slate-400 hover:text-slate-700" aria-label="Close" @click="toast = null">×</button>
         </div>
     </AuthenticatedLayout>
 </template>

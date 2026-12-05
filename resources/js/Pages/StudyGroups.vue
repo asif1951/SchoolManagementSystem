@@ -1,13 +1,17 @@
 <script setup>
+import Pager from '@/Components/Pager.vue';
+import { useFilters } from '@/composables/useFilters';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
-defineProps({
-    groups: { type: Array,  default: () => [] },
+const props = defineProps({
+    groups: { type: Object, required: true },
+    filters: { type: Object, required: true },
     flash:  { type: Object, default: () => ({}) },
 });
 
+const filters = useFilters('study-groups.index', props.filters);
 const showForm = ref(false);
 const editing  = ref(null);
 
@@ -66,11 +70,14 @@ const remove = (g) => {
                 <button type="button" class="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow hover:bg-indigo-500" @click="openAdd">+ Add group</button>
             </div>
 
-            <div v-if="flash?.success" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/20 dark:text-emerald-300">{{ flash.success }}</div>
-            <div v-if="flash?.error" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 dark:border-red-800/60 dark:bg-red-900/20 dark:text-red-300">{{ flash.error }}</div>
+
+            <div class="mb-4 flex flex-wrap gap-3">
+                <input v-model="filters.search" type="search" placeholder="Search groups…" aria-label="Search groups" class="rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-3.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white w-full sm:w-64" />
+                <select v-model="filters.status" aria-label="Status" class="rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-9 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white"><option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+            </div>
 
             <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <article v-for="g in groups" :key="g.id" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900" :class="g.is_active ? '' : 'opacity-60'">
+                <article v-for="g in groups.data" :key="g.id" class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900" :class="g.is_active ? '' : 'opacity-60'">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <h2 class="text-lg font-bold text-slate-800 dark:text-white">{{ g.name }}</h2>
@@ -89,10 +96,11 @@ const remove = (g) => {
                     </div>
                 </article>
 
-                <p v-if="!groups.length" class="col-span-full rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 dark:border-slate-700">
-                    No groups yet. Add Science, Commerce, Arts — or any group your school has.
+                <p v-if="!groups.data.length" class="col-span-full rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 dark:border-slate-700">
+                    {{ filters.search || filters.status ? 'No group matches.' : 'No groups yet. Add Science, Commerce, Arts — or any group your school has.' }}
                 </p>
             </div>
+            <Pager :page="groups" />
         </div>
 
         <div v-if="showForm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click.self="showForm = false">

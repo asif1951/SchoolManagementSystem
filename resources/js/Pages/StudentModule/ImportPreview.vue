@@ -49,7 +49,6 @@ const card = 'rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-
                     <LanguageSwitch />
                 </header>
 
-                <div v-if="flash.error" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-red-500 dark:bg-slate-900" role="alert">{{ flash.error }}</div>
 
                 <div class="grid grid-cols-3 gap-3">
                     <div :class="card"><p class="text-xs text-slate-500">{{ t('rows_total') }}</p><p class="text-2xl font-semibold tabular-nums">{{ batch.total }}</p></div>

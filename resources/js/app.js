@@ -31,7 +31,9 @@ installSearchableSelects();
 
 import { createInertiaApp } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
-import { createApp, h } from 'vue';
+import { createApp, Fragment, h } from 'vue';
+import Toaster from './Components/Toaster.vue';
+import { listen } from './toast';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 
 createInertiaApp({
@@ -42,7 +44,9 @@ createInertiaApp({
             import.meta.glob('./Pages/**/*.vue'),
         ),
     setup({ el, App, props, plugin }) {
-        return createApp({ render: () => h(App, props) })
+        listen(props.initialPage.props);
+
+        return createApp({ render: () => h(Fragment, [h(App, props), h(Toaster)]) })
             .use(plugin)
             .use(ZiggyVue)
             .mount(el);

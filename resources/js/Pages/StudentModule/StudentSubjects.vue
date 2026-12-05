@@ -60,7 +60,6 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
                     <LanguageSwitch />
                 </header>
 
-                <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash.success }}</div>
                 <div v-if="flash.error || errors.optional || errors.group || errors.student || errors.students" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-red-500 dark:bg-slate-900" role="alert">{{ flash.error || errors.optional || errors.group || errors.student || errors.students }}</div>
 
                 <section class="mb-4 grid grid-cols-1 gap-3 rounded-md border border-slate-200 bg-white p-4 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">

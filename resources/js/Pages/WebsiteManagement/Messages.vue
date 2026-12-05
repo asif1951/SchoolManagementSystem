@@ -1,10 +1,12 @@
 <script setup>
+import Pager from '@/Components/Pager.vue'
+import { toast as say } from '@/toast'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Head, useForm, usePage, router, Link } from '@inertiajs/vue3'
 import { ref, computed, watch, onMounted } from 'vue'
 
 const props = defineProps({
-    messages: { type: Array, default: () => [] },
+    messages: { type: Object, required: true },
     filters: { type: Object, default: () => ({}) },
     stats: { type: Object, default: () => ({}) },
 })
@@ -24,28 +26,16 @@ const replyingTo = ref(null)
 // ============================================================
 // INLINE TOAST
 // ============================================================
-const toast = ref({ show: false, message: '', type: 'success' })
-let toastTimeout = null
-
-const showToast = (message, type = 'success') => {
-    if (toastTimeout) clearTimeout(toastTimeout)
-    toast.value = { show: true, message, type }
-    toastTimeout = setTimeout(() => (toast.value.show = false), 3500)
-}
-
-onMounted(() => {
-    if (page.props.flash?.success) showToast(page.props.flash.success, 'success')
-    if (page.props.flash?.error) showToast(page.props.flash.error, 'error')
-})
+const showToast = (message, type = 'success') => say(message, type)
 
 // ============================================================
 // STATS COMPUTED
 // ============================================================
 const stats = computed(() => ({
-    total:     props.stats?.total     ?? props.messages.length,
-    unread:    props.stats?.unread    ?? props.messages.filter(m => m.status === 'new').length,
-    read:      props.stats?.read      ?? props.messages.filter(m => m.status === 'read').length,
-    replied:   props.stats?.replied   ?? props.messages.filter(m => m.status === 'replied').length,
+    total:     props.stats?.total     ?? props.messages.data.length,
+    unread:    props.stats?.unread    ?? props.messages.data.filter(m => m.status === 'new').length,
+    read:      props.stats?.read      ?? props.messages.data.filter(m => m.status === 'read').length,
+    replied:   props.stats?.replied   ?? props.messages.data.filter(m => m.status === 'replied').length,
 }))
 
 // ============================================================
@@ -228,41 +218,6 @@ const formatShortDate = (dt) => {
 
             <div class="relative w-full">
 
-                <!-- INLINE TOAST -->
-                <Transition
-                    enter-active-class="transition ease-out duration-300"
-                    enter-from-class="opacity-0 -translate-y-3 scale-[0.98]"
-                    enter-to-class="opacity-100 translate-y-0 scale-100"
-                    leave-active-class="transition ease-in duration-200"
-                    leave-from-class="opacity-100 translate-y-0 scale-100"
-                    leave-to-class="opacity-0 -translate-y-3 scale-[0.98]"
-                >
-                    <div
-                        v-if="toast.show"
-                        :class="[
-                            'mb-4 sm:mb-6 flex items-start gap-3 rounded-2xl border-2 p-3 sm:p-4 shadow-lg backdrop-blur-sm',
-                            toast.type === 'success' ? 'bg-emerald-50/90 border-emerald-300 text-emerald-800 dark:bg-emerald-950/80 dark:border-emerald-700 dark:text-emerald-200' : '',
-                            toast.type === 'error'   ? 'bg-rose-50/90 border-rose-300 text-rose-800 dark:bg-rose-950/80 dark:border-rose-700 dark:text-rose-200' : '',
-                            toast.type === 'info'    ? 'bg-blue-50/90 border-blue-300 text-blue-800 dark:bg-blue-950/80 dark:border-blue-700 dark:text-blue-200' : '',
-                        ]"
-                    >
-                        <span class="text-xl flex-shrink-0 leading-none mt-0.5">
-                            {{ toast.type === 'success' ? '✅' : toast.type === 'error' ? '❌' : 'ℹ️' }}
-                        </span>
-                        <p class="text-xs sm:text-sm font-semibold flex-1 break-words leading-relaxed">
-                            {{ toast.message }}
-                        </p>
-                        <button
-                            type="button"
-                            @click="toast.show = false"
-                            class="flex-shrink-0 rounded-lg p-1 transition text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-                        >
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-                </Transition>
 
                 <!-- PAGE HEADER -->
                 <div class="mb-5 sm:mb-6 lg:mb-8">
@@ -395,7 +350,7 @@ const formatShortDate = (dt) => {
                 </div>
 
                 <!-- EMPTY STATE -->
-                <div v-if="messages.length === 0" class="rounded-2xl bg-white/80 backdrop-blur-sm border border-slate-100 shadow-sm p-8 sm:p-16 text-center dark:bg-slate-900/80 dark:border-slate-800">
+                <div v-if="messages.data.length === 0" class="rounded-2xl bg-white/80 backdrop-blur-sm border border-slate-100 shadow-sm p-8 sm:p-16 text-center dark:bg-slate-900/80 dark:border-slate-800">
                     <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-100 to-indigo-100 mb-4 dark:from-blue-900/40 dark:to-indigo-900/40">
                         <svg class="h-10 w-10 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
@@ -420,7 +375,7 @@ const formatShortDate = (dt) => {
 
                     <!-- Message rows -->
                     <div
-                        v-for="msg in messages"
+                        v-for="msg in messages.data"
                         :key="msg.id"
                         :class="[
                             'group relative border-b border-slate-100 transition hover:bg-blue-50/40 dark:border-slate-800 dark:hover:bg-slate-800/40',
@@ -545,6 +500,8 @@ const formatShortDate = (dt) => {
                         </div>
                     </div>
                 </div>
+
+                <Pager :page="messages" />
 
                 <!-- ============================================= -->
                 <!-- VIEW MESSAGE MODAL -->

@@ -116,8 +116,6 @@ const countOff = 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-
                     </div>
                 </header>
 
-                <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900">{{ flash.success }}</div>
-                <div v-if="flash.error" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-red-500 dark:bg-slate-900">{{ flash.error }}</div>
 
                 <!-- quick filters: Total / Online / Offline / Class-wise (counts come from the server) -->
                 <section class="mb-4" :aria-label="t('quick_filters')">

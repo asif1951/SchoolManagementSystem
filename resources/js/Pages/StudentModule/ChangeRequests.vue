@@ -67,7 +67,6 @@ const tabClass = (s) => (props.status === s
                     <LanguageSwitch />
                 </header>
 
-                <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash.success }}</div>
 
                 <DuplicatePanel
                     :duplicate="duplicate"

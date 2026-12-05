@@ -1,42 +1,29 @@
 <script setup>
+import Pager from '@/Components/Pager.vue';
+import { useFilters } from '@/composables/useFilters';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
 const props = defineProps({
     year:     { type: String, required: true },
     years:    { type: Array,  default: () => [] },
-    classes:  { type: Array,  default: () => [] },
+    classes:  { type: Object, required: true },
+    filters:  { type: Object, required: true },
+    unassigned: { type: Number, default: 0 },
     teachers: { type: Array,  default: () => [] },
     flash:    { type: Object, default: () => ({}) },
 });
 
-const search  = ref('');
+const filters = useFilters('subject-teachers.index', { year: props.year, search: props.filters.search });
 const history = ref({ open: false, title: '', rows: [], loading: false });
 
-const changeYear = (event) => {
-    router.get(route('subject-teachers.index'), { year: event.target.value }, { preserveScroll: true });
-};
-
 // the whole list of a subject's teachers is saved at once, as soon as it changes
-// what just happened, shown where you are looking (the page can be long, the banner at the top is out of sight)
-const toast = ref(null);
-let toastTimer = null;
-const notify = (type, text) => {
-    toast.value = { type, text };
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.value = null; }, 6000);
-};
 
 const save = (classId, subject, ids) => {
     router.post(route('subject-teachers.assign'), { class_id: classId, subject, teacher_ids: ids }, {
         preserveScroll: true,
         preserveState: true,
-        onSuccess: (page) => {
-            const f = page.props.flash || {};
-            f.error ? notify('error', f.error) : notify('success', f.success || 'Saved.');
-        },
-        onError: (errors) => notify('error', Object.values(errors)[0] || 'The teachers could not be saved.'),
     });
 };
 const add = (c, s, event) => {
@@ -47,18 +34,6 @@ const add = (c, s, event) => {
 const remove = (c, s, id) => save(c.id, s.name, s.teacher_ids.filter((x) => x !== id));
 const nameOf = (id) => props.teachers.find((t) => t.id === id)?.name ?? 'Teacher';
 const free = (s) => props.teachers.filter((t) => !s.teacher_ids.includes(t.id));
-
-const visibleClasses = computed(() => {
-    const q = search.value.trim().toLowerCase();
-    if (!q) return props.classes;
-
-    return props.classes.filter((c) =>
-        `${c.class_name} ${c.section ?? ''}`.toLowerCase().includes(q)
-        || c.subjects.some((s) => s.name.toLowerCase().includes(q)));
-});
-
-const unassignedCount = computed(() =>
-    props.classes.reduce((sum, c) => sum + c.subjects.filter((s) => !s.teacher_ids.length).length, 0));
 
 const label = (c) => `${c.class_label || c.class_name}${c.section_label || c.section ? ' — ' + (c.section_label || c.section) : ''}`;
 
@@ -90,31 +65,29 @@ const showHistory = async (c) => {
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
-                    <input v-model="search" type="search" placeholder="Search class or subject…"
+                    <input v-model="filters.search" type="search" placeholder="Search class or subject…"
                            class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-                    <select :value="year" @change="changeYear"
+                    <select v-model="filters.year" aria-label="Academic year"
                             class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white">
                         <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
                     </select>
                 </div>
             </div>
 
-            <div v-if="flash?.success" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-900/20 dark:text-emerald-300">{{ flash.success }}</div>
-            <div v-if="flash?.error" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 dark:border-red-800/60 dark:bg-red-900/20 dark:text-red-300">{{ flash.error }}</div>
 
-            <div v-if="unassignedCount" class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-                {{ unassignedCount }} subject(s) in {{ year }} have no teacher yet — their class teachers will enter those marks.
+            <div v-if="unassigned" class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+                {{ unassigned }} subject(s) in {{ year }} have no teacher yet — their class teachers will enter those marks.
             </div>
 
             <div class="grid gap-6 lg:grid-cols-[1fr_260px]">
 
                 <!-- classes -->
                 <div class="space-y-4">
-                    <div v-if="!visibleClasses.length" class="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 dark:border-slate-700">
+                    <div v-if="!classes.data.length" class="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 dark:border-slate-700">
                         No classes found for {{ year }}.
                     </div>
 
-                    <section v-for="c in visibleClasses" :key="c.id"
+                    <section v-for="c in classes.data" :key="c.id"
                              class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-5">
                         <header class="mb-3 flex flex-wrap items-center justify-between gap-2">
                             <div>
@@ -148,6 +121,7 @@ const showHistory = async (c) => {
                             </div>
                         </div>
                     </section>
+                    <Pager :page="classes" />
                 </div>
 
                 <!-- workload -->
@@ -165,12 +139,6 @@ const showHistory = async (c) => {
                     </ul>
                 </aside>
             </div>
-        </div>
-
-        <div v-if="toast" class="fixed bottom-4 right-4 z-50 max-w-sm rounded-md border border-l-4 border-slate-200 bg-white px-4 py-3 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900"
-             :class="toast.type === 'error' ? 'border-l-red-600' : 'border-l-green-600'" :role="toast.type === 'error' ? 'alert' : 'status'">
-            {{ toast.text }}
-            <button type="button" class="ml-2 text-slate-400 hover:text-slate-700" aria-label="Dismiss" @click="toast = null">×</button>
         </div>
 
         <!-- history modal -->

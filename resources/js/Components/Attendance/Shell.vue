@@ -1,8 +1,9 @@
 <script setup>
+import { toast as say } from '@/toast'
 /** The frame every attendance screen shares: the pages of the module, heading, language and calendar, messages. */
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useT } from '@/composables/useT'
 import { useCalendarMode } from '@/lib/attendance'
 
@@ -23,12 +24,7 @@ const tabs = computed(() => [
     ['settings', 'attendance.settings', '/attendance/settings', can('attendance.settings')],
 ].filter((x) => x[3]))
 
-const toast = ref(null)
-let timer = null
-const notify = (text, type = 'success') => { toast.value = { text, type }; clearTimeout(timer); timer = setTimeout(() => { toast.value = null }, type === 'error' ? 9000 : 3500) }
-watch(() => page.props.flash, (f) => { if (f?.error) notify(f.error, 'error'); else if (f?.success) notify(f.success) }, { immediate: true, deep: true })
-const off = router.on('error', (e) => notify(Object.values(e.detail.errors)[0], 'error'))
-onBeforeUnmount(() => { off(); clearTimeout(timer) })
+const notify = (text, type = 'success') => say(text, type)
 const setLocale = (l) => router.post(route('locale'), { locale: l }, { preserveScroll: true })
 defineExpose({ notify })
 </script>
@@ -62,11 +58,6 @@ defineExpose({ notify })
                 </header>
                 <slot />
             </div>
-        </div>
-        <div v-if="toast" class="fixed bottom-4 left-3 right-3 z-[70] flex items-start gap-3 rounded-md border border-l-4 border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-lg sm:left-auto sm:max-w-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-             :class="toast.type === 'error' ? 'border-l-red-600' : 'border-l-green-600'" :role="toast.type === 'error' ? 'alert' : 'status'">
-            <span class="min-w-0 flex-1">{{ toast.text }}</span>
-            <button type="button" class="text-slate-400 hover:text-slate-700" :aria-label="t('close')" @click="toast = null">×</button>
         </div>
     </AuthenticatedLayout>
 </template>

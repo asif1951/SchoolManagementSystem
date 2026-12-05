@@ -1,4 +1,5 @@
 <script setup>
+import { toast as say } from '@/toast'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Head, useForm, usePage, Link } from '@inertiajs/vue3'
 import { ref, computed, watch, onMounted } from 'vue'
@@ -105,19 +106,7 @@ const removeImage = () => {
 // ============================================================
 // INLINE TOAST
 // ============================================================
-const toast = ref({ show: false, message: '', type: 'success' })
-let toastTimeout = null
-
-const showToast = (message, type = 'success') => {
-    if (toastTimeout) clearTimeout(toastTimeout)
-    toast.value = { show: true, message, type }
-    toastTimeout = setTimeout(() => (toast.value.show = false), 3500)
-}
-
-onMounted(() => {
-    if (page.props.flash?.success) showToast(page.props.flash.success, 'success')
-    if (page.props.flash?.error) showToast(page.props.flash.error, 'error')
-})
+const showToast = (message, type = 'success') => say(message, type)
 
 // ============================================================
 // FIELD LABELS + WATCHERS
@@ -221,41 +210,6 @@ const submit = () => {
 
             <div class="relative w-full">
 
-                <!-- INLINE TOAST -->
-                <Transition
-                    enter-active-class="transition ease-out duration-300"
-                    enter-from-class="opacity-0 -translate-y-3 scale-[0.98]"
-                    enter-to-class="opacity-100 translate-y-0 scale-100"
-                    leave-active-class="transition ease-in duration-200"
-                    leave-from-class="opacity-100 translate-y-0 scale-100"
-                    leave-to-class="opacity-0 -translate-y-3 scale-[0.98]"
-                >
-                    <div
-                        v-if="toast.show"
-                        :class="[
-                            'mb-4 sm:mb-6 flex items-start gap-3 rounded-2xl border-2 p-3 sm:p-4 shadow-lg backdrop-blur-sm',
-                            toast.type === 'success' ? 'bg-emerald-50/90 dark:bg-emerald-900/40 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200' : '',
-                            toast.type === 'error'   ? 'bg-rose-50/90 dark:bg-rose-900/40 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200' : '',
-                            toast.type === 'info'    ? 'bg-blue-50/90 dark:bg-blue-900/40 border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-200' : '',
-                        ]"
-                    >
-                        <span class="text-xl flex-shrink-0 leading-none mt-0.5">
-                            {{ toast.type === 'success' ? '✅' : toast.type === 'error' ? '❌' : 'ℹ️' }}
-                        </span>
-                        <p class="text-xs sm:text-sm font-semibold flex-1 break-words leading-relaxed">
-                            {{ toast.message }}
-                        </p>
-                        <button
-                            type="button"
-                            @click="toast.show = false"
-                            class="flex-shrink-0 rounded-lg p-1 transition text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
-                        >
-                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-                </Transition>
 
                 <form @submit.prevent="submit" class="space-y-4 sm:space-y-6">
 

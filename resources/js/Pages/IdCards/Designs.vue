@@ -1,16 +1,17 @@
 <script setup>
+import Pager from '@/Components/Pager.vue'
+import { useFilters } from '@/composables/useFilters'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import CardFace from '@/Components/IdCards/CardFace.vue'
-import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import { FONT_HREF, THEMES, TYPES, preset, sample } from '@/idcards/core'
 
-const props = defineProps({ designs: { type: Array, required: true }, school: { type: Object, required: true } })
+const props = defineProps({ designs: { type: Object, required: true }, filters: { type: Object, required: true }, school: { type: Object, required: true } })
 
-const type = ref('student')
+const filters = useFilters('idcards.designs.index', props.filters)
+const type = computed(() => filters.type)
 const orientation = ref('portrait')
-const flash = computed(() => usePage().props.flash?.success)
-const mine = computed(() => props.designs.filter((d) => d.type === type.value))
 const data = computed(() => sample(type.value, props.school))
 const ready = computed(() => THEMES.map((t) => ({ ...t, layout: preset(t.key, type.value, orientation.value) })))
 const scaleOf = (layout) => (layout.orientation === 'landscape' ? 0.28 : 0.3)
@@ -35,17 +36,19 @@ const small = 'rounded-md border border-slate-300 px-2.5 py-1 text-xs font-mediu
                         <p class="mt-1 text-sm text-slate-500">Start from a ready-made design, make it your own and save it.</p>
                     </div>
                     <div class="flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900" role="tablist">
-                        <button v-for="(n, k) in TYPES" :key="k" type="button" role="tab" :aria-selected="type === k" :class="['rounded-md px-4 py-1.5 text-sm font-medium', type === k ? 'bg-brand-700 text-white' : 'text-slate-600 dark:text-slate-300']" @click="type = k">{{ n }}</button>
+                        <button v-for="(n, k) in TYPES" :key="k" type="button" role="tab" :aria-selected="type === k" :class="['rounded-md px-4 py-1.5 text-sm font-medium', type === k ? 'bg-brand-700 text-white' : 'text-slate-600 dark:text-slate-300']" @click="filters.type = k">{{ n }}</button>
                     </div>
                 </header>
 
-                <div v-if="flash" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash }}</div>
 
                 <section class="mb-8">
-                    <h2 class="mb-3 text-sm font-semibold">Saved designs</h2>
-                    <p v-if="!mine.length" class="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700">No saved {{ TYPES[type].toLowerCase() }} design yet. Pick one below to begin.</p>
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h2 class="text-sm font-semibold">Saved designs</h2>
+                        <input v-model="filters.search" type="search" placeholder="Search by name…" aria-label="Search saved designs" class="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm sm:w-64 dark:border-slate-700 dark:bg-slate-900" />
+                    </div>
+                    <p v-if="!designs.data.length" class="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500 dark:border-slate-700">{{ filters.search ? 'No design matches.' : `No saved ${TYPES[type].toLowerCase()} design yet. Pick one below to begin.` }}</p>
                     <div v-else class="flex flex-wrap gap-4">
-                        <article v-for="d in mine" :key="d.id" class="flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                        <article v-for="d in designs.data" :key="d.id" class="flex flex-col items-center gap-2 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                             <Link :href="route('idcards.designs.edit', d.id)" class="block shadow-lg transition hover:-translate-y-0.5" :aria-label="'Edit ' + d.name"><CardFace :layout="d.layout" :data="data" :scale="scaleOf(d.layout)" /></Link>
                             <div class="text-center"><div class="text-sm font-semibold">{{ d.name }} <span v-if="d.is_default" class="ml-1 rounded bg-brand-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-brand-800">Default</span></div><div class="text-xs text-slate-500">Changed {{ d.updated }}</div></div>
                             <div class="flex flex-wrap justify-center gap-1.5">
@@ -56,6 +59,7 @@ const small = 'rounded-md border border-slate-300 px-2.5 py-1 text-xs font-mediu
                             </div>
                         </article>
                     </div>
+                    <Pager :page="designs" />
                 </section>
 
                 <section>

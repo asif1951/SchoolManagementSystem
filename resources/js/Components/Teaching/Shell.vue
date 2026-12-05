@@ -1,8 +1,9 @@
 <script setup>
+import { toast as say } from '@/toast'
 /** The frame every Teaching Plan screen shares: heading, actions, messages. */
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useT } from '@/composables/useT'
 
 defineProps({
@@ -31,24 +32,13 @@ const sections = computed(() => {
 const here = (url) => (url === '/teaching' ? path.value === url : path.value === url || path.value.startsWith(url + '/'))
 const current = computed(() => sections.value.find((s) => s.pages.some((p) => here(p[2]))))
 const locale = computed(() => page.props.locale)
-const toast = ref(null)
-let timer = null
-
 /** pages call this through a template ref, or any child through the window event "teaching:toast" */
-const notify = (text, type = 'success', undo = null) => {
-    toast.value = { text, type, undo }
-    clearTimeout(timer)
-    timer = setTimeout(() => { toast.value = null }, type === 'error' || undo ? 9000 : 3500)
-}
+const notify = (text, type = 'success', undo = null) => say(text, type, undo)
 const onToast = (e) => notify(e.detail.text, e.detail.type, e.detail.undo)
-watch(() => page.props.flash, (f) => { if (f?.error) notify(f.error, 'error'); else if (f?.success) notify(f.success) }, { immediate: true, deep: true })
-// validation problems of any form on these pages are said in words
-const off = router.on('error', (e) => notify(Object.values(e.detail.errors)[0], 'error'))
 onMounted(() => window.addEventListener('teaching:toast', onToast))
-onBeforeUnmount(() => { window.removeEventListener('teaching:toast', onToast); off(); clearTimeout(timer) })
+onBeforeUnmount(() => window.removeEventListener('teaching:toast', onToast))
 
 const setLocale = (l) => router.post(route('locale'), { locale: l }, { preserveScroll: true })
-const runUndo = () => { const u = toast.value.undo; toast.value = null; u() }
 
 defineExpose({ notify })
 </script>
@@ -86,11 +76,5 @@ defineExpose({ notify })
             </div>
         </div>
 
-        <div v-if="toast" class="fixed bottom-4 left-3 right-3 z-[70] flex items-start gap-3 rounded-md border border-l-4 border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-lg sm:left-auto sm:max-w-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-             :class="toast.type === 'error' ? 'border-l-red-600' : 'border-l-green-600'" :role="toast.type === 'error' ? 'alert' : 'status'">
-            <span class="min-w-0 flex-1">{{ toast.text }}</span>
-            <button v-if="toast.undo" type="button" class="font-semibold text-brand-700 hover:underline" @click="runUndo">{{ t('undo') }}</button>
-            <button type="button" class="text-slate-400 hover:text-slate-700" :aria-label="t('close')" @click="toast = null">×</button>
-        </div>
     </AuthenticatedLayout>
 </template>

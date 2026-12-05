@@ -365,7 +365,6 @@ const heading = 'mb-2 text-xs font-semibold uppercase tracking-wide text-slate-5
                     </span>
                 </header>
 
-                <div v-if="flash && !dirty" class="mb-3 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-2 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash }}</div>
                 <div v-if="Object.keys(errors).length" class="mb-3 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert">{{ Object.values(errors)[0] }}</div>
 
                 <div class="grid grid-cols-1 gap-3 lg:grid-cols-[250px_minmax(0,1fr)_280px]">

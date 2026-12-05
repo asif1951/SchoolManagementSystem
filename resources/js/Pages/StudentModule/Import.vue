@@ -39,7 +39,6 @@ const statusText = (s) => ({ previewed: t('preview'), running: t('import_running
                     <LanguageSwitch />
                 </header>
 
-                <div v-if="flash.error" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-red-500 dark:bg-slate-900" role="alert">{{ flash.error }}</div>
 
                 <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
                     <section class="rounded-md border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">

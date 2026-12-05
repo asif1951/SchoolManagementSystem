@@ -104,7 +104,6 @@ const input = 'block w-full text-sm text-slate-700 file:mr-3 file:cursor-pointer
                     <LanguageSwitch />
                 </header>
 
-                <div v-if="flash.success" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-green-500 dark:bg-slate-900" role="status">{{ flash.success }}</div>
 
                 <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
 
