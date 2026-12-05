@@ -16,18 +16,29 @@ const usable = computed(() => props.cards.filter((c) => !c.void))
 const flash = computed(() => usePage().props.flash?.success)
 
 const mode = ref(hasBack.value ? 'pair' : 'front')
-const cutLines = ref(true)
+const cutLines = ref(false)
+// CR80 is the size of a bank card and of the usual card holder; the larger ones keep the same shape
+const SIZES = [
+    { k: 1, label: 'Standard CR80' },
+    { k: 1.15, label: 'Large' },
+    { k: 1.3, label: 'Extra large' },
+]
+const factor = ref(1)
 const busy = ref(false)
 
+const mm = computed(() => ({ w: +(dims.value.mmW * factor.value).toFixed(2), h: +(dims.value.mmH * factor.value).toFixed(2) }))
+const sizeLabel = (s) => `${s.label} — ${+(dims.value.mmW * s.k).toFixed(1)} × ${+(dims.value.mmH * s.k).toFixed(1)} mm`
 // 1 mm is 96/25.4 CSS pixels
-const scale = computed(() => (dims.value.mmW * 96) / 25.4 / dims.value.w)
+const scale = computed(() => (mm.value.w * 96) / 25.4 / dims.value.w)
 
-const land = computed(() => props.batch.layout.orientation === 'landscape')
 const GAP = 3
 const PAIR_GAP = 8       // between a front and its back, so each is cut out on its own for a card holder
 // what fits on an A4 sheet with 7 mm margins
-const columns = computed(() => (land.value ? 2 : 3))
-const rows = computed(() => (land.value ? 5 : 3))
+const columns = computed(() => Math.max(1, Math.floor((196 + GAP) / (mm.value.w + GAP))))
+const rows = computed(() => Math.max(1, Math.floor((283 + GAP) / (mm.value.h + GAP))))
+// a front and its back stand side by side when the page is wide enough, otherwise one under the other
+const beside = computed(() => 2 * mm.value.w + PAIR_GAP <= 196)
+const pairsPerSheet = computed(() => (beside.value ? rows.value : Math.max(1, Math.floor(rows.value / 2))))
 
 const chunk = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n))
 
@@ -38,7 +49,7 @@ const sheets = computed(() => {
     }
     if (mode.value === 'pair') {
         // front and back side by side, with room between them to cut each one out
-        return chunk(cards, rows.value).map((items) => ({ side: 'pair', items }))
+        return chunk(cards, pairsPerSheet.value).map((items) => ({ side: 'pair', items }))
     }
     return chunk(cards, columns.value * rows.value).flatMap((items) => [
         { side: 'front', items },
@@ -49,24 +60,30 @@ const sheets = computed(() => {
 
 const grid = (sheet) => ({
     display: 'grid',
-    gridTemplateColumns: `repeat(${mode.value === 'pvc' ? 1 : sheet.side === 'pair' ? 2 : columns.value}, ${dims.value.mmW}mm)`,
+    gridTemplateColumns: `repeat(${mode.value === 'pvc' ? 1 : sheet.side === 'pair' ? (beside.value ? 2 : 1) : columns.value}, ${mm.value.w}mm)`,
     gap: mode.value === 'pvc' ? 0 : sheet.side === 'pair' ? `${GAP}mm ${PAIR_GAP}mm` : `${GAP}mm`,
     justifyContent: 'center', alignContent: 'start',
     direction: sheet.mirror ? 'rtl' : 'ltr',
 })
-const cell = computed(() => ({ width: dims.value.mmW + 'mm', height: dims.value.mmH + 'mm', overflow: 'hidden', direction: 'ltr', outline: cutLines.value && mode.value !== 'pvc' ? '0.2mm dashed #94a3b8' : 'none' }))
+const cell = computed(() => ({ width: mm.value.w + 'mm', height: mm.value.h + 'mm', overflow: 'hidden', direction: 'ltr', outline: cutLines.value && mode.value !== 'pvc' ? '0.2mm dashed #94a3b8' : 'none' }))
 const sides = (sheet) => (sheet.side === 'pair' ? sheet.items.flatMap((c) => [[c, 'front'], [c, 'back']]) : sheet.items.map((c) => [c, sheet.side]))
 
 // the page size follows the way of printing
 let style = null
 const setPage = () => {
     style.textContent = mode.value === 'pvc'
-        ? `@page { size: ${dims.value.mmW}mm ${dims.value.mmH}mm; margin: 0; }`
+        ? `@page { size: ${mm.value.w}mm ${mm.value.h}mm; margin: 0; }`
         : '@page { size: A4 portrait; margin: 0; }'
 }
-onMounted(() => { style = document.head.appendChild(document.createElement('style')); setPage() })
-onBeforeUnmount(() => style?.remove())
-watch(mode, setPage)
+// on a narrow screen the sheet is shown smaller; paper is not affected
+const view = ref(1)
+const fitScreen = () => {
+    const sheet = mode.value === 'pvc' ? (mm.value.w * 96) / 25.4 : 794
+    view.value = Math.min(1, (document.documentElement.clientWidth - 24) / sheet)
+}
+onMounted(() => { style = document.head.appendChild(document.createElement('style')); setPage(); fitScreen(); window.addEventListener('resize', fitScreen) })
+onBeforeUnmount(() => { style?.remove(); window.removeEventListener('resize', fitScreen) })
+watch([mode, factor], () => { setPage(); fitScreen() })
 
 const print = async () => {
     busy.value = true
@@ -86,20 +103,23 @@ const print = async () => {
     <Head :title="'Print ID cards — ' + batch.design_name"><link rel="stylesheet" :href="FONT_HREF" /></Head>
 
     <div class="idc-print min-h-screen bg-slate-200 text-slate-800">
-        <div class="idc-bar sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-slate-300 bg-white px-4 py-3">
+        <div class="idc-bar top-0 z-10 sm:sticky flex flex-wrap items-center gap-3 border-b border-slate-300 bg-white px-4 py-3">
             <Link :href="route('idcards.history')" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-100">← History</Link>
             <Link :href="route('idcards.create', batch.type)" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-100">Issue more</Link>
             <span class="text-sm"><b>{{ usable.length }}</b> card(s) · {{ batch.design_name }}</span>
-            <label class="ml-auto flex items-center gap-2 text-sm">Layout
-                <select v-model="mode" class="h-9 rounded-md border border-slate-300 py-0 text-sm">
+            <label class="flex w-full items-center gap-2 text-sm sm:ml-auto sm:w-auto">Layout
+                <select v-model="mode" class="h-9 min-w-0 flex-1 rounded-md border border-slate-300 py-0 text-sm">
                     <option v-if="hasBack" value="pair">A4 — front and back side by side (cut apart)</option>
                     <option v-if="hasBack" value="duplex">A4 — both sides (duplex, flip on long edge)</option>
                     <option value="front">A4 — front only</option>
                     <option value="pvc">One card per page (PVC card printer)</option>
                 </select>
             </label>
+            <label class="flex w-full items-center gap-2 text-sm sm:w-auto">Size
+                <select v-model.number="factor" class="h-9 min-w-0 flex-1 rounded-md border border-slate-300 py-0 text-sm"><option v-for="s in SIZES" :key="s.k" :value="s.k">{{ sizeLabel(s) }}</option></select>
+            </label>
             <label v-if="mode !== 'pvc'" class="flex items-center gap-1.5 text-sm"><input v-model="cutLines" type="checkbox" class="rounded border-slate-300" /> Cut lines</label>
-            <button type="button" :disabled="busy || !usable.length" class="rounded-md bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50" @click="print">🖨 Print / Save as PDF</button>
+            <button type="button" :disabled="busy || !usable.length" class="ml-auto rounded-md bg-brand-700 px-5 py-2 text-sm sm:ml-0 font-semibold text-white hover:bg-brand-800 disabled:opacity-50" @click="print">🖨 Print / Save as PDF</button>
         </div>
 
         <div class="idc-bar px-4 pt-3 text-center text-xs text-slate-600">
@@ -108,9 +128,9 @@ const print = async () => {
             <p v-if="cards.length !== usable.length" class="mt-1 text-red-700">{{ cards.length - usable.length }} cancelled card(s) are left out.</p>
         </div>
 
-        <div class="idc-sheets overflow-x-auto p-4">
+        <div class="idc-sheets overflow-x-auto px-3 py-4">
             <p v-if="!usable.length" class="py-20 text-center text-slate-500">There is no valid card to print.</p>
-            <div v-for="(sheet, i) in sheets" :key="mode + i" :class="['idc-sheet mx-auto mb-4 bg-white shadow', mode === 'pvc' ? 'idc-pvc' : 'idc-a4']" :style="mode === 'pvc' ? { width: dims.mmW + 'mm', height: dims.mmH + 'mm' } : null">
+            <div v-for="(sheet, i) in sheets" :key="mode + factor + i" :class="['idc-sheet mx-auto mb-4 bg-white shadow', mode === 'pvc' ? 'idc-pvc' : 'idc-a4']" :style="[{ zoom: view }, mode === 'pvc' ? { width: mm.w + 'mm', height: mm.h + 'mm' } : null]">
                 <div :style="grid(sheet)">
                     <div v-for="[c, s] in sides(sheet)" :key="c.id + s" :style="cell">
                         <CardFace :layout="batch.layout" :side="s" :data="c.data" :scale="scale" :square="mode === 'pvc'" />
@@ -132,7 +152,7 @@ const print = async () => {
     html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
     .idc-bar { display: none !important; }
     .idc-print, .idc-sheets { background: #fff !important; padding: 0 !important; min-height: 0 !important; overflow: visible !important; }
-    .idc-sheet { margin: 0 auto !important; box-shadow: none !important; break-after: page; }
+    .idc-sheet { zoom: 1 !important; margin: 0 auto !important; box-shadow: none !important; break-after: page; }
     .idc-sheet:last-child { break-after: auto; }
     .idc-a4 { height: 296mm; }
 }

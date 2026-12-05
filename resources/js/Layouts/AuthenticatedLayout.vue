@@ -455,6 +455,23 @@ const isLeafActive = (item) => {
     return activeMenu.value === item.name && !item.children;
 };
 
+// A page is fetched as soon as its menu entry is pointed at (or touched), so the click opens it at once. The copy is
+// kept for a few seconds only, and thrown away when anything is saved.
+let warmTimer = null;
+const cool = () => clearTimeout(warmTimer);
+const warm = (item, wait = 80) => {
+    cool();
+    if (item.children || !item.route || item.route === window.location.pathname) return;
+    warmTimer = setTimeout(() => router.prefetch(item.route, { method: 'get' }, { cacheFor: '10s' }), wait);
+};
+const stopFlush = router.on('start', (event) => {
+    if (event.detail.visit.method !== 'get') router.flushAll();
+});
+onBeforeUnmount(() => {
+    cool();
+    stopFlush();
+});
+
 const selectMenu = (item) => {
     if (item.children) {
         toggleMenu(item.name);
@@ -581,6 +598,9 @@ const closeMobileMenu = () => {
                         <button
                             type="button"
                             @click="selectMenu(item)"
+                            @mouseenter="warm(item)"
+                            @mouseleave="cool"
+                            @touchstart.passive="warm(item, 0)"
                             class="group relative flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm font-medium transition-colors duration-150"
                             :class="
                                 isLeafActive(item)
@@ -687,6 +707,9 @@ const closeMobileMenu = () => {
                                                                                 type="button"
                                         v-show="!child.section || openSections[item.name] === child.section"
                                         @click="selectChildMenu(child)"
+                                        @mouseenter="warm(child)"
+                                        @mouseleave="cool"
+                                        @touchstart.passive="warm(child, 0)"
                                         class="group/child relative flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-all duration-200"
                                         :class="
                                             activeMenu === child.name
@@ -936,6 +959,9 @@ const closeMobileMenu = () => {
                                 <button
                                     type="button"
                                     @click="selectMenu(item)"
+                            @mouseenter="warm(item)"
+                            @mouseleave="cool"
+                            @touchstart.passive="warm(item, 0)"
                                     class="flex w-full items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-medium transition"
                                     :class="
                                         activeMenu === item.name || (item.children && item.children.some(child => activeMenu === child.name))
@@ -967,6 +993,9 @@ const closeMobileMenu = () => {
                                         type="button"
                                         v-show="!child.section || openSections[item.name] === child.section"
                                         @click="selectChildMenu(child)"
+                                        @mouseenter="warm(child)"
+                                        @mouseleave="cool"
+                                        @touchstart.passive="warm(child, 0)"
                                         class="flex w-full items-center gap-2 rounded-lg px-4 py-2.5 text-left text-sm transition"
                                         :class="
                                             activeMenu === child.name

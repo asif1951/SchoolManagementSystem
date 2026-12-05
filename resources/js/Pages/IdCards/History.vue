@@ -52,7 +52,22 @@ const small = 'rounded-md border border-slate-300 px-2.5 py-1 text-xs font-mediu
                 </section>
 
                 <section class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                    <div class="overflow-x-auto">
+                    <ul class="divide-y divide-slate-200 md:hidden dark:divide-slate-800">
+                        <li v-for="c in cards.data" :key="c.id" :class="['space-y-2 p-3 text-sm', c.status === 'void' ? 'opacity-60' : '']">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0"><div class="font-medium">{{ c.name }}</div><div class="text-xs text-slate-500">{{ c.code }} · {{ c.detail }}</div></div>
+                                <span :class="['flex-none rounded border px-1.5 text-xs', badge[c.status]]">{{ word[c.status] }}</span>
+                            </div>
+                            <div class="text-xs text-slate-500"><span class="font-mono">{{ c.serial }}</span> · {{ TYPES[c.type] }} · {{ c.issued }}<template v-if="c.valid_until"> – {{ c.valid_until }}</template></div>
+                            <div v-if="c.status !== 'void'" class="flex flex-wrap items-center gap-2">
+                                <Link :href="route('idcards.print', { batch: c.batch_id, card: c.id })" :class="small">View / Print</Link>
+                                <Link :href="route('idcards.print', c.batch_id)" :class="small">Batch</Link>
+                                <button v-if="can.issue" type="button" class="ml-auto text-xs font-medium text-red-700" @click="voiding = c; reason = ''">Cancel</button>
+                            </div>
+                        </li>
+                        <li v-if="!cards.data.length" class="px-4 py-10 text-center text-sm text-slate-500">No ID card found.</li>
+                    </ul>
+                    <div class="hidden overflow-x-auto md:block">
                         <table class="w-full min-w-[900px] text-sm">
                             <thead class="bg-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                 <tr><th class="px-3 py-2.5">Serial</th><th class="px-3 py-2.5">Person</th><th class="px-3 py-2.5">For</th><th class="px-3 py-2.5">Design</th><th class="px-3 py-2.5">Issued</th><th class="px-3 py-2.5">Valid until</th><th class="px-3 py-2.5 text-right">Prints</th><th class="px-3 py-2.5">Status</th><th class="px-3 py-2.5"></th></tr>
@@ -81,7 +96,7 @@ const small = 'rounded-md border border-slate-300 px-2.5 py-1 text-xs font-mediu
                     </div>
                     <div v-if="voiding" class="border-t border-slate-200 p-3 dark:border-slate-800">
                         <label :class="label" for="vr">Why is {{ voiding.serial }} ({{ voiding.name }}) being cancelled?</label>
-                        <div class="flex gap-2">
+                        <div class="flex flex-wrap gap-2 sm:flex-nowrap">
                             <input id="vr" v-model="reason" type="text" maxlength="255" placeholder="Lost, wrong information…" :class="input" />
                             <button type="button" :disabled="!reason.trim()" class="h-9 flex-none rounded-md bg-red-700 px-3 text-sm font-semibold text-white disabled:opacity-50" @click="doVoid">Cancel card</button>
                             <button type="button" class="h-9 flex-none rounded-md border border-slate-300 px-3 text-sm dark:border-slate-700" @click="voiding = null">Close</button>

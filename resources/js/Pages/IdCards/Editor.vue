@@ -23,7 +23,13 @@ const layout = ref(props.design ? clone(props.design.layout) : preset(props.pres
 const name = ref(props.design?.name ?? `${TYPES[props.type]} card — ${(THEMES.find((t) => t.key === props.preset) || THEMES[0]).name}`)
 const side = ref('front')
 const selectedId = ref('')
-const zoom = ref(0.75)
+const zoom = ref(0.7)
+const stage = ref(null)
+// the card is made to fit the space there is: a phone, a tablet or a wide screen
+const fitZoom = () => {
+    const room = (stage.value?.clientWidth || 600) - 50
+    zoom.value = Math.max(0.35, Math.min(0.7, Math.floor((room / dims.value.w) * 20) / 20))
+}
 const preview = ref(false)
 const saving = ref(false)
 const flash = computed(() => usePage().props.flash?.success)
@@ -179,7 +185,7 @@ const handles = computed(() => {
     return { left: e.x + 'px', top: e.y + 'px', width: e.w + 'px', height: e.h + 'px', transform: e.rotate ? `rotate(${e.rotate}deg)` : undefined }
 })
 const knob = (c) => {
-    const s = 14 / zoom.value
+    const s = (window.matchMedia('(pointer: coarse)').matches ? 24 : 14) / zoom.value
     return {
         position: 'absolute', width: s + 'px', height: s + 'px', background: '#fff', border: `${2 / zoom.value}px solid #2563eb`, borderRadius: '50%', pointerEvents: 'auto', touchAction: 'none',
         left: c.includes('w') ? -s / 2 + 'px' : undefined, right: c.includes('e') ? -s / 2 + 'px' : undefined,
@@ -315,11 +321,13 @@ onMounted(() => {
     stopGuard = router.on('before', (event) => {
         if (!saving.value && event.detail.visit.method === 'get' && dirty.value && at.value > 0 && !confirm('Leave without saving your changes?')) event.preventDefault()
     })
-    zoom.value = window.innerWidth < 640 ? 0.5 : layout.value.orientation === 'landscape' ? 0.7 : 0.7
+    fitZoom()
+    window.addEventListener('orientationchange', fitZoom)
 })
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', keys)
     window.removeEventListener('beforeunload', unload)
+    window.removeEventListener('orientationchange', fitZoom)
     stopGuard?.()
     drop()
     clearTimeout(histTimer)
@@ -327,6 +335,7 @@ onBeforeUnmount(() => {
 })
 watch(side, () => { selectedId.value = '' })
 watch(name, compare)
+watch(() => layout.value.orientation, fitZoom, { flush: 'post' })
 
 const input = 'h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
 const select = input + ' !py-0'
@@ -436,7 +445,7 @@ const heading = 'mb-2 text-xs font-semibold uppercase tracking-wide text-slate-5
                             <button v-if="person" type="button" :class="btn" @click="person = null">Sample</button>
                         </div>
 
-                        <div class="mt-3 overflow-auto rounded-xl border border-slate-200 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] p-6 dark:border-slate-800 dark:bg-[radial-gradient(#334155_1px,transparent_1px)]" @pointerdown.self="selectedId = ''">
+                        <div ref="stage" class="mt-3 overflow-auto rounded-xl border border-slate-200 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] p-3 sm:p-6 dark:border-slate-800 dark:bg-[radial-gradient(#334155_1px,transparent_1px)]" @pointerdown.self="selectedId = ''">
                             <div v-if="preview" class="flex flex-wrap items-start justify-center gap-6">
                                 <div class="shadow-2xl"><CardFace :layout="layout" side="front" :data="data" :scale="zoom" /></div>
                                 <div v-if="layout.back.enabled" class="shadow-2xl"><CardFace :layout="layout" side="back" :data="data" :scale="zoom" /></div>

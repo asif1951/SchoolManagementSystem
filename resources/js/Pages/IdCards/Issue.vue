@@ -95,7 +95,8 @@ const data = computed(() => {
     const extra = { serial: 'ID-' + new Date().getFullYear() + '-00000', issue_date: nice(form.issue_date), valid_until: nice(form.valid_until) }
     return p ? { ...props.school, ...p.data, ...extra } : { ...sample(props.type, props.school), ...extra }
 })
-const scale = computed(() => (design.value.layout.orientation === 'landscape' ? 0.4 : 0.42))
+const narrow = window.innerWidth < 480
+const scale = computed(() => (design.value.layout.orientation === 'landscape' ? (narrow ? 0.32 : 0.4) : 0.42))
 // the small design pictures show made-up details, so choosing people redraws only the preview
 const thumb = sample(props.type, props.school)
 
@@ -179,7 +180,7 @@ const small = 'rounded-md border border-slate-300 px-2.5 py-1 text-xs font-mediu
                                         <span v-else class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200" title="No photo">{{ p.name.slice(0, 1) }}</span>
                                         <span class="min-w-0 flex-1"><span class="block truncate text-sm font-medium">{{ p.name }}</span><span class="block truncate text-xs text-slate-500">{{ p.code }} · {{ p.detail }}</span></span>
                                         <span v-if="!p.data.photo" class="rounded border border-amber-300 px-1.5 text-[10px] text-amber-700">No photo</span>
-                                        <span v-if="p.card" class="rounded border border-green-300 px-1.5 font-mono text-[10px] text-green-700">{{ p.card }}</span>
+                                        <span v-if="p.card" class="hidden rounded border sm:inline border-green-300 px-1.5 font-mono text-[10px] text-green-700">{{ p.card }}</span>
                                     </label>
                                 </li>
                             </ul>
