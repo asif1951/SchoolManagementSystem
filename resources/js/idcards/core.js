@@ -28,8 +28,8 @@ const COMMON = [['name', 'Name'], ['name_bn', 'Name (Bangla)'], ['id', 'ID numbe
 const PERSONAL = [['dob', 'Date of birth'], ['gender', 'Gender'], ['father', "Father's name"], ['mother', "Mother's name"], ['address', 'Address']]
 const OWN = {
     student: [['class', 'Class'], ['section', 'Section'], ['class_section', 'Class and section'], ['roll', 'Roll'], ['session', 'Session'], ['group', 'Group'], ['shift', 'Shift'], ['blood_group', 'Blood group'], ['guardian', 'Guardian'], ['guardian_mobile', 'Guardian mobile']],
-    teacher: [['designation', 'Designation'], ['department', 'Subject / department'], ['phone', 'Mobile'], ['email', 'Email'], ['joining_date', 'Joining date']],
-    staff: [['designation', 'Designation'], ['phone', 'Mobile'], ['email', 'Email'], ['joining_date', 'Joining date']],
+    teacher: [['designation', 'Designation'], ['department', 'Subject / department'], ['blood_group', 'Blood group'], ['phone', 'Mobile'], ['email', 'Email'], ['joining_date', 'Joining date']],
+    staff: [['designation', 'Designation'], ['blood_group', 'Blood group'], ['phone', 'Mobile'], ['email', 'Email'], ['joining_date', 'Joining date']],
 }
 const CARD = [['serial', 'Card serial'], ['issue_date', 'Issue date'], ['valid_until', 'Valid until']]
 const SCHOOL = [['school_name', 'School name'], ['school_motto', 'School motto'], ['school_address', 'School address'], ['school_phone', 'School phone'], ['school_email', 'School email']]
@@ -55,7 +55,7 @@ export const sample = (type, school) => ({
 /** "Roll: {roll}" with the person's details put in */
 export const fill = (text, data) => String(text ?? '').replace(/\{(\w+)\}/g, (m, k) => (k in data ? String(data[k] || (ALWAYS.includes(k) ? '—' : '')) : m))
 
-/** a student card always has these lines: with nothing on record they show a dash instead of disappearing */
+/** a card always has these lines: with nothing on record they show a dash instead of disappearing */
 const ALWAYS = ['blood_group', 'guardian_mobile']
 const missing = (key, data) => !data[key] && !ALWAYS.includes(key)
 
@@ -95,8 +95,8 @@ export const THEMES = [
 
 const LINES = {
     student: [['Roll', '{roll}'], ['Session', '{session}'], ['Blood', '{blood_group}'], ['Guardian', '{guardian_mobile}']],
-    teacher: [['Subject', '{department}'], ['Mobile', '{phone}'], ['Joined', '{joining_date}']],
-    staff: [['Mobile', '{phone}'], ['Joined', '{joining_date}'], ['Born', '{dob}']],
+    teacher: [['Subject', '{department}'], ['Blood', '{blood_group}'], ['Mobile', '{phone}'], ['Joined', '{joining_date}']],
+    staff: [['Blood', '{blood_group}'], ['Mobile', '{phone}'], ['Joined', '{joining_date}'], ['Born', '{dob}']],
 }
 
 export function preset(themeKey, type, orientation = 'portrait') {

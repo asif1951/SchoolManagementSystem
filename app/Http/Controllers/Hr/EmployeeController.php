@@ -91,7 +91,7 @@ class EmployeeController extends Controller
         $data = null;
 
         if ($employee) {
-            $data = $employee->only(['id', 'uid', 'name_en', 'name_bn', 'father_name', 'mother_name', 'gender', 'religion', 'nid', 'phone', 'email', 'present_address', 'permanent_address',
+            $data = $employee->only(['id', 'uid', 'name_en', 'name_bn', 'father_name', 'mother_name', 'gender', 'religion', 'blood_group', 'nid', 'phone', 'email', 'present_address', 'permanent_address',
                 'photo', 'designation_id', 'subject_id', 'mpo_index', 'education', 'show_on_website', 'website_contact', 'website_order', 'bio', ...($money ? Employee::MONEY : [])])
                 + ['date_of_birth' => $employee->date_of_birth?->toDateString(), 'joining_date' => $employee->joining_date?->toDateString(), 'has_signature' => (bool) $employee->signature];
         }
@@ -129,6 +129,7 @@ class EmployeeController extends Controller
             'father_name' => ['nullable', 'string', 'max:150'], 'mother_name' => ['nullable', 'string', 'max:150'],
             'date_of_birth' => ['nullable', 'date_format:Y-m-d', 'before:-15 years', 'after:1930-01-01'],
             'gender' => ['required', 'in:Male,Female,Other'], 'religion' => ['nullable', 'string', 'max:40'],
+            'blood_group' => ['nullable', Rule::in(\App\Services\AdmissionForm::OPTIONS['blood_group'])],
             'nid' => ['nullable', 'regex:/^(\d{10}|\d{13}|\d{17})$/', Rule::unique('employees', 'nid')->ignore((int) $employee->id)],
             'phone' => ['required', 'string', 'max:20'], 'email' => ['nullable', 'email', 'max:150'],
             'present_address' => ['nullable', 'string', 'max:500'], 'permanent_address' => ['nullable', 'string', 'max:500'],
@@ -227,7 +228,7 @@ class EmployeeController extends Controller
         $manage = $user->canDo('hr.manage');
         $money = $user->canDo('hr.salary');
 
-        $data = $e->only(['id', 'uid', 'name_en', 'name_bn', 'father_name', 'mother_name', 'gender', 'religion', 'phone', 'email', 'present_address', 'permanent_address',
+        $data = $e->only(['id', 'uid', 'name_en', 'name_bn', 'father_name', 'mother_name', 'gender', 'religion', 'blood_group', 'phone', 'email', 'present_address', 'permanent_address',
             'photo', 'mpo_index', 'education', 'status', 'leaving_reason', ...($money ? Employee::MONEY : [])]) + [
                 'nid' => $e->nid && ! $manage ? str_repeat('•', strlen($e->nid) - 4) . substr($e->nid, -4) : $e->nid,
                 'designation' => $e->designation?->name, 'subject' => $e->subject?->name, 'has_signature' => (bool) $e->signature,

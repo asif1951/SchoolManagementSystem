@@ -171,4 +171,34 @@ class IdCardTest extends TestCase
         $this->assertSame('Salma Teacher', Card::firstOrFail()->person_name);
         $this->assertArrayNotHasKey('basic_salary', Card::firstOrFail()->data);
     }
+
+    public function test_teacher_and_staff_cards_carry_the_blood_group_from_hr(): void
+    {
+        $record = $this->hrRecord($this->makeUser(User::ROLE_TEACHER, ['name' => 'Salma Teacher']));
+        $this->actingAs($this->admin)->post(route('idcards.issue'), ['type' => 'teacher', 'ids' => [$record->id], 'layout' => $this->layout()])->assertSessionHasNoErrors();
+        $card = Card::firstOrFail();
+        $this->assertSame('', $card->data['blood_group']);
+
+        $record->update(['blood_group' => 'AB-']);
+        $this->get(route('idcards.print', $card->batch_id))->assertInertia(fn (Assert $p) => $p->where('cards.0.data.blood_group', 'AB-'));
+    }
+
+    public function test_a_design_saved_before_gets_the_blood_line_where_there_is_room(): void
+    {
+        $line = fn (string $id, int $x, int $y, string $text) => ['id' => $id, 'type' => 'text', 'x' => $x, 'y' => $y, 'w' => 150, 'h' => 34, 'text' => $text];
+        $elements = [$line('a', 76, 576, 'ID No'), $line('b', 232, 576, '{id}'), $line('c', 76, 612, 'Mobile'), $line('d', 232, 612, '{phone}')];
+        $clean = fn (array $els) => app(\App\Services\IdCards\CardLayout::class)->clean(['front' => ['elements' => $els]]);
+
+        $free = CardDesign::create(['name' => 'Free', 'type' => 'staff', 'layout' => $clean($elements)]);
+        $full = CardDesign::create(['name' => 'Full', 'type' => 'staff', 'layout' => $clean([...$elements, $line('e', 76, 648, 'Principal')])]);
+
+        $migration = require database_path('migrations/2027_01_10_100000_add_blood_group_to_employees.php');
+        $run = fn () => (fn () => $this->addLineToSavedDesigns())->call($migration);
+        $run();
+        $run();
+
+        $added = collect($free->fresh()->layout['front']['elements'])->where('y', 648)->pluck('text')->all();
+        $this->assertSame(['Blood', '{blood_group}'], array_values($added));
+        $this->assertCount(5, $full->fresh()->layout['front']['elements']);
+    }
 }

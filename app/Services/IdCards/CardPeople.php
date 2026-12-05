@@ -124,6 +124,7 @@ class CardPeople
             'photo'        => $e->photo,
             'designation'  => $e->designation?->name,
             'department'   => $e->subject?->name,
+            'blood_group'  => $e->blood_group,
             'phone'        => $e->phone,
             'email'        => $e->email,
             'dob'          => $e->date_of_birth?->format('d M Y'),

@@ -170,7 +170,7 @@ class CardController extends Controller
 
         $stale = $photo !== '' && ! Storage::disk('public')->exists($photo);
         // a blood group or guardian number entered after the card was issued is printed on the reprint
-        $empty = $card->type === 'student' ? array_filter(['blood_group', 'guardian_mobile'], fn ($k) => ($data[$k] ?? '') === '') : [];
+        $empty = array_filter($card->type === 'student' ? ['blood_group', 'guardian_mobile'] : ['blood_group'], fn ($k) => ($data[$k] ?? '') === '');
 
         if ($stale || $empty) {
             $now = $this->people->find($card->type, [$card->person_id])->first()['data'] ?? [];

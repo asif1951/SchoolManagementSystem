@@ -10,7 +10,7 @@ const rows = (list) => list.filter(([, v]) => v !== null && v !== '' && v !== un
 const blocks = computed(() => {
     const p = props.person
     return [
-        ['Personal', [['Father', p.father_name], ['Mother', p.mother_name], ['Date of birth', p.date_of_birth], ['Gender', p.gender], ['Religion', p.religion], ['NID', p.nid], ['Mobile', p.phone], ['Email', p.email], ['Present address', p.present_address], ['Permanent address', p.permanent_address]]],
+        ['Personal', [['Father', p.father_name], ['Mother', p.mother_name], ['Date of birth', p.date_of_birth], ['Gender', p.gender], ['Religion', p.religion], ['Blood group', p.blood_group], ['NID', p.nid], ['Mobile', p.phone], ['Email', p.email], ['Present address', p.present_address], ['Permanent address', p.permanent_address]]],
         ['Job', [['Designation', p.designation], ...(teachers.value ? [['Subject', p.subject]] : []), ['Joining date', p.joining_date], ['MPO / index no', p.mpo_index]]],
         ...(props.can.salary ? [['Salary and bank', [['Pay grade', p.pay_grade], ['Basic salary', p.basic_salary], ['MPO amount', p.mpo_amount], ['School allowance', p.school_allowance], ['Bank', p.bank_name], ['Branch', p.bank_branch], ['Account name', p.bank_account_name], ['Account number', p.bank_account_no]]]] : []),
     ]

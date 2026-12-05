@@ -7,7 +7,7 @@ const props = defineProps({ kind: String, person: Object, designations: Array, s
 const teachers = computed(() => props.kind === 'teachers')
 const p = props.person ?? {}
 const money = ['pay_grade', 'basic_salary', 'mpo_amount', 'school_allowance', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_no']
-const text = ['name_en', 'name_bn', 'father_name', 'mother_name', 'date_of_birth', 'religion', 'nid', 'phone', 'email', 'present_address', 'permanent_address', 'joining_date', 'mpo_index']
+const text = ['name_en', 'name_bn', 'father_name', 'mother_name', 'date_of_birth', 'religion', 'blood_group', 'nid', 'phone', 'email', 'present_address', 'permanent_address', 'joining_date', 'mpo_index']
 const form = useForm({
     ...Object.fromEntries([...text, ...(props.canSalary ? money : [])].map((k) => [k, p[k] ?? ''])),
     gender: p.gender ?? '', designation_id: p.designation_id ?? '', ...(props.kind === 'teachers' ? { subject_id: p.subject_id ?? '' } : {}),
@@ -34,6 +34,7 @@ const save = () => {
                 <label><span class="field-label">Mother's name</span><input v-model="form.mother_name" class="field" maxlength="150"></label>
                 <label><span class="field-label">Gender *</span><select v-model="form.gender" class="field" required><option value="" disabled>Choose</option><option>Male</option><option>Female</option><option>Other</option></select></label>
                 <label><span class="field-label">Religion</span><input v-model="form.religion" class="field" maxlength="40" list="religions"><datalist id="religions"><option>Islam</option><option>Hinduism</option><option>Buddhism</option><option>Christianity</option></datalist></label>
+                <label><span class="field-label">Blood group</span><select v-model="form.blood_group" class="field"><option value="">Not known</option><option v-for="b in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']" :key="b">{{ b }}</option></select><span v-if="form.errors.blood_group" class="text-xs text-red-600">{{ form.errors.blood_group }}</span></label>
                 <label><span class="field-label">NID number</span><input v-model="form.nid" class="field" inputmode="numeric" maxlength="20" placeholder="10, 13 or 17 digits"></label>
                 <label><span class="field-label">Mobile *</span><input v-model="form.phone" class="field" inputmode="tel" maxlength="20" required placeholder="01XXXXXXXXX"></label>
                 <label><span class="field-label">Email</span><input v-model="form.email" type="email" class="field" maxlength="150"></label>
