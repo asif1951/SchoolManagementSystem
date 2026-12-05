@@ -103,13 +103,14 @@ class CardPeople
             'session'         => $s->academic_year,
             'group'           => $s->studyGroup?->name ?? $c?->group_name,
             'shift'           => $c?->shift_name,
-            'blood_group'     => $p?->blood_group ?? $s->blood_group,
+            'blood_group'     => $p?->blood_group ?: $s->blood_group,
             'dob'             => $p?->dob?->format('d M Y'),
             'gender'          => ucfirst((string) ($p?->gender ?? $s->gender)),
             'father'          => $p?->father_name ?? $s->father_name,
             'mother'          => $p?->mother_name ?? $s->mother_name,
             'guardian'        => $p?->guardian_name ?? $s->guardian_name,
-            'guardian_mobile' => $p?->guardian_mobile ?? $s->guardian_phone,
+            // the guardian's number from the student's details; a parent's when no guardian number was entered
+            'guardian_mobile' => $p?->guardian_mobile ?: ($s->guardian_phone ?: ($s->father_phone ?: $s->mother_phone)),
             'address'         => $p?->present_address ?? $s->present_address,
         ], $detail);
     }

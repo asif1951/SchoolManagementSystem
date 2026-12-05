@@ -138,6 +138,21 @@ class IdCardTest extends TestCase
         $this->get(route('idcards.history', ['q' => 'Rahim']))->assertInertia(fn (Assert $p) => $p->has('cards.data', 1));
     }
 
+    public function test_blood_group_and_guardian_number_come_from_the_students_details(): void
+    {
+        $class = $this->makeClass('Class 7', 'A');
+        $kid = $this->makeStudent($class, 'Sumi Akter', ['father_phone' => '01811111111']);
+
+        $this->actingAs($this->admin)->post(route('idcards.issue'), ['type' => 'student', 'ids' => [$kid->id], 'layout' => $this->layout()])->assertSessionHasNoErrors();
+        $card = Card::firstOrFail();
+        $this->assertSame('01811111111', $card->data['guardian_mobile']);
+        $this->assertSame('', $card->data['blood_group']);
+
+        // entered later: the reprint shows it
+        $kid->profile->update(['blood_group' => 'O+']);
+        $this->get(route('idcards.print', $card->batch_id))->assertInertia(fn (Assert $p) => $p->where('cards.0.data.blood_group', 'O+'));
+    }
+
     public function test_a_saved_design_is_copied_into_the_batch_and_teachers_get_cards(): void
     {
         $teacher = $this->makeUser(User::ROLE_TEACHER, ['name' => 'Salma Teacher']);

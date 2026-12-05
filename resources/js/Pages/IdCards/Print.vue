@@ -24,6 +24,7 @@ const scale = computed(() => (dims.value.mmW * 96) / 25.4 / dims.value.w)
 
 const land = computed(() => props.batch.layout.orientation === 'landscape')
 const GAP = 3
+const PAIR_GAP = 8       // between a front and its back, so each is cut out on its own for a card holder
 // what fits on an A4 sheet with 7 mm margins
 const columns = computed(() => (land.value ? 2 : 3))
 const rows = computed(() => (land.value ? 5 : 3))
@@ -36,7 +37,7 @@ const sheets = computed(() => {
         return cards.flatMap((c) => [{ side: 'front', items: [c] }, ...(hasBack.value ? [{ side: 'back', items: [c] }] : [])])
     }
     if (mode.value === 'pair') {
-        // front and back side by side: cut as one piece and fold
+        // front and back side by side, with room between them to cut each one out
         return chunk(cards, rows.value).map((items) => ({ side: 'pair', items }))
     }
     return chunk(cards, columns.value * rows.value).flatMap((items) => [
@@ -49,7 +50,7 @@ const sheets = computed(() => {
 const grid = (sheet) => ({
     display: 'grid',
     gridTemplateColumns: `repeat(${mode.value === 'pvc' ? 1 : sheet.side === 'pair' ? 2 : columns.value}, ${dims.value.mmW}mm)`,
-    gap: mode.value === 'pvc' ? 0 : sheet.side === 'pair' ? `${GAP}mm 0` : `${GAP}mm`,
+    gap: mode.value === 'pvc' ? 0 : sheet.side === 'pair' ? `${GAP}mm ${PAIR_GAP}mm` : `${GAP}mm`,
     justifyContent: 'center', alignContent: 'start',
     direction: sheet.mirror ? 'rtl' : 'ltr',
 })
@@ -91,7 +92,7 @@ const print = async () => {
             <span class="text-sm"><b>{{ usable.length }}</b> card(s) · {{ batch.design_name }}</span>
             <label class="ml-auto flex items-center gap-2 text-sm">Layout
                 <select v-model="mode" class="h-9 rounded-md border border-slate-300 py-0 text-sm">
-                    <option v-if="hasBack" value="pair">A4 — front and back side by side (fold)</option>
+                    <option v-if="hasBack" value="pair">A4 — front and back side by side (cut apart)</option>
                     <option v-if="hasBack" value="duplex">A4 — both sides (duplex, flip on long edge)</option>
                     <option value="front">A4 — front only</option>
                     <option value="pvc">One card per page (PVC card printer)</option>

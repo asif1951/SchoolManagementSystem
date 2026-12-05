@@ -53,16 +53,20 @@ export const sample = (type, school) => ({
 })
 
 /** "Roll: {roll}" with the person's details put in */
-export const fill = (text, data) => String(text ?? '').replace(/\{(\w+)\}/g, (m, k) => (k in data ? String(data[k] ?? '') : m))
+export const fill = (text, data) => String(text ?? '').replace(/\{(\w+)\}/g, (m, k) => (k in data ? String(data[k] || (ALWAYS.includes(k) ? '—' : '')) : m))
+
+/** a student card always has these lines: with nothing on record they show a dash instead of disappearing */
+const ALWAYS = ['blood_group', 'guardian_mobile']
+const missing = (key, data) => !data[key] && !ALWAYS.includes(key)
 
 /**
  * A line made of details nobody has (no blood group, no Bangla name) is left off the card. A label such as "Blood"
  * names the detail it belongs to in `needs`, and goes with it.
  */
 export const isBlank = (el, data) => {
-    if (el.needs && el.needs in data && !data[el.needs]) return true
+    if (el.needs && el.needs in data && missing(el.needs, data)) return true
     const keys = [...String(el.text ?? '').matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => k in data)
-    return keys.length > 0 && keys.every((k) => !data[k])
+    return keys.length > 0 && keys.every((k) => missing(k, data))
 }
 
 const fieldIn = (value) => value.replace(/[{}]/g, '')
