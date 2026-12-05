@@ -88,6 +88,7 @@ class CardLayout
                 'underline'     => (bool) ($e['underline'] ?? false),
                 'uppercase'     => (bool) ($e['uppercase'] ?? false),
                 'shrink'        => (bool) ($e['shrink'] ?? false),
+                'wrap'          => (bool) ($e['wrap'] ?? false),                  // a paragraph: shrunk with its line breaks
                 'needs'         => preg_match('/^[a-z_]{1,30}$/', (string) ($e['needs'] ?? '')) ? (string) $e['needs'] : '',   // a label shown only with this detail
                 'color'         => $this->color($e['color'] ?? null, '#111827'),
                 'align'         => in_array($e['align'] ?? null, ['left', 'center', 'right'], true) ? $e['align'] : 'left',

@@ -8,21 +8,14 @@ use App\Services\IdCards\CardLayout;
 use App\Services\IdCards\CardPeople;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
+use App\Support\DesignPicture;
 use App\Support\Lists;
 use Inertia\Inertia;
-use Intervention\Image\Drivers\Gd\Driver;
-use Intervention\Image\ImageManager;
-use Throwable;
 
 /** The saved card designs and the designer. Everything here needs idcards.design. */
 class DesignController extends Controller
 {
-    private const MAX_PIXELS = 36_000_000;
-
     public function __construct(private CardPeople $people, private CardLayout $layouts)
     {
     }
@@ -114,30 +107,11 @@ class DesignController extends Controller
         return back()->with('success', 'Design deleted.');
     }
 
-    /** a logo, signature or background picture. It is re-drawn as PNG, so only real pictures are kept. */
     public function upload(Request $request)
     {
         $this->allow($request);
 
-        $request->validate(['image' => ['required', 'file', 'max:4096', 'mimetypes:image/jpeg,image/png,image/webp']]);
-
-        $path = $request->file('image')->getRealPath();
-        $size = @getimagesize($path);
-
-        if (! $size || $size[0] * $size[1] > self::MAX_PIXELS) {
-            throw ValidationException::withMessages(['image' => 'This picture cannot be used; please choose a smaller one.']);
-        }
-
-        try {
-            $png = (new ImageManager(new Driver()))->read($path)->scaleDown(1400, 1400)->toPng()->toString();
-        } catch (Throwable) {
-            throw ValidationException::withMessages(['image' => 'This picture could not be read.']);
-        }
-
-        $stored = 'idcards/' . Str::random(40) . '.png';
-        Storage::disk('public')->put($stored, $png);
-
-        return response()->json(['path' => $stored]);
+        return response()->json(['path' => DesignPicture::store($request)]);
     }
 
     private function editor(Request $request, ?CardDesign $design, string $type, string $preset, string $orientation)

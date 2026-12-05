@@ -97,7 +97,8 @@ class AccessControlTest extends TestCase
             'verification.notice', 'verification.verify', 'verification.send', 'storage.local',
             'apply.show', 'apply.store', 'locale',
             'admission.show', 'admission.print', 'admission.verify', 'admission.forget', 'admission.store',   // the admission form landing page
-            'receipt.verify'];                               // public by design: the QR code on a money receipt
+            'receipt.verify',                                // public by design: the QR code on a money receipt
+            'certificate.verify'];                           // public by design: the QR code on a certificate
 
         foreach (app('router')->getRoutes() as $route) {
             $name = $route->getName();

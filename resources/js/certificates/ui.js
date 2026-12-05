@@ -1,0 +1,8 @@
+export const input = 'h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
+export const select = input + ' !py-0 pr-8'
+export const area = 'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
+export const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400'
+export const panel = 'rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+export const primary = 'rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50'
+export const plain = 'rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800'
+export const small = 'rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800'

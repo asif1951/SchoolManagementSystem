@@ -50,7 +50,8 @@ const textCss = (e) => ({
 
 const source = (e) => fileUrl(e.source === 'photo' ? props.data.photo : e.source === 'logo' ? props.data.logo : e.src)
 const initials = computed(() => String(props.data.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase())
-const code = computed(() => [props.data.school_name, props.data.name, 'ID: ' + (props.data.id || ''), 'Card: ' + (props.data.serial || '')].join('\n'))
+// a certificate's code opens its online copy; a card's holds the details
+const code = computed(() => props.data.verify || [props.data.school_name, props.data.name, 'ID: ' + (props.data.id || ''), 'Card: ' + (props.data.serial || '')].join('\n'))
 </script>
 
 <template>

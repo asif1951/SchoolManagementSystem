@@ -29,7 +29,7 @@ class CardPeople
         ];
     }
 
-    public function search(string $type, ?int $classId, string $term): Collection
+    public function search(string $type, ?int $classId, string $term, bool $past = false): Collection
     {
         if ($type === 'student') {
             // without a class or a search word there is nothing sensible to list
@@ -38,7 +38,7 @@ class CardPeople
             }
 
             return $this->students()
-                ->where('status', 'active')
+                ->when(! $past, fn ($q) => $q->where('status', 'active'))
                 ->when($classId, fn ($q) => $q->where('class_id', $classId))
                 ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('student_id', 'like', $term . '%')
                     ->orWhereHas('profile', fn ($p) => $p->where('name_normalized', 'like', Normalize::name($term) . '%'))))
@@ -48,18 +48,18 @@ class CardPeople
         }
 
         return $this->employees($type)
-            ->where('status', 'active')
+            ->when(! $past, fn ($q) => $q->where('status', 'active'))
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('uid', 'like', $term . '%')->orWhere('name_en', 'like', '%' . $term . '%')))
             ->orderBy('name_en')->orderBy('id')->limit(self::LIMIT)->get()
             ->map(fn (Employee $e) => $this->employee($e));
     }
 
     /** @return Collection<int,array> in the order the ids were given; ids that are not current people of this type are left out */
-    public function find(string $type, array $ids): Collection
+    public function find(string $type, array $ids, bool $past = false): Collection
     {
         $rows = $type === 'student'
-            ? $this->students()->where('status', 'active')->whereIn('id', $ids)->get()->map(fn (Student $s) => $this->student($s))
-            : $this->employees($type)->where('status', 'active')->whereIn('id', $ids)->get()->map(fn (Employee $e) => $this->employee($e));
+            ? $this->students()->when(! $past, fn ($q) => $q->where('status', 'active'))->whereIn('id', $ids)->get()->map(fn (Student $s) => $this->student($s))
+            : $this->employees($type)->when(! $past, fn ($q) => $q->where('status', 'active'))->whereIn('id', $ids)->get()->map(fn (Employee $e) => $this->employee($e));
 
         $byId = $rows->keyBy('person_id');
 
@@ -130,6 +130,7 @@ class CardPeople
             'dob'          => $e->date_of_birth?->format('d M Y'),
             'gender'       => ucfirst((string) $e->gender),
             'joining_date' => $e->joining_date?->format('d M Y'),
+            'leaving_date' => $e->left_on?->format('d M Y'),
             'father'       => $e->father_name,
             'mother'       => $e->mother_name,
             'address'      => $e->present_address,

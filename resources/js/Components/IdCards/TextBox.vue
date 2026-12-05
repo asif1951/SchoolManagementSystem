@@ -11,11 +11,11 @@ let stop = null
 
 onMounted(() => { stop = watchFonts(job); requestFit(job) })
 onBeforeUnmount(() => stop?.())
-watch(() => [props.value, props.el.size, props.el.shrink, props.el.w, props.el.h, props.el.font, props.el.weight, props.el.letterSpacing, props.el.uppercase, props.el.italic, props.el.lineHeight, props.el.bg], () => requestFit(job), { flush: 'post' })
+watch(() => [props.value, props.el.size, props.el.shrink, props.el.wrap, props.el.w, props.el.h, props.el.font, props.el.weight, props.el.letterSpacing, props.el.uppercase, props.el.italic, props.el.lineHeight, props.el.bg], () => requestFit(job), { flush: 'post' })
 </script>
 
 <template>
     <div :style="css">
-        <span ref="span" :style="{ display: 'block', width: '100%', overflow: 'hidden', flex: 'none', whiteSpace: el.shrink && !value.includes('\n') ? 'nowrap' : 'pre-wrap', overflowWrap: 'break-word' }">{{ value }}</span>
+        <span ref="span" :style="{ display: 'block', width: '100%', overflow: 'hidden', flex: 'none', whiteSpace: el.shrink && !el.wrap && !value.includes('\n') ? 'nowrap' : 'pre-wrap', overflowWrap: 'break-word' }">{{ value }}</span>
     </div>
 </template>

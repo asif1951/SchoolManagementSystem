@@ -1,0 +1,13 @@
+/* only the sheets in view are drawn on screen */
+@media screen {
+    .cert-sheet { content-visibility: auto; }
+}
+
+@media print {
+    html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+    .cert-bar { display: none !important; }
+    .cert-print, .cert-sheets { background: #fff !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; overflow: visible !important; }
+    /* a hair shorter than the paper, so rounding never pushes an empty page out */
+    .cert-sheet { zoom: 1 !important; margin: 0 auto !important; box-shadow: none !important; max-height: calc(100vh - 1px); break-after: page; content-visibility: visible; }
+    .cert-sheet:last-child { break-after: auto; }
+}

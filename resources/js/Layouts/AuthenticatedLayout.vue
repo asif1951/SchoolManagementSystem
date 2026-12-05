@@ -126,6 +126,19 @@ const navigation = [
         ],
     },
     {
+        name: 'Certificates',
+        icon: 'results',
+        route: '/certificates',
+        ability: ['certificates.view', 'certificates.issue', 'certificates.setup'],
+        children: [
+            { name: 'Certificate Type Setup', icon: 'classes', route: '/certificates/types', ability: 'certificates.setup' },
+            { name: 'Certificate Template Setup', icon: 'create', route: '/certificates/templates', ability: 'certificates.setup' },
+            { name: 'Certificate Issue', icon: 'students', route: '/certificates/issue', ability: 'certificates.issue' },
+            { name: 'Certificate Delivery', icon: 'users', route: '/certificates/delivery', ability: 'certificates.issue' },
+            { name: 'Certificate Report', icon: 'results', route: '/certificates/report', ability: ['certificates.view', 'certificates.issue'] },
+        ],
+    },
+    {
         name: 'Exam Module',
         icon: 'results',
         route: '/exam',

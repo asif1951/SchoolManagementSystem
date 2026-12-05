@@ -53,6 +53,12 @@ return [
             'idcards.design' => ['label' => 'Create, edit and delete ID card designs',                      'scoped' => false],
         ],
 
+        'Certificates' => [
+            'certificates.view'  => ['label' => 'See issued certificates and the certificate report',          'scoped' => false],
+            'certificates.issue' => ['label' => 'Issue, print, deliver and cancel certificates',               'scoped' => false],
+            'certificates.setup' => ['label' => 'Set up certificate types and design certificate templates',   'scoped' => false],
+        ],
+
         'Routine' => [
             'routine.view'   => ['label' => 'See published class and teacher routines (a teacher sees their own timetable)', 'scoped' => false],
             'routine.manage' => ['label' => 'Make, edit and publish routines; set periods and working days',                   'scoped' => false],

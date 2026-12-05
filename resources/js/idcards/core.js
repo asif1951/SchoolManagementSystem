@@ -3,7 +3,12 @@
 
 export const TYPES = { student: 'Student', teacher: 'Teacher', staff: 'Staff' }
 
-export const size = (layout) => (layout?.orientation === 'landscape' ? { w: 856, h: 540, mmW: 85.6, mmH: 54 } : { w: 540, h: 856, mmW: 54, mmH: 85.6 })
+// A certificate (paper: 'a4') is the same kind of drawing on a bigger sheet.
+export const size = (layout) => {
+    const lying = layout?.orientation === 'landscape'
+    if (layout?.paper === 'a4') return lying ? { w: 1188, h: 840, mmW: 297, mmH: 210 } : { w: 840, h: 1188, mmW: 210, mmH: 297 }
+    return lying ? { w: 856, h: 540, mmW: 85.6, mmH: 54 } : { w: 540, h: 856, mmW: 54, mmH: 85.6 }
+}
 
 export const FONTS = [
     { key: 'figtree', label: 'Figtree', css: "'Figtree', sans-serif" },
@@ -77,7 +82,7 @@ export const uid = () => 'e' + Math.random().toString(36).slice(2, 10)
 
 const base = () => ({ id: uid(), rotate: 0, opacity: 1, locked: false, hidden: false, radius: 0, borderWidth: 0, borderColor: '#000000', bg: '' })
 
-export const text = (x, y, w, h, value, o = {}) => ({ ...base(), type: 'text', x, y, w, h, text: value, font: 'poppins', size: 24, weight: 400, italic: false, underline: false, uppercase: false, shrink: true, needs: '', color: '#111827', align: 'center', valign: 'middle', lineHeight: 1.25, letterSpacing: 0, ...o })
+export const text = (x, y, w, h, value, o = {}) => ({ ...base(), type: 'text', x, y, w, h, text: value, font: 'poppins', size: 24, weight: 400, italic: false, underline: false, uppercase: false, shrink: true, wrap: false, needs: '', color: '#111827', align: 'center', valign: 'middle', lineHeight: 1.25, letterSpacing: 0, ...o })
 export const image = (x, y, w, h, source, o = {}) => ({ ...base(), type: 'image', x, y, w, h, source, src: '', fit: source === 'photo' ? 'cover' : 'contain', ...o })
 export const shape = (x, y, w, h, bg, o = {}) => ({ ...base(), type: 'shape', x, y, w, h, bg, bg2: '', angle: 180, ...o })
 export const qr = (x, y, s, o = {}) => ({ ...base(), type: 'qr', x, y, w: s, h: s, color: '#000000', bg: '#ffffff', radius: 8, ...o })
