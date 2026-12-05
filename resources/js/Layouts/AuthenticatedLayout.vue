@@ -113,6 +113,19 @@ const navigation = [
         ]
     },
     {
+        name: 'ID Card',
+        icon: 'students',
+        route: '/id-cards',
+        ability: ['idcards.view', 'idcards.issue', 'idcards.design'],
+        children: [
+            { name: 'Student ID Card', icon: 'students', route: '/id-cards/student', ability: 'idcards.issue' },
+            { name: 'Teacher ID Card', icon: 'users', route: '/id-cards/teacher', ability: 'idcards.issue' },
+            { name: 'Staff ID Card', icon: 'users', route: '/id-cards/staff', ability: 'idcards.issue' },
+            { name: 'Card Designs', icon: 'create', route: '/id-cards/designs', ability: 'idcards.design' },
+            { name: 'ID Card History', icon: 'results', route: '/id-cards/history', ability: ['idcards.view', 'idcards.issue'] },
+        ],
+    },
+    {
         name: 'Exam Module',
         icon: 'results',
         route: '/exam',

@@ -237,6 +237,9 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     require __DIR__ . '/fees.php';
     require __DIR__ . '/payroll.php';
 
+    // ID CARDS (designs, issuing, printing, history)
+    require __DIR__ . '/idcards.php';
+
     // EXAM MODULE (exam setup, admit cards, seat plan, marks, results)
     require __DIR__ . '/exams.php';
 

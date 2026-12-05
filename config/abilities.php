@@ -47,6 +47,12 @@ return [
             'students.admission_payments' => ['label' => 'See the admission payment summary and receipts',                            'scoped' => false],
         ],
 
+        'ID Cards' => [
+            'idcards.view'   => ['label' => 'See the ID card history and reprint cards',                    'scoped' => false],
+            'idcards.issue'  => ['label' => 'Issue and cancel ID cards for students, teachers and staff',   'scoped' => false],
+            'idcards.design' => ['label' => 'Create, edit and delete ID card designs',                      'scoped' => false],
+        ],
+
         'Routine' => [
             'routine.view'   => ['label' => 'See published class and teacher routines (a teacher sees their own timetable)', 'scoped' => false],
             'routine.manage' => ['label' => 'Make, edit and publish routines; set periods and working days',                   'scoped' => false],
