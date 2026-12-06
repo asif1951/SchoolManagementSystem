@@ -11,7 +11,6 @@ const pick = (s) => router.get(route('fee.collect'), { student: s.id }, { preser
 const printing = useCopies(props.copies.usual)
 // the slip shows the ticked dues, or everything that is open when none is ticked
 const slipUrl = computed(() => route('fee.slips', { student: props.student.id, copies: printing.value, ...(choice.dues.length ? { dues: choice.dues } : {}) }))
-const classSlipUrl = computed(() => route('fee.slips', { class_id: props.filters.class_id, copies: printing.value }))
 
 const blank = () => ({ dues: [], amount: '', amounts: {}, discount: '', discount_reason: '', waive: [], waive_reason: '', advance: '' })
 const choice = reactive(blank())
@@ -72,10 +71,6 @@ const save = () => {
             <Link v-if="student" :href="route('fee.collect')" class="btn">← Another student</Link>
         </template>
         <template v-if="!student">
-            <div v-if="filters.class_id" class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
-                <b>Due slips of the whole class</b><CopyPicker v-model="printing" :all="copies.all" />
-                <a :href="classSlipUrl" target="_blank" rel="noopener" class="btn btn-primary sm:ml-auto">🖨 Print for the class</a>
-            </div>
             <StudentSearch :q="filters.q" :found="found" :classes="classes" :class-id="filters.class_id" @pick="pick" />
         </template>
         <template v-else>
