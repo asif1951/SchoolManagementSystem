@@ -244,6 +244,7 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     // ID CARDS (designs, issuing, printing, history)
     require __DIR__ . '/idcards.php';
     require __DIR__ . '/certificates.php';
+    require __DIR__ . '/library.php';
 
     // EXAM MODULE (exam setup, admit cards, seat plan, marks, results)
     require __DIR__ . '/exams.php';

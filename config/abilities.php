@@ -53,6 +53,16 @@ return [
             'idcards.design' => ['label' => 'Create, edit and delete ID card designs',                      'scoped' => false],
         ],
 
+        'Library' => [
+            'library.school.view'     => ['label' => 'See the School Book Library: stock, distribution and reports',            'scoped' => false],
+            'library.school.manage'   => ['label' => 'Receive, distribute, take back and write off free school books',          'scoped' => false],
+            'library.business.view'   => ['label' => 'See the School Business Library: sales, purchases, money and reports',     'scoped' => false],
+            'library.business.manage' => ['label' => 'Buy, sell, return, collect dues and record income and expenses',           'scoped' => false],
+            'library.setup'           => ['label' => 'Manage the book catalogue, categories, types, heads and payment methods',  'scoped' => false],
+            'library.transfer'        => ['label' => 'Ask to move books between the two libraries',                              'scoped' => false],
+            'library.approve'         => ['label' => 'Approve or reject book transfers between the two libraries',               'scoped' => false],
+        ],
+
         'Certificates' => [
             'certificates.view'  => ['label' => 'See issued certificates and the certificate report',          'scoped' => false],
             'certificates.issue' => ['label' => 'Issue, print, deliver and cancel certificates',               'scoped' => false],
