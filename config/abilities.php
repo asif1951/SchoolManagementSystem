@@ -63,6 +63,13 @@ return [
             'library.approve'         => ['label' => 'Approve or reject book transfers between the two libraries',               'scoped' => false],
         ],
 
+        'SMS' => [
+            'sms.view'      => ['label' => 'See the SMS dashboard, SMS list and SMS report',                  'scoped' => false],
+            'sms.send'      => ['label' => 'Send SMS to students, guardians, teachers, staff and numbers',      'scoped' => false],
+            'sms.templates' => ['label' => 'Create, edit and delete SMS templates and categories',             'scoped' => false],
+            'sms.setup'     => ['label' => 'Set up SMS gateways and automatic messages',                       'scoped' => false],
+        ],
+
         'Certificates' => [
             'certificates.view'  => ['label' => 'See issued certificates and the certificate report',          'scoped' => false],
             'certificates.issue' => ['label' => 'Issue, print, deliver and cancel certificates',               'scoped' => false],

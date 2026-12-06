@@ -108,6 +108,9 @@ Route::post('/locale', function (\Illuminate\Http\Request $request) {
     return back();
 })->middleware('throttle:30,1')->name('locale');
 
+// delivery receipts the SMS gateways post back; found only by the gateway's long random token
+Route::match(['get', 'post'], '/sms/receipt/{token}', [\App\Http\Controllers\Sms\ReceiptController::class, 'store'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:600,1')->name('sms.receipt');
+
 // the online copy of a certificate: reached only by its long random address (also the QR code printed on it)
 Route::get('/verify/certificate/{token}', [\App\Http\Controllers\Certificates\PublicController::class, 'show'])
     ->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('certificate.verify');
@@ -245,6 +248,7 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     require __DIR__ . '/idcards.php';
     require __DIR__ . '/certificates.php';
     require __DIR__ . '/library.php';
+    require __DIR__ . '/sms.php';
 
     // EXAM MODULE (exam setup, admit cards, seat plan, marks, results)
     require __DIR__ . '/exams.php';

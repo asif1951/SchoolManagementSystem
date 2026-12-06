@@ -28,3 +28,16 @@ Artisan::command('fees:auto-generate', function (\App\Services\Fees\AutoGenerati
 Artisan::command('accounts:ledger-demo', function () {
     app(\App\Services\Accounts\LedgerDemo::class)->run($this);
 })->purpose('Show the ledger rules working, leaving no data behind');
+
+// SMS: scheduled messages go out, lost ones are queued again, delivery is asked for (every minute)
+Artisan::command('sms:upkeep', function (\App\Services\Sms\Upkeep $u) {
+    $this->info(json_encode($u->run()));
+})->purpose('Send due scheduled SMS, retry lost ones and ask gateways for delivery states');
+
+// SMS: the automatic messages (absence, admission, payment, fee reminder, result)
+Artisan::command('sms:automation', function (\App\Services\Sms\Automation $a) {
+    $this->info(json_encode($a->run()));
+})->purpose('Make the messages of the switched-on SMS automation rules');
+
+\Illuminate\Support\Facades\Schedule::command('sms:upkeep')->everyMinute()->withoutOverlapping(5);
+\Illuminate\Support\Facades\Schedule::command('sms:automation')->everyFiveMinutes()->withoutOverlapping(10);

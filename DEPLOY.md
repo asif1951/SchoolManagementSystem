@@ -72,3 +72,9 @@ for your click before going live.
 ```bash
 gunzip < ~/db-backups/FILE.sql.gz | mysql -u DB_USER -p DB_NAME
 ```
+
+## SMS module
+
+SMS needs the two cron jobs above: `schedule:run` every minute (scheduled messages, retries, delivery checks, automatic
+messages) and `queue:work --stop-when-empty` (bulk sends of more than 15 messages). A gateway posts delivery receipts to
+`/sms/receipt/{token}` (the address is shown on the gateway's card in SMS Setup); no login is needed for it.

@@ -180,6 +180,19 @@ const navigation = [
         ],
     },
     {
+        name: 'SMS',
+        icon: 'results',
+        route: '/sms',
+        ability: ['sms.view', 'sms.send', 'sms.templates', 'sms.setup'],
+        children: [
+            { name: 'SMS Dashboard', icon: 'dashboard', route: '/sms', ability: ['sms.view', 'sms.send', 'sms.setup'] },
+            { name: 'SMS Setup', icon: 'create', route: '/sms/setup', ability: ['sms.setup', 'sms.view'] },
+            { name: 'SMS List', icon: 'classes', route: '/sms/templates', ability: ['sms.view', 'sms.templates', 'sms.send'] },
+            { name: 'SMS Send', icon: 'users', route: '/sms/send', ability: 'sms.send' },
+            { name: 'SMS Report', icon: 'results', route: '/sms/report', ability: 'sms.view' },
+        ],
+    },
+    {
         name: 'Exam Module',
         icon: 'results',
         route: '/exam',

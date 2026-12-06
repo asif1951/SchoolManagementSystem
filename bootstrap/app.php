@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
         ]);
 
+        // delivery receipts come from the SMS gateways' servers, not from a page of ours
+        $middleware->validateCsrfTokens(except: ['sms/receipt/*']);
+
         // ✅ Role middleware alias register
         $middleware->alias([
             'role'   => RoleMiddleware::class,
