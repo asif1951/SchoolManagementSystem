@@ -15,7 +15,9 @@ use Illuminate\Support\Facades\Storage;
 /** The money receipt: its settings, its number, what is kept on it and what the receipt page is given. */
 class Receipts
 {
-    public const PAPERS = ['a4' => 'A4', 'a5' => 'A5', 'half' => 'Half A4 (two on a page)', 't80' => 'Thermal 80 mm', 't58' => 'Thermal 58 mm'];
+    public const PAPERS = ['a4' => 'A4', 'a5' => 'A5', 'half' => 'Half A4 (two on a page)', 't80' => 'Thermal 80 mm', 't58' => 'Thermal 58 mm', 'custom' => 'Custom size (set below)'];
+
+    public const BORDERS = ['solid' => 'Solid', 'double' => 'Double', 'dashed' => 'Dashed', 'none' => 'No border'];
 
     public const COPIES = ['student' => 'Student copy', 'office' => 'Office copy', 'bank' => 'Bank copy'];
 
@@ -35,9 +37,13 @@ class Receipts
             'header' => array_replace(array_fill_keys(array_keys(self::HEADER), true), ['eiin' => false, 'custom' => false]), 'eiin' => '', 'header_text' => '',
             'fields' => array_replace(array_fill_keys(array_keys(self::FIELDS), true), ['photo' => false, 'guardian' => false]),
             'words' => 'en', 'footer' => '', 'signatures' => ['cashier' => true, 'accountant' => false, 'head' => false], 'images' => [], 'qr' => true,
+            'font' => 12, 'border' => 'solid', 'custom_w' => 210, 'custom_h' => 148, 'col_amount' => 22, 'col_period' => 22,
+            'titles' => ['student' => 'STUDENT COPY', 'office' => 'SCHOOL COPY', 'bank' => 'BANK COPY'],
             'prefix' => 'MR', 'format' => '{PREFIX}-{YEAR}-{SEQ:6}',
         ];
         $stored = Settings::get('receipt') ?? [];
+
+        $stored['titles'] = array_replace($defaults['titles'], $stored['titles'] ?? []);
 
         foreach (['header', 'fields', 'signatures'] as $group) {
             $stored[$group] = array_replace($defaults[$group], $stored[$group] ?? []);

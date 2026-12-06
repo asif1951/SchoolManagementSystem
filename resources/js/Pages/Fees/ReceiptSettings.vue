@@ -20,9 +20,17 @@ const removeImage = (who) => router.post(route('fee.receipt-settings.signature')
                 <fieldset class="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"><legend class="px-1 font-semibold">Paper and copies</legend>
                     <label class="block"><span class="field-label">Paper</span><select v-model="form.paper" class="field"><option v-for="(l, k) in options.papers" :key="k" :value="k">{{ l }}</option></select></label>
                     <div class="mt-2"><label v-for="(l, k) in options.copies" :key="k" class="mr-4 inline-flex items-center gap-1.5"><input v-model="form.copies" type="checkbox" :value="k"> {{ l }}</label></div>
+                    <div v-if="form.paper === 'custom'" class="mt-2 grid grid-cols-2 gap-2"><label><span class="field-label">Width (mm)</span><input v-model.number="form.custom_w" type="number" min="50" max="420" class="field"></label><label><span class="field-label">Height (mm)</span><input v-model.number="form.custom_h" type="number" min="50" max="600" class="field"></label></div>
                     <label class="mt-2 flex items-center gap-1.5"><input v-model="form.separate" type="checkbox"> Each copy on its own page</label>
                     <div class="mt-2 grid grid-cols-2 gap-2"><label><span class="field-label">Language</span><select v-model="form.language" class="field"><option value="en">English</option><option value="bn">বাংলা</option><option value="both">Both</option></select></label>
                         <label><span class="field-label">Amount in words</span><select v-model="form.words" class="field"><option value="none">Not shown</option><option value="en">English</option><option value="bn">বাংলা</option><option value="both">Both</option></select></label></div>
+                </fieldset>
+                <fieldset class="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"><legend class="px-1 font-semibold">Look</legend>
+                    <div class="grid grid-cols-2 gap-2"><label><span class="field-label">Font size (px)</span><input v-model.number="form.font" type="number" min="8" max="18" class="field"></label>
+                        <label><span class="field-label">Border</span><select v-model="form.border" class="field"><option v-for="(l, k) in options.borders" :key="k" :value="k">{{ l }}</option></select></label>
+                        <label><span class="field-label">Amount column width (%)</span><input v-model.number="form.col_amount" type="number" min="10" max="40" class="field"></label>
+                        <label><span class="field-label">Period column width (%)</span><input v-model.number="form.col_period" type="number" min="10" max="40" class="field"></label></div>
+                    <div class="mt-2 grid grid-cols-3 gap-2"><label v-for="(l, k) in options.copies" :key="k"><span class="field-label">Title: {{ l }}</span><input v-model="form.titles[k]" class="field" maxlength="30"></label></div>
                 </fieldset>
                 <fieldset class="rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"><legend class="px-1 font-semibold">Header</legend>
                     <div class="grid grid-cols-2 gap-1"><label v-for="(l, k) in options.header" :key="k" class="flex items-center gap-1.5"><input v-model="form.header[k]" type="checkbox"> {{ l }}</label></div>

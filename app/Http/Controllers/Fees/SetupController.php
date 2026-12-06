@@ -319,7 +319,7 @@ class SetupController extends Controller
 
         return Inertia::render('Fees/ReceiptSettings', [
             'settings' => collect(Receipts::settings())->except('images'), 'frame' => $receipts->frame(), 'sample' => $receipts->sample(),
-            'options' => ['papers' => Receipts::PAPERS, 'copies' => Receipts::COPIES, 'header' => Receipts::HEADER, 'fields' => Receipts::FIELDS, 'signatures' => Receipts::SIGNATURES],
+            'options' => ['borders' => Receipts::BORDERS, 'papers' => Receipts::PAPERS, 'copies' => Receipts::COPIES, 'header' => Receipts::HEADER, 'fields' => Receipts::FIELDS, 'signatures' => Receipts::SIGNATURES],
         ]);
     }
 
@@ -331,6 +331,9 @@ class SetupController extends Controller
             'paper' => ['required', Rule::in(array_keys(Receipts::PAPERS))], 'copies' => ['required', 'array', 'min:1'], 'copies.*' => [Rule::in(array_keys(Receipts::COPIES))],
             'separate' => ['required', 'boolean'], 'language' => ['required', Rule::in(['en', 'bn', 'both'])], 'words' => ['required', Rule::in(['none', 'en', 'bn', 'both'])],
             'eiin' => ['nullable', 'string', 'max:20'], 'header_text' => ['nullable', 'string', 'max:200'], 'footer' => ['nullable', 'string', 'max:500'], 'qr' => ['required', 'boolean'],
+            'font' => ['required', 'integer', 'between:8,18'], 'border' => ['required', Rule::in(array_keys(Receipts::BORDERS))], 'custom_w' => ['required', 'integer', 'between:50,420'], 'custom_h' => ['required', 'integer', 'between:50,600'],
+            'col_amount' => ['required', 'integer', 'between:10,40'], 'col_period' => ['required', 'integer', 'between:10,40'],
+            'titles' => ['required', 'array'], 'titles.student' => ['required', 'string', 'max:30'], 'titles.office' => ['required', 'string', 'max:30'], 'titles.bank' => ['required', 'string', 'max:30'],
             'prefix' => ['required', 'string', 'max:8', 'regex:/^[A-Za-z0-9]+$/'],
             'format' => ['required', 'string', 'max:30', 'regex:/^[A-Za-z0-9{}:\\-\\/_.]+$/', 'regex:/\\{SEQ(:\\d)?\\}/', 'regex:/\\{PREFIX\\}/'],
         ] + $flags('header', array_keys(Receipts::HEADER)) + $flags('fields', array_keys(Receipts::FIELDS)) + $flags('signatures', array_keys(Receipts::SIGNATURES)),

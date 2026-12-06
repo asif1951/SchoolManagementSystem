@@ -528,6 +528,18 @@ class StudentFeesTest extends TestCase
         $this->get('/verify/receipt/nothing')->assertInertia(fn (Page $p) => $p->where('receipt', null));
     }
 
+    public function test_receipt_look_custom_size_and_copy_titles(): void
+    {
+        $data = \App\Services\Fees\Receipts::settings();
+        unset($data['images']);
+        $new = ['paper' => 'custom', 'custom_w' => 200, 'custom_h' => 120, 'font' => 11, 'border' => 'double', 'titles' => ['student' => 'GUARDIAN COPY', 'office' => 'SCHOOL COPY', 'bank' => 'BANK COPY']] + $data;
+        $this->ok($this->actingAs($this->accountant)->put(route('fee.receipt-settings.save'), $new));
+        $saved = \App\Services\Fees\Receipts::settings();
+        $this->assertSame('custom', $saved['paper']);
+        $this->assertSame('GUARDIAN COPY', $saved['titles']['student']);
+        $this->actingAs($this->accountant)->put(route('fee.receipt-settings.save'), ['custom_w' => 5] + $new)->assertSessionHasErrors('custom_w');
+    }
+
     public function test_receipt_settings_and_number_format(): void
     {
         Storage::fake('local');

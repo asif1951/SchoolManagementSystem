@@ -21,7 +21,7 @@ const print = async () => {
     } finally { busy.value = false }
 }
 const lying = computed(() => props.frame.settings.paper === 'a4' && !props.frame.settings.separate && copies.value.length > 1)
-const size = computed(() => lying.value ? 'A4 landscape' : ({ a4: 'A4', a5: 'A5', half: 'A4', t80: '80mm auto', t58: '58mm auto' })[props.frame.settings.paper])
+const size = computed(() => lying.value ? 'A4 landscape' : ({ a4: 'A4', a5: 'A5', half: 'A4', t80: '80mm auto', t58: '58mm auto', custom: `${props.frame.settings.custom_w}mm ${props.frame.settings.custom_h}mm` })[props.frame.settings.paper])
 const margin = computed(() => (props.frame.settings.paper.startsWith('t') ? '2mm' : '7mm'))
 
 const cancel = useForm({ reason: '' })
