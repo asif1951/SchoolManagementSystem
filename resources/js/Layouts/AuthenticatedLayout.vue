@@ -358,6 +358,24 @@ const can = (key) => {
     return list.includes('*') || list.includes(key) || list.includes(key + ':own');
 };
 
+// The order of the sidebar, under its headings. This list decides what comes after what; a menu left out of it
+// still shows, at the end.
+const MENU_GROUPS = {
+    '': ['Dashboard'],
+    'Academic Setup': ['Shifts & Mediums', 'Classes', 'Subjects', 'Study Groups', 'Curriculum'],
+    'Students': ['Student Module', 'Attendance', 'ID Card', 'Certificates'],
+    'Teaching & Exam': ['Academic Calendar', 'Routine', 'Teaching Plan', 'Exam Module'],
+    'HR & Finance': ['HR', 'Accounts'],
+    'Library': ['School Book Library', 'School Business Library', 'Library Setup'],
+    'Communication & Website': ['SMS', 'Website Management', 'Gallery'],
+    'System': ['Users', 'Roles & Permissions'],
+};
+const MENU_ORDER = Object.entries(MENU_GROUPS).flatMap(([group, names]) => names.map((name) => ({ name, group })));
+const menuPlace = (name) => {
+    const at = MENU_ORDER.findIndex((m) => m.name === name);
+    return at < 0 ? MENU_ORDER.length : at;
+};
+
 const filteredNavigation = computed(() => {
     // plain public "user" accounts have no staff menu at all
     if (isUser.value) {
@@ -369,7 +387,18 @@ const filteredNavigation = computed(() => {
         .map((item) => (item.children ? { ...item, children: walk(item.children) } : item))
         .filter((item) => !item.children || item.children.length > 0);
 
-    return walk(navigation);
+    // the first menu a person may see in a group carries the group's heading
+    let last = '';
+
+    return walk(navigation)
+        .sort((a, b) => menuPlace(a.name) - menuPlace(b.name))
+        .map((item) => {
+            const group = MENU_ORDER[menuPlace(item.name)]?.group ?? '';
+            const heading = group !== last ? group : '';
+            last = group;
+
+            return { ...item, heading };
+        });
 });
 
 // ============================================================
@@ -661,6 +690,7 @@ const closeMobileMenu = () => {
 
                 <nav class="space-y-1">
                     <template v-for="item in filteredNavigation" :key="item.name">
+                        <p v-if="item.heading" class="px-3 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-300">{{ item.heading }}</p>
 
                         <!-- Parent Menu Item -->
                         <button
@@ -1024,6 +1054,7 @@ const closeMobileMenu = () => {
                     <div class="max-h-[calc(100vh-4rem)] overflow-y-auto px-3 py-4 sm:px-5">
                         <div class="space-y-1">
                             <template v-for="item in filteredNavigation" :key="item.name">
+                                <p v-if="item.heading" class="px-4 pb-1 pt-4 text-[10px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-400">{{ item.heading }}</p>
                                 <button
                                     type="button"
                                     @click="selectMenu(item)"
