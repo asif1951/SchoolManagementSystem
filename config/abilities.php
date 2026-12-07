@@ -142,7 +142,7 @@ return [
 
         'Accounts' => [
             'accounts.view'       => ['label' => 'See the accounts: chart, fiscal years, balances and setup',                          'scoped' => false],
-            'accounts.setup'      => ['label' => 'Change the chart of accounts, fiscal years, opening balances, cash, bank and payment methods', 'scoped' => false],
+            'accounts.setup'      => ['label' => 'Change the chart of accounts, fiscal years, opening balances, cash, bank and payment methods; record, correct and cancel income and expense', 'scoped' => false],
             'accounts.year_close' => ['label' => 'Close a fiscal year',                                                                'scoped' => false],
             'accounts.president_approve' => ['label' => 'Give the approval of the committee President on amounts above the limit',     'scoped' => false],
             'accounts.approval_rules'    => ['label' => 'Set the amounts above which the President must approve',                        'scoped' => false],

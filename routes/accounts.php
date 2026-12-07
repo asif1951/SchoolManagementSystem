@@ -10,6 +10,13 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('accounts')->name('acc.')->group(function () {
+    Route::controller(\App\Http\Controllers\Accounts\MoneyController::class)->group(function () {
+        Route::get('/income-expense', 'index')->name('money');
+        Route::post('/income-expense', 'store')->middleware('throttle:60,1')->name('money.store');
+        Route::put('/income-expense/{entry}', 'update')->whereNumber('entry')->middleware('throttle:60,1')->name('money.update');
+        Route::delete('/income-expense/{entry}', 'destroy')->whereNumber('entry')->name('money.destroy');
+    });
+
     Route::controller(ChartController::class)->group(function () {
         Route::get('/chart', 'index')->name('chart');
         Route::post('/chart', 'store')->name('chart.store');
