@@ -20,9 +20,6 @@ const print = async () => {
         window.print()
     } finally { busy.value = false }
 }
-const lying = computed(() => props.frame.settings.paper === 'a4' && !props.frame.settings.separate && copies.value.length > 1)
-const size = computed(() => lying.value ? 'A4 landscape' : ({ a4: 'A4', a5: 'A5', half: 'A4', t80: '80mm auto', t58: '58mm auto', custom: `${props.frame.settings.custom_w}mm ${props.frame.settings.custom_h}mm` })[props.frame.settings.paper])
-const margin = computed(() => (props.frame.settings.paper.startsWith('t') ? '2mm' : '7mm'))
 
 const cancel = useForm({ reason: '' })
 const refund = useForm({ student_id: props.receipt.student_id, item_id: '', amount: '', method: props.methods[0]?.id ?? '', reference: '', reason: '' })
@@ -34,7 +31,7 @@ const errors = computed(() => Object.values({ ...cancel.errors, ...refund.errors
 
 <template>
     <Head :title="`Receipt ${data.number}`" />
-    <component :is="'style'">@page { size: {{ size }}; margin: {{ margin }}; }</component>
+    <component :is="'style'">@page { size: A4 landscape; margin: 7mm; }</component>
     <div class="min-h-screen bg-slate-100 pb-8 print:bg-white print:pb-0">
         <div class="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 text-sm print:hidden">
             <Link :href="route('fee.collect')" class="btn">← Collect another</Link>
