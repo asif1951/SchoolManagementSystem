@@ -56,8 +56,8 @@ class LeaveController extends Controller
         return Inertia::render('Attendance/Leave', [
             'leaves' => $page, 'counts' => $counts, 'types' => Settings::get('leave_types'),
             'filters' => ['status' => $status, 'search' => $search, 'student' => $studentId ?: '', 'class' => $classId ?: '', 'from' => $from, 'to' => $to],
-            'classes' => $this->options(\App\Models\SchoolClass::query()->where('academic_year', $this->year($request))
-                ->when($scope !== null, fn ($q) => $q->whereIn('id', $scope))->orderBy('class_name')->orderBy('section')->get()),
+            'classes' => $this->options(\App\Models\SchoolClass::inSchoolOrder(\App\Models\SchoolClass::query()->where('academic_year', $this->year($request))
+                ->when($scope !== null, fn ($q) => $q->whereIn('id', $scope))->get())),
             'canApply' => $user->canDo('attendance.leave') || $user->canDo('attendance.leave_approve'),
         ]);
     }

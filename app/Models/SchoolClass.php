@@ -137,6 +137,46 @@ class SchoolClass extends Model
         static::deleted($forget);
     }
 
+    /**
+     * Classes the way a school counts them: Play, Nursery, KG, then One to Twelve however the number is written
+     * ("Class 10", "Ten", "X", "দশম"), and the sections of a class in natural order. Names with no number come last.
+     */
+    public static function inSchoolOrder(\Illuminate\Support\Collection $classes): \Illuminate\Support\Collection
+    {
+        return $classes->sort(fn ($a, $b) => [static::rank($a->class_name)] <=> [static::rank($b->class_name)]
+            ?: strnatcasecmp($a->class_name, $b->class_name)
+            ?: strnatcasecmp((string) $a->section, (string) $b->section))->values();
+    }
+
+    /** where a class name stands in the school: lower is the younger class */
+    public static function rank(string $name): int
+    {
+        $name = strtr(mb_strtolower($name), array_combine(['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'], range(0, 9)));
+        $has = fn (string $words) => preg_match('/(?<![\p{L}\p{M}])(?:' . $words . ')(?![\p{L}\p{M}])/u', $name) === 1;
+
+        // before class one; "KG 2" is counted here, not as class two
+        foreach (['play|প্লে' => -50, 'nursery|নার্সারি|শিশু' => -40, 'lkg|lower kg' => -30, 'ukg|upper kg' => -10, 'kg|k\.g\.?|kindergarten|কেজি' => -20] as $words => $rank) {
+            if ($has($words)) {
+                return $rank + (preg_match('/\d+/', $name, $m) ? min((int) $m[0], 9) : 0);
+            }
+        }
+
+        if (preg_match('/\d+/', $name, $m)) {
+            return (int) $m[0] * 10;
+        }
+
+        $words = ['one|first|i|প্রথম', 'two|second|ii|দ্বিতীয়', 'three|third|iii|তৃতীয়', 'four|fourth|iv|চতুর্থ', 'five|fifth|v|পঞ্চম', 'six|sixth|vi|ষষ্ঠ',
+            'seven|seventh|vii|সপ্তম', 'eight|eighth|viii|অষ্টম', 'nine|ninth|ix|নবম', 'ten|tenth|x|দশম', 'eleven|eleventh|xi|একাদশ', 'twelve|twelfth|xii|দ্বাদশ'];
+
+        foreach ($words as $i => $set) {
+            if ($has($set)) {
+                return ($i + 1) * 10;
+            }
+        }
+
+        return 100000;
+    }
+
     /** "Podma (Class 1)" when the class has a title of its own, else "Class 1" */
     public function getClassLabelAttribute(): string
     {

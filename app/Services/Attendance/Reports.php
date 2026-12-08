@@ -39,13 +39,13 @@ class Reports
     {
         $ids = Access::classIds($user, $ability);
 
-        return SchoolClass::query()->where('academic_year', $f['year'])
+        return SchoolClass::inSchoolOrder(SchoolClass::query()->where('academic_year', $f['year'])
             ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
             ->when($f['class_name'] ?? null, fn ($q, $v) => $q->where('class_name', $v))
             ->when($f['class_id'] ?? null, fn ($q, $v) => $q->where('id', $v))
             ->when($f['class_ids'] ?? null, fn ($q, $v) => $q->whereIn('id', $v))
             ->when($f['shift_id'] ?? null, fn ($q, $v) => $q->where('shift_id', $v))
-            ->orderBy('class_name')->orderBy('section')->get();
+            ->get());
     }
 
     public function filters(User $user, array $f, Collection $classes): array

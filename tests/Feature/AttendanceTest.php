@@ -414,6 +414,27 @@ class AttendanceTest extends TestCase
         $this->actingAs($this->teacher)->get(route('attendance.reports.export', ['type' => 'students', 'class_ids' => (string) $far->id]))->assertForbidden();
     }
 
+    public function test_classes_are_listed_in_school_order(): void
+    {
+        $order = ['Play', 'Nursery', 'KG', 'KG 2', 'Class 1', 'Two', 'Class III', 'চতুর্থ শ্রেণি', 'Class 5', 'Class 9', 'Class 10', 'Eleven', 'Hifz'];
+        $mixed = collect($order)->reverse()->map(fn ($n) => new \App\Models\SchoolClass(['class_name' => $n]));
+
+        $this->assertSame($order, \App\Models\SchoolClass::inSchoolOrder($mixed)->pluck('class_name')->all());
+
+        $this->makeClass('Class 10', 'A', 2026);
+        $this->makeClass('Class 2', 'B', 2026);
+        $this->makeClass('Class 2', 'A', 2026);
+
+        $this->actingAs($this->admin)->get(route('attendance.index'))->assertInertia(function (Assert $p) {
+            $labels = collect($p->toArray()['props']['classes'])->pluck('class_name')->all();
+            $ranks = array_map(fn ($n) => \App\Models\SchoolClass::rank($n), $labels);
+            $sorted = $ranks;
+            sort($sorted);
+
+            $this->assertSame($sorted, $ranks);
+        });
+    }
+
     public function test_permissions_keep_people_out(): void
     {
         $cashier = $this->makeUser('cashier');

@@ -41,8 +41,8 @@ abstract class Controller extends Base
     {
         $ids = Access::classIds($user, $ability);
 
-        return SchoolClass::query()->where('academic_year', $year)->where('status', 'active')
-            ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->orderBy('class_name')->orderBy('section')->get();
+        return SchoolClass::inSchoolOrder(SchoolClass::query()->where('academic_year', $year)->where('status', 'active')
+            ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->get());
     }
 
     protected function options(Collection $classes): array
