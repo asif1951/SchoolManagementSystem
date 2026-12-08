@@ -91,7 +91,10 @@ class Receipts
 
         unset($settings['images']);
 
-        return ['settings' => $settings, 'school' => $school, 'signatures' => $signatures];
+        // the memo lists every fee head in use, also those with nothing taken this time
+        $heads = DB::table('fee_heads')->where('is_active', true)->orderBy('sort_order')->orderBy('id')->pluck('name_en')->all();
+
+        return ['settings' => $settings, 'school' => $school, 'signatures' => $signatures, 'heads' => $heads];
     }
 
     /** everything printed on one receipt */
