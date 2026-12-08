@@ -9,6 +9,7 @@ use App\Services\AcademicCalendar;
 use App\Services\Attendance\Access;
 use App\Services\Attendance\Calculator;
 use App\Services\Attendance\Grid;
+use App\Services\Attendance\Periods;
 use App\Services\Attendance\Register;
 use App\Services\Attendance\Settings;
 use Illuminate\Http\Request;
@@ -19,19 +20,26 @@ use Inertia\Inertia;
 class RecordController extends Controller
 {
     /** the submitted sheets, newest first */
-    public function index(Request $request, Register $register)
+    public function index(Request $request, Register $register, Periods $periods)
     {
         $user = $this->need($request, 'attendance.view');
         $year = $this->year($request);
         $classes = $this->classes($user, 'attendance.view', $year);
         $today = AcademicCalendar::today();
-        $from = $this->date($request, 'from', "{$year}-01-01");
-        $to = $this->date($request, 'to', "{$year}-12-31");
+        // daily, weekly, monthly, yearly or any two dates; two dates without a period mean a range
+        $period = in_array($request->input('period'), ['day', 'week', 'month', 'year', 'custom'], true) ? $request->input('period')
+            : ($request->filled('from') || $request->filled('to') ? 'custom' : 'year');
+        $date = $this->date($request, 'date', $year === substr($today, 0, 4) ? $today : "{$year}-12-31");
+        $range = $period === 'custom'
+            ? ['from' => $this->date($request, 'from', "{$year}-01-01"), 'to' => $this->date($request, 'to', "{$year}-12-31")]
+            : $periods->resolve($period, $year, $date);
+        [$from, $to] = [$range['from'], $range['to']];
+        $search = mb_substr(trim((string) $request->input('search', '')), 0, 60);
         $classId = (int) $request->input('class');
         $ids = $classes->pluck('id')->when($classId, fn ($c) => $c->intersect([$classId]))->values()->all();
         $mode = in_array($request->input('mode'), ['daily', 'period'], true) ? $request->input('mode') : null;
 
-        $page = DB::table('attendance_sessions as s')->leftJoin('users as u', 'u.id', '=', 's.taken_by')->leftJoin('users as m', 'm.id', '=', 's.updated_by')
+        $base = DB::table('attendance_sessions as s')->leftJoin('users as u', 'u.id', '=', 's.taken_by')->leftJoin('users as m', 'm.id', '=', 's.updated_by')
             ->whereIn('s.class_id', $ids ?: [0])->whereBetween('s.date', [$from, $to])->when($mode, fn ($q) => $q->where('s.mode', $mode))
             // a subject teacher sees their own subjects' periods
             ->where(function ($q) use ($user, $ids) {
@@ -42,8 +50,15 @@ class RecordController extends Controller
                     $q->orWhere(fn ($w) => $w->where('s.class_id', $id)->when($limit !== null, fn ($x) => $x->whereIn('s.subject_id', $limit ?: [0])));
                 }
             })
-            ->orderByDesc('s.date')->orderBy('s.class_id')->orderBy('s.starts_at')
-            ->select(['s.*', 'u.name as taken_name', 'm.name as updated_name'])->paginate(30)->withQueryString();
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('s.subject_name', 'like', "%{$search}%")
+                ->orWhere('s.teacher_name', 'like', "%{$search}%")->orWhere('u.name', 'like', "%{$search}%")));
+
+        // the figures above the list: everything that matches, not only this page
+        $totals = (clone $base)->join('attendance_records as r', 'r.session_id', '=', 's.id')
+            ->selectRaw("COUNT(DISTINCT s.id) sheets, SUM(r.status = 'present') present, SUM(r.status = 'absent') absent, SUM(r.status = 'late') late, SUM(r.status = 'leave') on_leave, COUNT(*) total")->first();
+
+        $page = $base->orderByDesc('s.date')->orderBy('s.class_id')->orderBy('s.starts_at')->orderBy('s.id')
+            ->select(['s.*', 'u.name as taken_name', 'm.name as updated_name'])->paginate($this->perPage($request, 30))->withQueryString();
 
         $counts = DB::table('attendance_records')->whereIn('session_id', collect($page->items())->pluck('id'))->groupBy('session_id')
             ->selectRaw("session_id, SUM(status = 'present') present, SUM(status = 'absent') absent, SUM(status = 'late') late, SUM(status = 'leave') on_leave, COUNT(*) total")->get()->keyBy('session_id');
@@ -58,7 +73,8 @@ class RecordController extends Controller
 
         return Inertia::render('Attendance/Records', [
             'year' => $year, 'years' => $this->years(), 'classes' => $this->options($classes),
-            'filters' => ['class' => $classId ?: '', 'from' => $from, 'to' => $to, 'mode' => $mode ?? ''],
+            'filters' => ['class' => $classId ?: '', 'from' => $from, 'to' => $to, 'mode' => $mode ?? '', 'period' => $period, 'date' => $date, 'search' => $search],
+            'totals' => ['sheets' => (int) ($totals->sheets ?? 0)] + Calculator::figures($totals),
             'sessions' => $page,
             'conflicts' => collect($register->conflicts($ids, $from, min($to, $today)))->map(fn ($c) => $c + ['class' => $labels[$c['class_id']] ?? '?'])->all(),
         ]);
@@ -76,17 +92,23 @@ class RecordController extends Controller
 
         $data = null;
 
+        $view = $request->input('view') === 'year' ? 'year' : 'month';
+        $search = mb_substr(trim((string) $request->input('search', '')), 0, 60);
+        $paging = null;
+
         if ($class) {
-            $data = $grid->month($user, $class, $month, $request->input('from'), $request->input('to'));
-            $page = max(1, (int) $request->input('page', 1));
-            $data['pages'] = max(1, (int) ceil(count($data['students']) / 50));
-            $data['page'] = min($page, $data['pages']);
-            $data['students'] = array_slice($data['students'], ($data['page'] - 1) * 50, 50);
+            $data = $view === 'year' ? $grid->year($user, $class, $year)
+                : $grid->month($user, $class, $month, $request->input('from'), $request->input('to'));
+            $students = $search === '' ? $data['students'] : array_values(array_filter($data['students'],
+                fn ($s) => mb_stripos((string) $s['name'], $search) !== false || (string) $s['roll'] === $search));
+            [$data['students'], $paging] = $this->slice($request, $students, 50);
         }
 
         return Inertia::render('Attendance/Register', [
             'year' => $year, 'years' => $this->years(), 'classes' => $this->options($classes), 'month' => $month,
-            'filters' => ['class' => $class?->id ?? '', 'from' => $request->input('from', ''), 'to' => $request->input('to', '')], 'register' => $data,
+            'filters' => ['class' => $class?->id ?? '', 'from' => $request->input('from', ''), 'to' => $request->input('to', ''), 'view' => $view, 'search' => $search],
+            'register' => $data, 'pagination' => $paging, 'threshold' => (float) Settings::get('low_threshold'),
+            'canExport' => $class !== null && Access::can($user, 'attendance.export', $class->id) && $user->canDo('attendance.reports'),
         ]);
     }
 

@@ -99,12 +99,14 @@ class PrintController extends Controller
         $user = $this->need($request, 'attendance.reports');
         $year = $this->year($request);
         $f = ReportController::filtersFrom($request, $year);
-        $report = $reports->build($user, (string) $request->input('type', 'students'), $f);
-        $class = isset($f['class_id']) ? $reports->classes($user, $f)->first() : null;
+        $report = $reports->refine($reports->build($user, (string) $request->input('type', 'students'), $f),
+            (string) $request->input('search', ''), (string) $request->input('sort', ''), (string) $request->input('dir', 'asc'));
+        $chosen = isset($f['class_id']) || isset($f['class_ids']) ? $reports->classes($user, $f) : collect();
+        $class = $chosen->count() === 1 ? $chosen->first() : null;
         $subject = isset($f['subject_id']) ? \Illuminate\Support\Facades\DB::table('subjects')->where('id', $f['subject_id'])->value('name') : null;
 
         return view('print.attendance-report', $this->paper($request, count($report['columns']) > 7 ? 'landscape' : 'portrait', $school) + [
-            'report' => $report, 'year' => $year, 'class' => $class ? $this->classFacts($class) : null, 'className' => $f['class_name'] ?? null, 'subject' => $subject,
+            'report' => $report, 'year' => $year, 'class' => $class ? $this->classFacts($class) : null, 'className' => $f['class_name'] ?? ($chosen->count() > 1 ? $chosen->map(fn ($c) => $reports->label($c))->implode(', ') : null), 'subject' => $subject,
         ]);
     }
 }

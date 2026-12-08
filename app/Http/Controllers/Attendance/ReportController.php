@@ -8,6 +8,7 @@ use App\Models\RoutinePeriod;
 use App\Models\Shift;
 use App\Models\Student;
 use App\Models\StudyGroup;
+use App\Services\Attendance\Access;
 use App\Services\Attendance\Periods;
 use App\Services\Attendance\Reports;
 use App\Services\Attendance\Settings;
@@ -18,8 +19,6 @@ use Inertia\Inertia;
 
 class ReportController extends Controller
 {
-    private const PER_PAGE = 50;
-
     /** larger exports are written in the background */
     private const AT_ONCE = 3000;
 
@@ -32,6 +31,16 @@ class ReportController extends Controller
 
             if (is_scalar($v) && (string) $v !== '') {
                 $f[$k] = mb_substr((string) $v, 0, 60);
+            }
+        }
+
+        // several sections or students at once: "3,5,8"
+        foreach (['class_ids', 'student_ids'] as $k) {
+            $v = $request->input($k);
+            $ids = array_values(array_unique(array_filter(array_map('intval', is_array($v) ? $v : explode(',', (string) $v)), fn ($i) => $i > 0)));
+
+            if ($ids) {
+                $f[$k] = array_slice($ids, 0, 200);
             }
         }
 
@@ -54,23 +63,10 @@ class ReportController extends Controller
         $report = $reports->build($user, $type, $f);
 
         // search, sort and page on the server: only one page travels
-        $rows = collect($report['rows']);
-        $search = mb_strtolower(trim((string) $request->input('search', '')));
-
-        if ($search !== '') {
-            $rows = $rows->filter(fn ($r) => str_contains(mb_strtolower(implode(' ', array_filter($r, 'is_scalar'))), $search));
-        }
-
+        $search = mb_substr(trim((string) $request->input('search', '')), 0, 60);
         $sort = (string) $request->input('sort', '');
-
-        if (in_array($sort, array_column($report['columns'], 'key'), true)) {
-            $rows = $rows->sortBy($sort, SORT_NATURAL | SORT_FLAG_CASE, $request->input('dir') === 'desc');
-        }
-
-        $total = $rows->count();
-        $pages = max(1, (int) ceil($total / self::PER_PAGE));
-        $page = min($pages, max(1, (int) $request->input('page', 1)));
-        $report['rows'] = $rows->slice(($page - 1) * self::PER_PAGE, self::PER_PAGE)->values()->all();
+        $report = $reports->refine($report, $search, $sort, (string) $request->input('dir', 'asc'));
+        [$report['rows'], $paging] = $this->slice($request, $report['rows'], 50);
 
         $ids = $classes->pluck('id');
         $periodWise = DB::table('attendance_sessions')->whereIn('class_id', $ids)->where('mode', 'period')->exists()
@@ -78,7 +74,7 @@ class ReportController extends Controller
 
         return Inertia::render('Attendance/Reports', [
             'year' => $year, 'years' => $this->years(), 'type' => $type, 'report' => $report,
-            'pagination' => ['page' => $page, 'pages' => $pages, 'total' => $total],
+            'pagination' => $paging,
             'types' => collect(Reports::TYPES)->filter(fn ($g) => $g !== 'period' || $periodWise)->all(),
             'filters' => $f + ['search' => $search, 'sort' => $sort, 'dir' => $request->input('dir', 'asc'), 'period' => $f['period'] ?? Settings::get('default_period')],
             'options' => [
@@ -88,10 +84,19 @@ class ReportController extends Controller
                 'shifts' => Shift::where('is_active', true)->orderBy('sort_order')->get(['id', 'name']),
                 'subjects' => $periodWise ? DB::table('attendance_sessions as s')->whereIn('s.class_id', $ids)->whereNotNull('s.subject_id')->distinct()->orderBy('s.subject_name')->get(['s.subject_id as id', 's.subject_name as name'])->unique('id')->values() : [],
                 'periods' => $periodWise ? RoutinePeriod::whereIn('id', DB::table('attendance_sessions')->whereIn('class_id', $ids)->whereNotNull('period_id')->distinct()->pluck('period_id'))->orderBy('starts_at')->get(['id', 'name']) : [],
-                'student' => isset($f['student_id']) ? Student::whereIn('class_id', $ids)->find($f['student_id'])?->only(['id', 'student_name', 'roll_number']) : null,
+                'students' => $this->picked($ids, $f),
             ],
             'canExport' => $user->canDo('attendance.export'), 'canPrint' => $user->canDo('attendance.print') || $user->canDo('attendance.reports'),
         ]);
+    }
+
+    /** the chosen students, so their names can be shown */
+    private function picked($classIds, array $f): array
+    {
+        $wanted = $f['student_ids'] ?? (isset($f['student_id']) ? [(int) $f['student_id']] : []);
+
+        return $wanted ? Student::whereIn('class_id', $classIds)->whereIn('id', $wanted)->orderBy('class_id')->orderBy('roll_number')
+            ->get(['id', 'student_name', 'roll_number', 'student_id'])->all() : [];
     }
 
     /** students to pick for the student filter */
@@ -99,11 +104,13 @@ class ReportController extends Controller
     {
         $user = $this->need($request, 'attendance.reports');
         $q = trim((string) $request->input('q', ''));
-        $ids = $this->classes($user, 'attendance.reports', $this->year($request))->pluck('id');
+        $classes = $this->classes($user, 'attendance.reports', $this->year($request));
+        $labels = collect($this->options($classes))->pluck('label', 'id');
 
-        return response()->json($q === '' ? [] : Student::whereIn('class_id', $ids)
+        return response()->json($q === '' ? [] : Student::whereIn('class_id', $classes->pluck('id'))
             ->where(fn ($w) => $w->where('student_name', 'like', "%{$q}%")->orWhere('student_id', 'like', "{$q}%")->orWhere('roll_number', $q))
-            ->orderBy('class_id')->orderBy('roll_number')->limit(20)->get(['id', 'student_name', 'roll_number', 'student_id']));
+            ->orderBy('class_id')->orderBy('roll_number')->limit(20)->get(['id', 'student_name', 'roll_number', 'student_id', 'class_id'])
+            ->map(fn ($s) => $s->only(['id', 'student_name', 'roll_number', 'student_id']) + ['class' => $labels[$s->class_id] ?? '']));
     }
 
     public function export(Request $request, Reports $reports)
@@ -115,11 +122,19 @@ class ReportController extends Controller
         $f = self::filtersFrom($request, $year);
 
         // exporting is limited to the classes the export permission covers
-        $allowed = $this->classes($user, 'attendance.export', $year)->pluck('id');
-        abort_if(isset($f['class_id']) && ! $allowed->contains((int) $f['class_id']), 403);
-        $report = $reports->build($user, $type, $f);
+        $allowed = $this->classes($user, 'attendance.export', $year)->pluck('id')->map(fn ($i) => (int) $i);
+        $asked = array_merge($f['class_ids'] ?? [], isset($f['class_id']) ? [(int) $f['class_id']] : []);
+        abort_if(array_diff($asked, $allowed->all()) !== [], 403);
 
-        $payload = ['type' => $type, 'filters' => $f, 'format' => $format, 'locale' => app()->getLocale()];
+        // nothing chosen by someone who may export only some classes: just those
+        if (Access::classIds($user, 'attendance.export') !== null && ! $asked) {
+            $f['class_ids'] = $allowed->all() ?: [-1];
+        }
+
+        $refine = ['search' => mb_substr((string) $request->input('search', ''), 0, 60), 'sort' => (string) $request->input('sort', ''), 'dir' => (string) $request->input('dir', 'asc')];
+        $report = $reports->refine($reports->build($user, $type, $f), ...$refine);
+
+        $payload = ['type' => $type, 'filters' => $f, 'format' => $format, 'locale' => app()->getLocale()] + $refine;
 
         if (count($report['rows']) > self::AT_ONCE) {
             $task = BackgroundTask::queue('attendance_export', $user, $payload, count($report['rows']));
@@ -132,7 +147,11 @@ class ReportController extends Controller
         $file = Storage::disk('local')->path('exports/att-' . uniqid('', true) . ".{$format}");
         ExportAttendanceReport::write($report, $format, $file);
 
-        return response()->download($file, "attendance-{$type}-{$report['range']['from']}-{$report['range']['to']}.{$format}")->deleteFileAfterSend();
+        // a single student's file carries their ID in its name
+        $one = $this->picked($allowed, $f);
+        $who = count($one) === 1 ? '-' . preg_replace('/[^A-Za-z0-9-]/', '', (string) $one[0]->student_id) : '';
+
+        return response()->download($file, "attendance-{$type}{$who}-{$report['range']['from']}-{$report['range']['to']}.{$format}")->deleteFileAfterSend();
     }
 
     public function task(Request $request, BackgroundTask $task)

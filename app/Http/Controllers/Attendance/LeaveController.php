@@ -30,14 +30,21 @@ class LeaveController extends Controller
         $search = trim((string) $request->input('search', ''));
         $studentId = (int) $request->input('student');
 
-        $base = Leave::query()->when($scope !== null, fn ($q) => $q->whereIn('class_id', $scope));
+        $classId = (int) $request->input('class');
+        [$from, $to] = array_map(fn ($k) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->input($k)) ? (string) $request->input($k) : '', ['from', 'to']);
+
+        // class, dates (any leave that touches them) and the search narrow the list and the tab counts alike
+        $base = Leave::query()->when($scope !== null, fn ($q) => $q->whereIn('class_id', $scope))
+            ->when($classId, fn ($q) => $q->where('class_id', $classId))
+            ->when($from !== '', fn ($q) => $q->where('ends_on', '>=', $from))
+            ->when($to !== '', fn ($q) => $q->where('starts_on', '<=', $to))
+            ->when($search !== '', fn ($q) => $q->whereHas('student', fn ($s) => $s->where('student_name', 'like', "%{$search}%")->orWhere('student_id', 'like', "%{$search}%")));
         $counts = (clone $base)->groupBy('status')->selectRaw('status, COUNT(*) n')->pluck('n', 'status');
 
         $page = $base->with(['student:id,student_name,student_id,roll_number', 'schoolClass', 'appliedBy:id,name', 'decidedBy:id,name'])
             ->when($studentId, fn ($q) => $q->where('student_id', $studentId))
             ->when(! $studentId && $status !== 'all', fn ($q) => $q->where('status', $status))
-            ->when($search !== '', fn ($q) => $q->whereHas('student', fn ($s) => $s->where('student_name', 'like', "%{$search}%")->orWhere('student_id', 'like', "%{$search}%")))
-            ->orderByDesc('starts_on')->orderByDesc('id')->paginate(25)->withQueryString()
+            ->orderByDesc('starts_on')->orderByDesc('id')->paginate($this->perPage($request, 25))->withQueryString()
             ->through(fn (Leave $l) => [
                 'id' => $l->id, 'student_id' => $l->student_id, 'student' => $l->student?->student_name, 'code' => $l->student?->student_id, 'roll' => $l->student?->roll_number,
                 'class' => $l->schoolClass ? $this->options(collect([$l->schoolClass]))[0]['label'] : '', 'type' => $l->type,
@@ -48,7 +55,9 @@ class LeaveController extends Controller
 
         return Inertia::render('Attendance/Leave', [
             'leaves' => $page, 'counts' => $counts, 'types' => Settings::get('leave_types'),
-            'filters' => ['status' => $status, 'search' => $search, 'student' => $studentId ?: ''],
+            'filters' => ['status' => $status, 'search' => $search, 'student' => $studentId ?: '', 'class' => $classId ?: '', 'from' => $from, 'to' => $to],
+            'classes' => $this->options(\App\Models\SchoolClass::query()->where('academic_year', $this->year($request))
+                ->when($scope !== null, fn ($q) => $q->whereIn('id', $scope))->orderBy('class_name')->orderBy('section')->get()),
             'canApply' => $user->canDo('attendance.leave') || $user->canDo('attendance.leave_approve'),
         ]);
     }

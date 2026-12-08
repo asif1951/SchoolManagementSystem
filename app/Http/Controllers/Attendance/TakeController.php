@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Attendance;
 
 use App\Models\SchoolClass;
 use App\Services\Attendance\Access;
+use App\Services\Attendance\Calculator;
 use App\Services\Attendance\Register;
 use App\Services\Attendance\Settings;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ use Inertia\Inertia;
 
 class TakeController extends Controller
 {
-    public function index(Request $request, Register $register)
+    public function index(Request $request, Register $register, Calculator $calc)
     {
         $user = $this->need($request, 'attendance.view', 'attendance.take');
 
@@ -27,15 +28,46 @@ class TakeController extends Controller
             $sheet = $register->sheet($user, $class, $date, $request->filled('period') ? (int) $request->input('period') : null);
         }
 
-        $status = $class ? [] : $register->status($classes, $date);
+        // the overview: every class of the day, narrowed and paged here on the server
+        $cards = [];
+        $overview = null;
+        $paging = null;
+        $search = mb_substr(trim((string) $request->input('search', '')), 0, 60);
+        $state = in_array($request->input('state'), ['pending', 'partial', 'taken', 'closed', 'none'], true) ? $request->input('state') : '';
+
+        if (! $class) {
+            $status = $register->status($classes, $date);
+            $all = collect($this->options($classes))->map(fn ($c) => $c + ['status' => $status[$c['id']]]);
+            $limits = [];
+
+            foreach ($classes as $c) {
+                $limit = Access::subjectLimit($user, 'attendance.view', $c->id);
+
+                if ($limit !== null) {
+                    $limits[$c->id] = $limit;
+                }
+            }
+
+            $overview = [
+                'classes' => $all->count(), 'states' => (object) $all->countBy(fn ($c) => $c['status']['state'])->all(),
+                'totals' => $calc->totals(['from' => $date, 'to' => $date, 'class_ids' => $classes->pluck('id')->all() ?: [0], 'subject_limits' => $limits]),
+            ];
+            $matching = $all
+                ->when($state !== '', fn ($c) => $c->filter(fn ($x) => $x['status']['state'] === $state))
+                ->when($search !== '', fn ($c) => $c->filter(fn ($x) => mb_stripos($x['label'] . ' ' . $x['teacher'], $search) !== false));
+            [$cards, $paging] = $this->slice($request, $matching->values()->all(), 24);
+        }
+
+        $labels = collect($this->options($classes))->pluck('label', 'id');
 
         return Inertia::render('Attendance/Take', [
             'year' => substr($date, 0, 4), 'years' => $this->years(), 'date' => $date,
-            'classes' => collect($this->options($classes))->map(fn ($c) => $c + ['status' => $status[$c['id']] ?? null])->all(),
+            'classes' => $cards, 'overview' => $overview, 'pagination' => $paging, 'filters' => ['search' => $search, 'state' => $state],
             'classInfo' => $class ? $this->options(collect([$class]))[0] : null,
             'sheet' => $sheet,
             'conflicts' => ! $class && $user->canDo('attendance.settings')
-                ? $register->conflicts(null, substr($date, 0, 4) . '-01-01', substr($date, 0, 4) . '-12-31', 20) : [],
+                ? collect($register->conflicts(null, substr($date, 0, 4) . '-01-01', substr($date, 0, 4) . '-12-31', 20))
+                    ->map(fn ($c) => $c + ['class' => $labels[$c['class_id']] ?? '?'])->all() : [],
             'defaultStatus' => Settings::get('default_status'),
         ]);
     }

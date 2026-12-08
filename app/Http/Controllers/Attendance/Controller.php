@@ -53,6 +53,25 @@ abstract class Controller extends Base
             'teacher' => $c->class_teacher, 'shift_id' => $c->shift_id, 'group_id' => $c->study_group_id])->values()->all();
     }
 
+    /** how many rows a page holds: only the offered sizes are accepted */
+    protected function perPage(Request $request, int $default): int
+    {
+        $n = (int) $request->input('per_page', $default);
+
+        return in_array($n, [$default, 10, 25, 50, 100], true) ? $n : $default;
+    }
+
+    /** @return array{0:array,1:array{page:int,pages:int,total:int,per_page:int}} one page of rows already worked out on the server */
+    protected function slice(Request $request, array $rows, int $default): array
+    {
+        $per = $this->perPage($request, $default);
+        $total = count($rows);
+        $pages = max(1, (int) ceil($total / $per));
+        $page = min($pages, max(1, (int) $request->input('page', 1)));
+
+        return [array_values(array_slice($rows, ($page - 1) * $per, $per)), ['page' => $page, 'pages' => $pages, 'total' => $total, 'per_page' => $per]];
+    }
+
     protected function date(Request $request, string $key = 'date', ?string $default = null): string
     {
         $v = (string) $request->input($key, '');

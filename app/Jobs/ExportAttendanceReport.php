@@ -52,7 +52,7 @@ class ExportAttendanceReport implements ShouldQueue
         try {
             app()->setLocale($p['locale'] ?? 'en');
             $user = User::find($task->user_id) ?? throw new RuntimeException('The user who asked for this export no longer exists.');
-            $report = $reports->build($user, $p['type'], $p['filters']);
+            $report = $reports->refine($reports->build($user, $p['type'], $p['filters']), $p['search'] ?? null, $p['sort'] ?? null, $p['dir'] ?? null);
             $disk = Storage::disk('local');
             $disk->makeDirectory('exports');
             $file = "exports/{$task->id}.{$p['format']}";

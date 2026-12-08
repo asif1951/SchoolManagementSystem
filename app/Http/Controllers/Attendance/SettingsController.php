@@ -19,12 +19,19 @@ class SettingsController extends Controller
         $classes = $this->classes($user, 'attendance.settings', $year);
         $today = AcademicCalendar::today();
 
+        // the class list of the mode table: searched and paged here
+        $search = mb_substr(trim((string) $request->input('search', '')), 0, 60);
+        $labels = collect($this->options($classes))->pluck('label', 'id');
+        $matching = $classes->filter(fn ($c) => $search === '' || mb_stripos((string) $labels[$c->id], $search) !== false)->values();
+        [$shown, $paging] = $this->slice($request, $matching->all(), 15);
+
         return Inertia::render('Attendance/Settings', [
             'year' => $year, 'years' => $this->years(), 'today' => $today,
             'settings' => Settings::all(),
             'school' => $modes->school($today),
             'classes' => $this->options($classes),
-            'modes' => $modes->table($classes, $today),
+            'modes' => $modes->table(collect($shown), $today),
+            'pagination' => $paging, 'filters' => ['search' => $search],
             'modeHistory' => $modes->history(),
             'audit' => AuditLog::query()->whereIn('auditable_type', ['attendance_mode', 'attendance_settings', (new \App\Models\Attendance\Session)->getMorphClass(), (new \App\Models\Attendance\Leave)->getMorphClass()])
                 ->with('user:id,name')->latest('id')->limit(60)->get()

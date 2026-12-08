@@ -357,6 +357,63 @@ class AttendanceTest extends TestCase
         $this->withSession(['locale' => 'bn'])->get(route('attendance.print.sheet', ['type' => 'daily', 'class' => $this->class->id, 'cal' => 'bangla']))->assertSee('দৈনিক হাজিরা শিট');
     }
 
+    public function test_lists_are_filtered_by_day_month_year_and_dates_and_paged_on_the_server(): void
+    {
+        foreach (['2026-02-10', '2026-03-02', '2026-03-15'] as $d) {
+            $this->recordAttendance($this->a, $d, 'present');
+            $this->recordAttendance($this->b, $d, 'absent');
+        }
+
+        $this->actingAs($this->admin);
+        $records = fn (array $q) => $this->get(route('attendance.records', $q + ['year' => '2026']))->assertOk();
+
+        foreach ([[['period' => 'day', 'date' => '2026-03-02'], 1], [['period' => 'month', 'date' => '2026-03-01'], 2], [['period' => 'year'], 3], [['from' => '2026-02-01', 'to' => '2026-02-28'], 1]] as [$query, $sheets]) {
+            $records($query)->assertInertia(fn (Assert $p) => $p->where('totals.sheets', $sheets)->where('totals.present', $sheets)->has('sessions.data', $sheets));
+        }
+
+        $records(['period' => 'year', 'per_page' => 10, 'search' => 'nobody'])->assertInertia(fn (Assert $p) => $p->where('sessions.total', 0));
+
+        $this->get(route('attendance.register', ['class' => $this->class->id, 'view' => 'year', 'year' => '2026', 'search' => 'Amina']))
+            ->assertInertia(fn (Assert $p) => $p->has('register.students', 1)->where('register.students.0.cells.2.percent', 100)->where('pagination.total', 1));
+
+        $this->get(route('attendance.index', ['search' => 'no such class']))->assertInertia(fn (Assert $p) => $p->has('classes', 0)->where('pagination.total', 0)->where('overview.classes', 1));
+        $this->get(route('attendance.settings', ['search' => 'no such class']))->assertInertia(fn (Assert $p) => $p->has('modes', 0));
+        $this->get(route('attendance.leave', ['status' => 'all', 'from' => '2026-03-01', 'class' => $this->class->id]))->assertInertia(fn (Assert $p) => $p->where('leaves.total', 0));
+    }
+
+    public function test_reports_download_for_one_several_or_all_students(): void
+    {
+        $c = $this->pupil('Chaya', '3');
+
+        foreach ([$this->a, $this->b, $c] as $s) {
+            $this->recordAttendance($s, '2026-03-02', 'present');
+            $this->recordAttendance($s, '2026-03-03', 'absent');
+        }
+
+        $reports = app(Reports::class);
+        $rows = fn (string $type, array $f) => $reports->build($this->admin, $type, $f + ['year' => '2026', 'period' => 'month'])['rows'];
+
+        $this->assertCount(6, $rows('detail', []));
+        $this->assertCount(4, $rows('detail', ['student_ids' => [$this->a->id, $c->id]]));
+        $this->assertCount(3, $rows('students', ['class_ids' => [$this->class->id]]));
+
+        $this->actingAs($this->admin);
+        $one = $this->get(route('attendance.reports.export', ['type' => 'student', 'format' => 'csv', 'student_ids' => (string) $this->a->id]))->assertOk()->assertDownload();
+        $this->assertStringContainsString((string) $this->a->student_id, $one->headers->get('content-disposition'));
+
+        $found = $this->get(route('attendance.reports.export', ['type' => 'students', 'format' => 'csv', 'search' => 'Babul']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Babul', $found);
+        $this->assertStringNotContainsString('Amina', $found);
+
+        $this->get(route('attendance.reports', ['type' => 'detail', 'student_ids' => "{$this->a->id},{$this->b->id}", 'per_page' => 10]))
+            ->assertInertia(fn (Assert $p) => $p->where('pagination.total', 4)->has('options.students', 2));
+        $this->get(route('attendance.print.report', ['type' => 'detail', 'student_ids' => (string) $this->a->id]))->assertOk()->assertSee('Amina')->assertDontSee('Babul');
+
+        // a teacher cannot take away a class that is not theirs
+        $far = $this->makeClass('Class 9', 'B', 2026);
+        $this->actingAs($this->teacher)->get(route('attendance.reports.export', ['type' => 'students', 'class_ids' => (string) $far->id]))->assertForbidden();
+    }
+
     public function test_permissions_keep_people_out(): void
     {
         $cashier = $this->makeUser('cashier');

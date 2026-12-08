@@ -19,11 +19,16 @@ class Reports
     /** type => group; the "period" group is offered only where period-wise attendance exists */
     public const TYPES = [
         'summary' => 'time',
-        'students' => 'student', 'student' => 'student', 'low' => 'student', 'consecutive' => 'student', 'perfect' => 'student',
+        'students' => 'student', 'student' => 'student', 'detail' => 'student', 'low' => 'student', 'consecutive' => 'student', 'perfect' => 'student',
         'classes' => 'class', 'sections' => 'class',
         'status' => 'status',
         'subjects' => 'period', 'student_subjects' => 'period', 'class_subjects' => 'period', 'low_subjects' => 'period', 'periods' => 'period',
     ];
+
+    /** the most rows a record-by-record report holds; beyond it the reader is told to narrow the choice */
+    public const ROW_CAP = 20000;
+
+    private bool $capped = false;
 
     public function __construct(private Calculator $calc, private Periods $periods, private AcademicCalendar $calendar)
     {
@@ -38,6 +43,7 @@ class Reports
             ->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))
             ->when($f['class_name'] ?? null, fn ($q, $v) => $q->where('class_name', $v))
             ->when($f['class_id'] ?? null, fn ($q, $v) => $q->where('id', $v))
+            ->when($f['class_ids'] ?? null, fn ($q, $v) => $q->whereIn('id', $v))
             ->when($f['shift_id'] ?? null, fn ($q, $v) => $q->where('shift_id', $v))
             ->orderBy('class_name')->orderBy('section')->get();
     }
@@ -57,7 +63,9 @@ class Reports
 
         $query = $range + ['class_ids' => $classes->pluck('id')->all() ?: [0], 'subject_limits' => $limits];
 
-        if (! empty($f['student_id'])) {
+        if (! empty($f['student_ids'])) {
+            $query['student_ids'] = array_map('intval', $f['student_ids']);
+        } elseif (! empty($f['student_id'])) {
             $query['student_ids'] = [(int) $f['student_id']];
         } elseif (! empty($f['group_id'])) {
             $query['student_ids'] = Student::whereIn('class_id', $query['class_ids'])->where(fn ($q) => $q->where('study_group_id', $f['group_id'])
@@ -86,6 +94,7 @@ class Reports
             $q['mode'] = 'period';
         }
 
+        $this->capped = false;
         [$columns, $rows] = $this->{'report' . str_replace('_', '', ucwords($type, '_'))}($q, $f, $classes);
 
         $totals = $this->calc->totals($q);
@@ -99,9 +108,29 @@ class Reports
         ] + $totals;
 
         return [
-            'type' => $type, 'note' => $mixed ? __('attendance.mixed_note') : null, 'title' => __("attendance.report.{$type}"), 'columns' => $columns, 'rows' => array_values($rows), 'cards' => $cards,
+            'type' => $type, 'note' => trim(($this->capped ? __('attendance.capped_note', ['n' => self::ROW_CAP]) . ' ' : '') . ($mixed ? __('attendance.mixed_note') : '')) ?: null, 'title' => __("attendance.report.{$type}"), 'columns' => $columns, 'rows' => array_values($rows), 'cards' => $cards,
             'range' => ['from' => $q['from'], 'to' => $q['to'], 'label' => $q['label'], 'text' => $this->date($q['from']) . ($q['to'] !== $q['from'] ? ' – ' . $this->date($q['to']) : '')],
         ];
+    }
+
+    /** the search box and the column headings, applied alike to the screen, the print and the downloaded file */
+    public function refine(array $report, ?string $search = null, ?string $sort = null, ?string $dir = null): array
+    {
+        $rows = collect($report['rows']);
+        $search = mb_strtolower(trim((string) $search));
+
+        if ($search !== '') {
+            $rows = $rows->filter(fn ($r) => str_contains(mb_strtolower(implode(' ', array_filter(
+                array_diff_key($r, ['student_id' => 1, 'class_id' => 1]), 'is_scalar'))), $search));
+        }
+
+        if (in_array($sort, array_column($report['columns'], 'key'), true)) {
+            $rows = $rows->sortBy($sort, SORT_NATURAL | SORT_FLAG_CASE, $dir === 'desc');
+        }
+
+        $report['rows'] = $rows->values()->all();
+
+        return $report;
     }
 
     // ------------------------------------------------------------------
@@ -297,8 +326,21 @@ class Reports
     private function reportStatus(array $q, array $f, Collection $classes): array
     {
         $status = in_array($f['status'] ?? null, Settings::STATUSES, true) ? $f['status'] : 'absent';
-        $records = $this->calc->query($q)->where('r.status', $status)->orderByDesc('r.date')->orderBy('r.class_id')->limit(20000)
+        return $this->recordRows($this->calc->query($q)->where('r.status', $status), $classes);
+    }
+
+    /** date by date, every status: for one student, a few, a class or the whole school */
+    private function reportDetail(array $q, array $f, Collection $classes): array
+    {
+        return $this->recordRows($this->calc->query($q), $classes);
+    }
+
+    private function recordRows(\Illuminate\Database\Query\Builder $query, Collection $classes): array
+    {
+        $records = $query->orderByDesc('r.date')->orderBy('r.class_id')->orderBy('r.student_id')->orderBy('s.starts_at')->limit(self::ROW_CAP + 1)
             ->get(['r.student_id', 'r.date', 'r.status', 'r.remark', 's.period_name', 's.subject_name']);
+        $this->capped = $records->count() > self::ROW_CAP;
+        $records = $records->take(self::ROW_CAP);
         $people = $this->people($records->pluck('student_id')->unique()->values()->all(), $classes);
         $rows = [];
 

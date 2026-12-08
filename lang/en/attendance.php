@@ -1,6 +1,19 @@
 <?php
 
 return [
+    'capped_note' => 'Only the newest :n rows are shown. Choose a shorter period or fewer classes to see everything.',
+    'overview' => ['classes' => 'Classes', 'done' => 'Completed', 'pending' => 'Pending', 'rate' => 'Attendance of the day'],
+    'ui' => [
+        'kicker' => 'Attendance management', 'search_class' => 'Search class or teacher', 'all_states' => 'All', 'clear' => 'Clear filters',
+        'per_page' => 'Rows', 'showing' => ':from–:to of :total', 'today' => 'Today', 'month_view' => 'Month', 'year_view' => 'Whole year',
+        'sheets_taken' => 'Sheets taken', 'search_records' => 'Search teacher or subject', 'download' => 'Download',
+        'download_what' => 'What to download', 'summary_students' => 'Summary per student', 'detail_students' => 'Date by date',
+        'current_view' => 'The report on screen', 'as_excel' => 'Excel (.xlsx)', 'as_csv' => 'CSV file', 'as_pdf' => 'Print / save as PDF',
+        'reports_menu' => 'Reports', 'sections' => 'Sections (choose any)', 'all_sections' => 'All sections', 'n_selected' => ':n selected',
+        'students_pick' => 'Students (choose any)', 'view' => 'View', 'actions' => 'Actions', 'search_leave' => 'Search student name or ID',
+        'unmarked_help' => 'Mark every student before submitting.', 'search_class_only' => 'Search class', 'tab_mode' => 'Attendance mode',
+        'tab_rules' => 'Rules', 'tab_history' => 'History', 'marked' => ':n of :all marked',
+    ],
     'mixed_note' => 'This range has both daily and period-wise attendance. Counts add days and periods together; where one student has both, the percentage counts each date once (a period-wise date by the share of its periods attended).',
     'module' => 'Attendance',
     'menu' => [
@@ -162,6 +175,7 @@ return [
         'summary' => 'Attendance summary by date',
         'students' => 'Student summary',
         'student' => 'Individual student',
+        'detail' => 'Date by date (all statuses)',
         'low' => 'Low attendance',
         'consecutive' => 'Consecutive absence',
         'perfect' => 'Perfect attendance',
