@@ -80,7 +80,8 @@ class PaySlips
             'name' => $student->student_name, 'code' => $student->student_id, 'roll' => $student->roll_number,
             'class' => (string) $class?->class_name, 'section' => (string) $class?->section, 'session' => (string) $student->academic_year,
             'guardian' => $student->guardian_name ?: $student->father_name,
-            'lines' => $lines->all(), 'late' => $late, 'total' => $total, 'words' => Words::en($total),
+            'periods' => $open->pluck('period_label')->filter()->unique()->values()->all(),
+            'lines' => $lines->all(), 'late' => $late,'total' => $total, 'words' => Words::en($total),
             'due_date' => $ahead, 'overdue' => $open->contains(fn ($d) => $d->due_date < $on),
         ];
     }

@@ -48,11 +48,13 @@ class SlipController extends Controller
 
         return view('print.fee-slip', [
             'school' => $details, 'title' => $title, 'banks' => $banks, 'bank' => $bank, 'copies' => $copies,
-            'labels' => ['student' => 'Student Copy', 'office' => 'School Copy', 'bank' => 'Bank Copy'],
+            // the order they stand on the page
+            'labels' => ['office' => 'Office Copy', 'student' => 'Student Copy', 'bank' => 'Bank Copy'],
+            'heads' => Receipts::heads(),
             'slips' => $students->map(fn (Student $s) => $slips->of($s, $only, $byHead, $open->get(Accounts::profile($s), collect())->values()))->filter()->values(),
             'byHead' => $byHead, 'collector' => $request->user()->name,
             'keep' => array_intersect_key($f, array_flip(['student', 'class_id', 'dues'])),
-            'date' => now('Asia/Dhaka')->format('d M Y'),
+            'date' => now('Asia/Dhaka')->format('d/m/Y'),
         ]);
     }
 }
