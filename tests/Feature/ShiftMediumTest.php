@@ -55,6 +55,22 @@ class ShiftMediumTest extends TestCase
         $this->assertEqualsCanonicalizing(['Bangla', 'English'], Medium::pluck('name')->all());
     }
 
+    public function test_a_medium_can_be_added_edited_and_removed(): void
+    {
+        $this->actingAs($this->admin)->post(route('class-settings.store', 'mediums'), ['name' => '  English   Version ', 'sort_order' => '', 'is_active' => true])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+        $new = Medium::where('name', 'English Version')->firstOrFail();
+        $this->assertGreaterThan($this->english->sort_order, $new->sort_order);
+
+        // the order left empty while editing keeps the one it has
+        $this->put(route('class-settings.update', ['mediums', $new->id]), ['name' => 'Arabic', 'sort_order' => '', 'is_active' => false])->assertSessionHasNoErrors();
+        $this->assertSame(['Arabic', $new->sort_order, false], [$new->fresh()->name, $new->fresh()->sort_order, $new->fresh()->is_active]);
+
+        $this->post(route('class-settings.store', 'mediums'), ['name' => 'Bangla'])->assertSessionHasErrors('name');
+        $this->delete(route('class-settings.destroy', ['mediums', $new->id]))->assertSessionHas('success');
+        $this->assertNull($new->fresh());
+    }
+
     public function test_a_class_made_without_a_shift_or_medium_gets_the_first_of_each(): void
     {
         $class = $this->makeClass('Class 3', 'A');

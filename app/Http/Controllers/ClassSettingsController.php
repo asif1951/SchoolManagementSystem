@@ -51,6 +51,11 @@ class ClassSettingsController extends Controller
 
         $data = $this->validated($request, $kind, $row->id);
 
+        // an order left empty keeps the one it has (the column takes no empty value)
+        if (array_key_exists('sort_order', $data) && $data['sort_order'] === null) {
+            unset($data['sort_order']);
+        }
+
         // the last active entry can't be switched off: a new class would have nothing to pick
         if (($data['is_active'] ?? true) === false && $row->is_active && $this->model($kind)::active()->count() <= 1) {
             return back()->with('error', 'At least one ' . rtrim($kind, 's') . ' must stay active.');
