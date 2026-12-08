@@ -76,8 +76,7 @@ class RoutineController extends Controller
 
         $classes = SchoolClass::query()->where('academic_year', $year)->where('status', 'active')
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('class_name', 'like', "%{$term}%")->orWhere('class_title', 'like', "%{$term}%")->orWhere('section', 'like', "%{$term}%")->orWhere('section_title', 'like', "%{$term}%")))
-            ->orderBy('class_name')->orderBy('section')->get()
-            ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))->values();
+            ->get()->sort([SchoolClass::class, 'compare'])->values();
 
         $routines = ClassRoutine::whereIn('class_id', $classes->pluck('id'))->withCount('slots')->get()->keyBy('class_id');
 
@@ -115,11 +114,11 @@ class RoutineController extends Controller
         $this->routines->ensureDefaultPeriods();
 
         $others = SchoolClass::where('academic_year', $class->academic_year)->where('status', 'active')->where('id', '!=', $class->id)->get()
-            ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))
+            ->sort([SchoolClass::class, 'compare'])
             ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label . ($c->shift_name ? " ({$c->shift_name})" : '')])->values();
 
         $mine = SchoolClass::where('academic_year', $class->academic_year)->where('status', 'active')->get()
-            ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))
+            ->sort([SchoolClass::class, 'compare'])
             ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label . ($c->shift_name ? " ({$c->shift_name})" : '')])->values();
 
         return Inertia::render('Routine/Editor', [
@@ -373,7 +372,7 @@ class RoutineController extends Controller
             'working' => $this->routines->workingDays(),
             // these classes do not follow this page: they have periods of their own
             'ownClasses' => SchoolClass::whereIn('id', RoutinePeriod::whereNotNull('class_id')->select('class_id'))
-                ->orderByDesc('academic_year')->orderBy('class_name')->orderBy('section')->get()
+                ->orderByDesc('academic_year')->orderByClass()->orderBy('section')->get()
                 ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label, 'year' => $c->academic_year])->values(),
             'flash' => session()->only(['success', 'error']),
         ]);

@@ -45,7 +45,7 @@ abstract class Controller extends Base
         $scope = $ability && ! $user->canDo('exams.manage') && ! $user->canDo('exams.publish') ? $user->classScope($ability) : null;
         $scope === null || $query->whereIn('id', $scope);
 
-        return $query->get()->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))->values();
+        return $query->get()->sort([\App\Models\SchoolClass::class, 'compare'])->values();
     }
 
     protected function classOptions(Collection $classes): array

@@ -56,7 +56,7 @@ class StudentController extends Controller
             ->where('academic_year', $currentYear)
             ->where('status', 'active')
             ->select(['id', 'class_name', 'section', 'study_group_id', 'shift_id', 'medium_id', 'academic_year'])
-            ->orderBy('class_name')
+            ->orderByClass()
             ->orderBy('section')
             ->get();
 
@@ -86,7 +86,7 @@ class StudentController extends Controller
             'study_group_id',
             'academic_year',
         ])
-        ->orderBy('class_name')
+        ->orderByClass()
         ->orderBy('section')
         ->get();
 
@@ -265,7 +265,7 @@ class StudentController extends Controller
             ->where('academic_year', $currentYear)
             ->where('status', 'active')
             ->select(['id', 'class_name', 'section', 'study_group_id', 'shift_id', 'medium_id', 'academic_year'])
-            ->orderBy('class_name')
+            ->orderByClass()
             ->orderBy('section')
             ->get();
 

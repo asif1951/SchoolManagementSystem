@@ -28,7 +28,7 @@ class SubjectTeacherController extends Controller
 
         $classes = SchoolClass::query()
             ->where('academic_year', $year)
-            ->orderBy('class_name')
+            ->orderByClass()
             ->orderBy('section')
             ->get();
 
@@ -37,7 +37,7 @@ class SubjectTeacherController extends Controller
         $shown = Lists::page(SchoolClass::query()
             ->where('academic_year', $year)
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('class_name', 'like', "%{$search}%")->orWhere('section', 'like', "%{$search}%")->orWhere('subjects', 'like', "%{$search}%")))
-            ->orderBy('class_name')
+            ->orderByClass()
             ->orderBy('section')
             ->orderBy('id'), 8);
 

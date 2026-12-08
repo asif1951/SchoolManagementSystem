@@ -85,7 +85,7 @@ final class Reports
     {
         $q = DB::table('lib_distributions as d')->join('classes as c', 'c.id', '=', 'd.class_id')
             ->selectRaw("c.class_name as class_name, d.session as session, count(distinct d.student_id) as students, sum(d.qty) as books, sum(case when d.status = 'issued' then d.qty else 0 end) as held, sum(case when d.status = 'returned' then d.qty else 0 end) as returned, sum(case when d.status in ('damaged','lost') then d.qty else 0 end) as gone")
-            ->groupBy('c.class_name', 'd.session')->orderByDesc('d.session')->orderBy('c.class_name');
+            ->groupBy('c.class_name', 'd.session')->orderByDesc('d.session')->orderByClass('c.class_name');
         $q = self::like(self::range($q, 'd.given_on', $f), ['c.class_name'], $f);
 
         return ['columns' => [self::col('class_name', 'Class'), self::col('session', 'Session'), self::col('students', 'Students', 'int'), self::col('books', 'Books given', 'int'), self::col('held', 'With students', 'int'), self::col('returned', 'Returned', 'int'), self::col('gone', 'Damaged / lost', 'int')], 'query' => $q, 'summary' => []];

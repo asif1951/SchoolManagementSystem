@@ -59,7 +59,7 @@ class SetupController extends Controller
         $exam = $request->filled('exam') ? Exam::findOrFail((int) $request->input('exam')) : null;
         $years = $this->years();
         $year = $exam?->academic_year ?? (in_array((string) $request->input('year'), $years, true) ? (string) $request->input('year') : $years[0]);
-        $all = SchoolClass::where('academic_year', $year)->where('status', 'active')->get()->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))->values();
+        $all = SchoolClass::inSchoolOrder(SchoolClass::where('academic_year', $year)->where('status', 'active')->get());
         $mine = $exam ? $this->examClasses($request->user(), $exam) : collect();
         $class = $mine->firstWhere('id', (int) $request->input('class'));
         $config = null;

@@ -58,7 +58,7 @@ class Insights
             } else {
                 $rows = $q->join('classes as c', 'c.id', '=', 'p.class_id')->groupBy('c.id', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title')
                     ->selectRaw("c.id as id, c.class_name, c.class_title, c.section, c.section_title, {$figures}")->get()
-                    ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))->values()
+                    ->sort([\App\Models\SchoolClass::class, 'compare'])->values()
                     ->each(fn ($r) => $r->name = $this->rows->label($r));
             }
 

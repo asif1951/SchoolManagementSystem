@@ -210,7 +210,7 @@ class StudentReports
         $classes = DB::table('classes')->where('academic_year', $session)->when($scope !== null, fn ($q) => $q->whereIn('id', $scope ?: [0]));
 
         return [
-            'classNames' => (clone $classes)->distinct()->pluck('class_name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values()->all(),
+            'classNames' => \App\Models\SchoolClass::sortNames((clone $classes)->distinct()->pluck('class_name'))->all(),
             'sections'   => (clone $classes)->whereNotNull('section')->where('section', '!=', '')->distinct()->pluck('section')->sort()->values()->all(),
             'religions'  => DB::table('student_profiles')->whereNotNull('religion')->where('religion', '!=', '')->distinct()->orderBy('religion')->pluck('religion')->all(),
         ];
@@ -318,7 +318,7 @@ class StudentReports
 
             return ['id' => (int) $id, 'class' => $m ? \App\Models\SchoolClass::joinLabel($m->class_name, $m->class_title) : '—', 'section' => $m && ($m->section || $m->section_title) ? \App\Models\SchoolClass::joinLabel((string) $m->section, $m->section_title) : null, 'group' => $m->group_name ?? null, 'total' => (int) $r->total,
                     'male' => (int) $r->male, 'female' => (int) $r->female, 'other' => (int) $r->total - (int) $r->male - (int) $r->female];
-        })->sortBy(fn ($r) => [$this->classRank($r['class']), $r['class'], $r['section']])->values()->all();
+        })->sort(fn ($a, $b) => \App\Models\SchoolClass::compareNames($a['class'], $b['class']) ?: strnatcasecmp((string) $a['section'], (string) $b['section']))->values()->all();
 
         $gender = ['Male' => array_sum(array_column($classes, 'male')), 'Female' => array_sum(array_column($classes, 'female'))];
         $other = array_sum(array_column($classes, 'other'));
@@ -349,11 +349,5 @@ class StudentReports
             'classes'    => $classes,
             'built_at'   => now()->format('d M Y, h:i A'),
         ];
-    }
-
-    /** "Class 10" sorts after "Class 9": order by the number inside the name */
-    private function classRank(string $name): int
-    {
-        return preg_match('/(\d+)/', $name, $m) ? (int) $m[1] : 999;
     }
 }

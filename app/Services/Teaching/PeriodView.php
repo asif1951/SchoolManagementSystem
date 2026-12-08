@@ -32,7 +32,7 @@ class PeriodView
      */
     public function plans(string $year, array $filters, string $from, string $to, int $limit = 60): array
     {
-        $plans = collect($this->rows->present($this->rows->plans($year, $filters)->orderBy('c.class_name')->orderBy('c.section')->orderBy('s.name')->limit($limit)->get()->all()))->keyBy('id');
+        $plans = collect($this->rows->present($this->rows->plans($year, $filters)->orderByClass('c.class_name')->orderBy('c.section')->orderBy('s.name')->limit($limit)->get()->all()))->keyBy('id');
 
         $items = DB::table('teaching_plan_items as i')->join('syllabus_chapters as c', 'c.id', '=', 'i.chapter_id')
             ->whereIn('i.plan_id', $plans->keys()->all())->where('i.starts_on', '<=', $to)->where('i.ends_on', '>=', $from)

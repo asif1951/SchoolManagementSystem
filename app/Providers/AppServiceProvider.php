@@ -27,6 +27,21 @@ class AppServiceProvider extends ServiceProvider
     {
         Vite::prefetch(concurrency: 3);
 
+        // ->orderByClass('c.class_name'): school order (Play, KG, 1, 2 … 10) inside the query, so paging stays right.
+        // A name that no class carries comes last.
+        \Illuminate\Database\Query\Builder::macro('orderByClass', function (string $column = 'class_name', string $direction = 'asc') {
+            /** @var \Illuminate\Database\Query\Builder $this */
+            $names = SchoolClass::sortNames(\Illuminate\Support\Facades\DB::table('classes')->distinct()->pluck('class_name'))->all();
+
+            if ($names) {
+                $field = 'FIELD(' . $this->grammar->wrap($column) . ', ' . implode(', ', array_fill(0, count($names), '?')) . ')';
+                $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
+                $this->orderByRaw("{$field} = 0", $names)->orderByRaw("{$field} {$direction}", $names);
+            }
+
+            return $this->orderBy($column, $direction);
+        });
+
         // Every ability in config/abilities.php becomes a Gate, so routes can use
         // ->middleware('can:fees.collect') and code can use $user->can('fees.collect', $class).
         foreach (config('abilities.groups', []) as $abilities) {

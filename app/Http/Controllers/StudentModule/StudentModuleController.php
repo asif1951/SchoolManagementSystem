@@ -409,7 +409,7 @@ class StudentModuleController extends Controller
         return Cache::remember("sm.classes.{$session}", 300, function () use ($session) {
             $classes = SchoolClass::query()->with(['shift:id,name', 'medium:id,name'])
                 ->where('academic_year', $session)->where('status', 'active')
-                ->orderBy('class_name')->orderBy('section')
+                ->orderByClass()->orderBy('section')
                 ->get(['id', 'class_name', 'class_title', 'section', 'section_title', 'study_group_id', 'shift_id', 'medium_id']);
 
             $manyShifts = $classes->pluck('shift_id')->filter()->unique()->count() > 1;

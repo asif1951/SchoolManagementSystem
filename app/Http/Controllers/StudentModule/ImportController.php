@@ -45,7 +45,7 @@ class ImportController extends Controller
 
     public function template(Request $request)
     {
-        $example = SchoolClass::query()->where('status', 'active')->orderByDesc('academic_year')->orderBy('class_name')->first();
+        $example = SchoolClass::query()->where('status', 'active')->orderByDesc('academic_year')->orderByClass()->first();
         $rows = $this->importer->template($example);
 
         if ($request->input('format') === 'csv') {

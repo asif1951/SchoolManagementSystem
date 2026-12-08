@@ -49,7 +49,7 @@ class OnlineAdmissionController extends Controller
             'counts'       => OnlineApplication::query()->selectRaw('status, COUNT(*) n')->groupBy('status')->pluck('n', 'status'),
             'sessions'     => $sessions,
             // classes the approver may place a child in: the application's session, listed per class name
-            'classes'      => SchoolClass::whereIn('academic_year', $sessions ?: [(string) now()->year])->where('status', 'active')->orderBy('class_name')->orderBy('section')->get()
+            'classes'      => SchoolClass::whereIn('academic_year', $sessions ?: [(string) now()->year])->where('status', 'active')->orderByClass()->orderBy('section')->get()
                 ->map(fn ($c) => ['id' => $c->id, 'session' => (string) $c->academic_year, 'class_name' => $c->class_name, 'label' => trim($c->class_name . ($c->section ? ' ' . $c->section : '') . ($c->group_name ? " ({$c->group_name})" : ''))]),
             'kinds'        => OnlineApplication::query()->where('status', $status)->selectRaw('kind, COUNT(*) n')->groupBy('kind')->pluck('n', 'kind'),
             'filters'      => ['kind' => $kind ?? '', 'q' => $term, 'session' => $session ?? '', 'class_name' => (string) $request->input('class_name', '')],

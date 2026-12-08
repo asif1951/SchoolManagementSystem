@@ -27,7 +27,7 @@ class StudentSubjectController extends Controller
         $years = SchoolClass::query()->distinct()->orderByDesc('academic_year')->pluck('academic_year')->map(fn ($y) => (string) $y)->all() ?: [(string) now()->year];
         $session = (string) $request->input('session', $years[0]);
 
-        $classes = SchoolClass::where('academic_year', $session)->orderBy('class_name')->orderBy('section')->get()
+        $classes = SchoolClass::where('academic_year', $session)->orderByClass()->orderBy('section')->get()
             ->filter(fn ($c) => $user->canDo('students.manage_subjects', $c))->values();
 
         $class = $classes->firstWhere('id', (int) $request->input('class_id'));

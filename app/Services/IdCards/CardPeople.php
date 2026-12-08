@@ -70,7 +70,7 @@ class CardPeople
     {
         // newest session first; inside it, "Class 2" before "Class 10"
         return SchoolClass::query()->where('status', 'active')->get()
-            ->sort(fn (SchoolClass $a, SchoolClass $b) => ((int) $b->academic_year <=> (int) $a->academic_year) ?: strnatcasecmp($a->class_name . ' ' . $a->section, $b->class_name . ' ' . $b->section))
+            ->sort(fn (SchoolClass $a, SchoolClass $b) => ((int) $b->academic_year <=> (int) $a->academic_year) ?: SchoolClass::compare($a, $b))
             ->map(fn (SchoolClass $c) => ['id' => $c->id, 'label' => trim($c->full_label . ' · ' . $c->academic_year . ($c->shift_medium_label ? ' · ' . $c->shift_medium_label : ''))])
             ->values()->all();
     }

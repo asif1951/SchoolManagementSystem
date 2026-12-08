@@ -35,7 +35,7 @@ class AdmissionPaymentController extends Controller
         $method = mb_substr((string) $request->input('method'), 0, 60) ?: null;
         [$from, $to] = [$this->date($request->input('from')), $this->date($request->input('to'))];
 
-        $classNames = SchoolClass::where('academic_year', $session)->distinct()->pluck('class_name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values();
+        $classNames = SchoolClass::sortNames(SchoolClass::where('academic_year', $session)->distinct()->pluck('class_name'));
 
         $summary = $this->payments->summary($session, $class, $from, $to, $method);
         $set = $this->payments->fees($session);

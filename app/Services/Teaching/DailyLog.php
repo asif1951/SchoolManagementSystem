@@ -141,7 +141,7 @@ class DailyLog
             isset($used[$l->id]) || $cards[] = $card((int) $l->class_id, (int) $l->subject_id, $l->period_id ? (int) $l->period_id : null, $l);
         }
 
-        usort($cards, fn ($a, $b) => [$a['sort'], $a['class']] <=> [$b['sort'], $b['class']]);
+        usort($cards, fn ($a, $b) => ($a['sort'] <=> $b['sort']) ?: \App\Models\SchoolClass::compareNames($a['class'], $b['class']));
 
         return [
             'cards' => $cards,

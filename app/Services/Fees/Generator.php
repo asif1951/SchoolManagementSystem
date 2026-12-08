@@ -49,7 +49,7 @@ class Generator
         $period['label'] !== '' || Money::fail('period', 'Choose the period.');
         $heads = DB::table('fee_heads')->whereIn('id', $headIds)->where('is_active', true)->orderBy('sort_order')->get();
         $heads->isNotEmpty() || Money::fail('heads', 'Choose at least one fee head.');
-        $classes = SchoolClass::query()->where('academic_year', $session)->whereIn('id', $classIds)->orderBy('class_name')->orderBy('section')->get();
+        $classes = SchoolClass::query()->where('academic_year', $session)->whereIn('id', $classIds)->orderByClass()->orderBy('section')->get();
         $classes->isNotEmpty() || Money::fail('classes', 'Choose at least one class.');
 
         $out = [];

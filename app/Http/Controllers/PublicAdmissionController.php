@@ -53,7 +53,7 @@ class PublicAdmissionController extends Controller
             'settings' => array_intersect_key($settings, array_flip(['title', 'title_bn', 'intro', 'online_enabled', 'online_kinds'])),
             'fields' => $this->form->shown(),
             'session' => $session,
-            'classNames' => SchoolClass::where('academic_year', $session)->where('status', 'active')->distinct()->pluck('class_name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
+            'classNames' => SchoolClass::sortNames(SchoolClass::where('academic_year', $session)->where('status', 'active')->distinct()->pluck('class_name')),
             'verified' => $profile ? ['name' => $profile->name_en, 'code' => $profile->code, 'values' => $this->form->valuesOf($profile, null)] : null,
             'done' => session('admission_done'),
         ]);

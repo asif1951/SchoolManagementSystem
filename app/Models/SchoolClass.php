@@ -143,9 +143,25 @@ class SchoolClass extends Model
      */
     public static function inSchoolOrder(\Illuminate\Support\Collection $classes): \Illuminate\Support\Collection
     {
-        return $classes->sort(fn ($a, $b) => [static::rank($a->class_name)] <=> [static::rank($b->class_name)]
-            ?: strnatcasecmp($a->class_name, $b->class_name)
-            ?: strnatcasecmp((string) $a->section, (string) $b->section))->values();
+        return $classes->sort([static::class, 'compare'])->values();
+    }
+
+    /** for sort(): anything with class_name and section */
+    public static function compare(object $a, object $b): int
+    {
+        return static::compareNames($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section);
+    }
+
+    /** for sort() and usort(): two class names */
+    public static function compareNames(?string $a, ?string $b): int
+    {
+        return (static::rank((string) $a) <=> static::rank((string) $b)) ?: strnatcasecmp((string) $a, (string) $b);
+    }
+
+    /** class names in school order */
+    public static function sortNames(iterable $names): \Illuminate\Support\Collection
+    {
+        return collect($names)->sort([static::class, 'compareNames'])->values();
     }
 
     /** where a class name stands in the school: lower is the younger class */

@@ -63,7 +63,7 @@ class CatalogController extends LibraryController
             'filters'    => $f,
             'categories' => Term::where(['kind' => 'category', 'is_active' => true])->orderBy('name')->get(['id', 'name']),
             'types'      => Term::where(['kind' => 'type', 'is_active' => true])->orderBy('name')->get(['id', 'name']),
-            'classNames' => SchoolClass::query()->distinct()->orderBy('class_name')->pluck('class_name')->sort(SORT_NATURAL)->values(),
+            'classNames' => SchoolClass::sortNames(SchoolClass::query()->distinct()->pluck('class_name')),
             'subjects'   => Subject::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'groups'     => StudyGroup::where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'can'        => $this->can($request, $scope),

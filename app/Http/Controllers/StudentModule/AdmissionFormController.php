@@ -34,7 +34,7 @@ class AdmissionFormController extends Controller
     private function classOptions(string $session): array
     {
         return SchoolClass::where('academic_year', $session)->where('status', 'active')->get()
-            ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))
+            ->sort([\App\Models\SchoolClass::class, 'compare'])
             ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label])->values()->all();
     }
 

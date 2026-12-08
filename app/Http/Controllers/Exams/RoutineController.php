@@ -47,7 +47,7 @@ class RoutineController extends Controller
             ->when($date !== '', fn ($q) => $q->whereDate('es.date', $date))
             ->when($term !== '', fn ($q) => $q->where('s.name', 'like', "%{$term}%"))
             ->orderBy('es.date')->orderByRaw('es.starts_at IS NULL, es.starts_at')
-            ->orderByRaw('LENGTH(c.class_name), c.class_name')->orderBy('c.section')->orderBy('s.name')
+            ->orderByClass('c.class_name')->orderBy('c.section')->orderBy('s.name')
             ->select(['es.id', 'es.class_id', 'es.subject_id', 'es.date', 'es.starts_at', 'es.ends_at', 's.name as subject',
                       'c.class_name', 'c.class_title', 'c.section', 'c.section_title']);
 

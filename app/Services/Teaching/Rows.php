@@ -21,7 +21,7 @@ class Rows
     public function classes(string $year): array
     {
         return $this->classCache[$year] ??= DB::table('classes')->where('academic_year', $year)->get(['id', 'class_name', 'class_title', 'section', 'section_title'])
-            ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))
+            ->sort([SchoolClass::class, 'compare'])
             ->map(fn ($c) => ['id' => (int) $c->id, 'label' => $this->label($c), 'name' => $c->class_name])->values()->all();
     }
 
@@ -74,7 +74,7 @@ class Rows
             ->leftJoin('teaching_plans as p', fn ($j) => $j->on('p.class_id', '=', 't.class_id')->on('p.subject_id', '=', 's.id')->on('p.teacher_id', '=', 't.teacher_id'))
             ->whereNull('t.ends_on')->whereNull('p.id')->where('c.academic_year', $year)->where('u.status', User::STATUS_ACTIVE)
             ->when($teacherId, fn ($q) => $q->where('t.teacher_id', $teacherId))
-            ->orderBy('c.class_name')->orderBy('c.section')->orderBy('s.name')->limit($limit)
+            ->orderByClass('c.class_name')->orderBy('c.section')->orderBy('s.name')->limit($limit)
             ->get(['t.class_id', 's.id as subject_id', 't.teacher_id', 's.name as subject', 'u.name_en as teacher', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title', 'sh.name as shift', 'md.name as medium', 'g.name as study_group'])
             ->map(fn ($r) => ['class_id' => (int) $r->class_id, 'subject_id' => (int) $r->subject_id, 'teacher_id' => (int) $r->teacher_id, 'class' => $this->label($r), 'subject' => $r->subject, 'teacher' => $r->teacher,
                 'level' => SchoolClass::joinLabel($r->class_name, $r->class_title), 'section' => $r->section ? SchoolClass::joinLabel($r->section, $r->section_title) : null,

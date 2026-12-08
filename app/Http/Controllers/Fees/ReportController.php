@@ -30,7 +30,7 @@ class ReportController extends Controller
             ->whereNull('s.deleted_at')->where('s.academic_year', $session)->where('d.balance', '>', 0)
             ->when($className !== '', fn ($q) => $q->where('c.class_name', $className))->when($classId, fn ($q) => $q->where('c.id', $classId))
             ->when($overdue, fn ($q) => $q->where('d.due_date', '<', $today))
-            ->orderByRaw('LENGTH(c.class_name), c.class_name')->orderBy('c.section')->orderBy('c.id')->orderByRaw('CAST(s.roll_number AS UNSIGNED)')->orderBy('s.id')
+            ->orderByClass('c.class_name')->orderBy('c.section')->orderBy('c.id')->orderByRaw('CAST(s.roll_number AS UNSIGNED)')->orderBy('s.id')
             ->get(['d.*', 's.id as sid', 's.student_name', 's.student_id as code', 's.roll_number', 's.guardian_phone', 's.father_phone', 'c.class_name as now_class', 'c.section', 'dc.class_name']);
         $advance = DB::table('fee_advances')->groupBy('profile_id')->selectRaw('profile_id, SUM(amount) AS a')->pluck('a', 'profile_id');
         $out = [];

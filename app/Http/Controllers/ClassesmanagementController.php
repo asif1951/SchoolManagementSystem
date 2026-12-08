@@ -45,8 +45,8 @@ class ClassesmanagementController extends Controller
         }
 
         // Sorting
-        $sortField = $request->input('sortField', 'created_at');
-        $sortDirection = strtolower((string) $request->input('sortDirection', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $sortField = $request->input('sortField', 'class_name');
+        $sortDirection = strtolower((string) $request->input('sortDirection', 'asc')) === 'desc' ? 'desc' : 'asc';
         $allowedSortFields = ['class_name', 'section', 'academic_year', 'class_teacher', 'status', 'created_at'];
 
         if ($sortField === 'class_teacher') {
@@ -54,6 +54,8 @@ class ClassesmanagementController extends Controller
                 ->leftJoin('employees as ct', 'ct.id', '=', 'cta.teacher_id')
                 ->select('classes.*')
                 ->orderBy('ct.name_en', $sortDirection);
+        } elseif ($sortField === 'class_name') {
+            $query->orderByClass('classes.class_name', $sortDirection)->orderBy('classes.section');
         } elseif (in_array($sortField, $allowedSortFields, true)) {
             $query->orderBy('classes.' . $sortField, $sortDirection);
         } else {

@@ -102,7 +102,7 @@ class Hall
      */
     public function arrange(Exam $exam, array $classIds, array $roomIds, User $by): int
     {
-        $classes = SchoolClass::whereIn('id', $classIds)->whereIn('id', DB::table('exam_classes')->where('exam_id', $exam->id)->pluck('class_id'))->orderBy('class_name')->orderBy('section')->get();
+        $classes = SchoolClass::whereIn('id', $classIds)->whereIn('id', DB::table('exam_classes')->where('exam_id', $exam->id)->pluck('class_id'))->orderByClass()->orderBy('section')->get();
         $classes->isNotEmpty() || $this->fail('classes', 'Choose classes that sit this exam.');
         $rooms = DB::table('exam_rooms')->whereIn('id', $roomIds)->where('is_active', true)->orderBy('name')->get();
         $rooms->isNotEmpty() || $this->fail('rooms', 'Choose at least one room.');

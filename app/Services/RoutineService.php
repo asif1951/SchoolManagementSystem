@@ -340,7 +340,7 @@ class RoutineService
         $pairs = [];
 
         foreach ($groups as $list) {
-            usort($list, fn ($x, $y) => [$x['from'], $x['class']] <=> [$y['from'], $y['class']]);
+            usort($list, fn ($x, $y) => ($x['from'] <=> $y['from']) ?: \App\Models\SchoolClass::compareNames($x['class'], $y['class']));
 
             foreach ($list as $i => $a) {
                 for ($j = $i + 1; $j < count($list) && $list[$j]['from'] < $a['to']; $j++) {

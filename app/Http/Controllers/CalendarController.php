@@ -56,7 +56,7 @@ class CalendarController extends Controller
         $classId = (int) $request->input('class') ?: null;
         $manage = $user->canDo('calendar.manage');
         $classes = SchoolClass::where('academic_year', (string) $d->year)->where('status', 'active')->get()
-            ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))
+            ->sort([SchoolClass::class, 'compare'])
             ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label])->values();
 
         $closed = [];

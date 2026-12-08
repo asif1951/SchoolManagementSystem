@@ -138,7 +138,7 @@ class SetupController extends Controller
                 'scope' => ['section' => $r->section, 'group' => (int) $r->study_group_id, 'shift' => (int) $r->shift_id]])->sortBy(['head', 'section'])->values(),
             'q' => (string) $request->input('q', ''), 'found' => $this->search((string) $request->input('q', '')),
             'overrides' => DB::table('fee_overrides as o')->join('students as s', 's.id', '=', 'o.student_id')->join('fee_heads as h', 'h.id', '=', 'o.fee_head_id')
-                ->leftJoin('classes as c', 'c.id', '=', 's.class_id')->where('s.academic_year', $session)->orderBy('c.class_name')->orderByRaw('CAST(s.roll_number AS UNSIGNED)')->limit(500)
+                ->leftJoin('classes as c', 'c.id', '=', 's.class_id')->where('s.academic_year', $session)->orderByClass('c.class_name')->orderByRaw('CAST(s.roll_number AS UNSIGNED)')->limit(500)
                 ->get(['o.id', 'o.amount', 'o.note', 's.student_name as name', 's.student_id as code', 'c.class_name', 'c.section', 'h.name_en as head']),
         ]);
     }
@@ -217,10 +217,10 @@ class SetupController extends Controller
 
         return Inertia::render('Fees/Rules', [
             'rules' => $rules->global(), 'defaults' => Rules::DEFAULTS, 'headGroups' => Rules::HEAD_GROUPS, 'heads' => $heads,
-            'classNames' => DB::table('classes')->distinct()->orderBy('class_name')->pluck('class_name'),
+            'classNames' => \App\Models\SchoolClass::sortNames(DB::table('classes')->distinct()->pluck('class_name')),
             'roles' => DB::table('roles')->where('slug', '!=', 'admin')->orderBy('name')->get(['slug', 'name', 'abilities'])
                 ->filter(fn ($r) => array_intersect(['*', 'fees.discount'], json_decode($r->abilities, true) ?: []))->map(fn ($r) => ['slug' => $r->slug, 'name' => $r->name])->values(),
-            'overrides' => DB::table('fee_rule_overrides')->orderBy('class_name')->orderBy('fee_head_id')->get()
+            'overrides' => DB::table('fee_rule_overrides')->orderByClass()->orderBy('fee_head_id')->get()
                 ->map(fn ($o) => ['id' => $o->id, 'class_name' => $o->class_name, 'fee_head_id' => (int) $o->fee_head_id, 'head' => $heads->firstWhere('id', $o->fee_head_id)?->name_en,
                     'rules' => json_decode($o->rules, true)]),
         ]);

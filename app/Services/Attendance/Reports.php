@@ -187,7 +187,7 @@ class Reports
 
     private function byRoll(array $rows): array
     {
-        usort($rows, fn ($a, $b) => [$a['class'], (int) $a['roll'], $a['name']] <=> [$b['class'], (int) $b['roll'], $b['name']]);
+        usort($rows, fn ($a, $b) => SchoolClass::compareNames($a['class'], $b['class']) ?: [(int) $a['roll'], $a['name']] <=> [(int) $b['roll'], $b['name']]);
 
         return $rows;
     }
@@ -402,7 +402,7 @@ class Reports
         $names = $this->subjectNames($found);
         $labels = $classes->keyBy('id')->map(fn ($c) => $this->label($c));
         $rows = $found->map(fn ($r) => ['class' => $labels[$r->class_id] ?? '?', 'subject' => $names[$r->subject_id] ?? '?'] + Calculator::figures($r))
-            ->sortBy([['class', 'asc'], ['subject', 'asc']])->all();
+            ->sort(fn ($a, $b) => SchoolClass::compareNames($a['class'], $b['class']) ?: strnatcasecmp($a['subject'], $b['subject']))->all();
 
         return [$this->cols(['class', 'subject', ...self::COUNTS]), $rows];
     }

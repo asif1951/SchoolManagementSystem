@@ -48,7 +48,7 @@ abstract class Controller extends Base
     protected function classes(): array
     {
         return DB::table('classes as c')->leftJoin('study_groups as g', 'g.id', '=', 'c.study_group_id')->leftJoin('shifts as s', 's.id', '=', 'c.shift_id')
-            ->orderByDesc('c.academic_year')->orderByRaw('LENGTH(c.class_name), c.class_name')->orderBy('c.section')->orderBy('g.sort_order')
+            ->orderByDesc('c.academic_year')->orderByClass('c.class_name')->orderBy('c.section')->orderBy('g.sort_order')
             ->get(['c.id', 'c.class_name', 'c.section', 'c.academic_year', 'g.name as group', 's.name as shift'])
             // group and shift tell apart classes with the same name and section
             ->map(fn ($c) => ['id' => $c->id, 'name' => $c->class_name, 'section' => (string) $c->section, 'session' => (string) $c->academic_year,

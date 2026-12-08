@@ -46,7 +46,7 @@ class PromotionController extends Controller
 
         return Inertia::render('StudentModule/PromotionAuto', [
             'years'      => $years,
-            'classNames' => SchoolClass::where('academic_year', $from)->orderBy('class_name')->distinct()->pluck('class_name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
+            'classNames' => SchoolClass::sortNames(SchoolClass::where('academic_year', $from)->distinct()->pluck('class_name')),
             'filters'    => ['from' => $from, 'to' => $to, 'class_name' => $class ?? ''] + $opts,
             'targetHasClasses' => $targetHasClasses,
             'previewRequested' => $request->boolean('preview'),
@@ -106,16 +106,16 @@ class PromotionController extends Controller
         $to = (string) $request->input('to', (string) ((int) $from + 1));
         $classId = $request->integer('class_id') ?: null;
 
-        $sources = SchoolClass::where('academic_year', $from)->where('status', 'active')->orderBy('class_name')->orderBy('section')->get();
+        $sources = SchoolClass::where('academic_year', $from)->where('status', 'active')->orderByClass()->orderBy('section')->get();
         $source = $classId ? $sources->firstWhere('id', $classId) : null;
 
         return Inertia::render('StudentModule/PromotionManual', [
             'years'    => $years,
             'filters'  => ['from' => $from, 'to' => $to, 'class_id' => $source?->id ? (string) $source->id : ''],
-            'classes'  => $sources->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))->values()
+            'classes'  => $sources
                 ->map(fn ($c) => ['id' => $c->id, 'label' => $this->label($c)]),
             'targets'  => SchoolClass::where('academic_year', $to)->where('status', 'active')->get()
-                ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))->values()
+                ->sort([SchoolClass::class, 'compare'])->values()
                 ->map(fn ($c) => ['id' => $c->id, 'label' => $this->label($c)]),
             'students' => $source ? Student::where('class_id', $source->id)->orderByRaw('CAST(roll_number AS UNSIGNED)')->orderBy('student_name')->get(['id', 'student_name', 'student_id', 'roll_number', 'status'])
                 ->map(fn ($s) => ['id' => $s->id, 'name' => $s->student_name, 'code' => $s->student_id, 'roll' => $s->roll_number, 'status' => $s->status, 'status_label' => Student::STATUSES[$s->status] ?? $s->status]) : [],

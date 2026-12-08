@@ -21,7 +21,7 @@ class PublicApplyController extends Controller
 
         return Inertia::render('PublicApply', [
             'session'    => $session,
-            'classNames' => SchoolClass::where('academic_year', $session)->where('status', 'active')->distinct()->pluck('class_name')->sort(SORT_NATURAL | SORT_FLAG_CASE)->values(),
+            'classNames' => SchoolClass::sortNames(SchoolClass::where('academic_year', $session)->where('status', 'active')->distinct()->pluck('class_name')),
             'done'       => session('applied'),
         ]);
     }

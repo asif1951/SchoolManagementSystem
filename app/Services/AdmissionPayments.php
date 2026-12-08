@@ -149,7 +149,7 @@ class AdmissionPayments
 
         $byClass = $perClass->map(fn ($c) => ['class' => $c->cls, 'students' => (int) $c->n, 'expected' => round((float) $c->expected, 2),
                                              'collected' => round((float) ($collectedByClass[$c->cls] ?? 0), 2), 'due' => round((float) $c->due, 2)])
-            ->sortBy('class', SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
+            ->sort(fn ($a, $b) => \App\Models\SchoolClass::compareNames($a['class'], $b['class']))->values()->all();
 
         return [
             'expected' => round((float) $perClass->sum('expected'), 2), 'collected' => round(array_sum(array_column($byMethod, 'total')), 2), 'due' => round((float) $perClass->sum('due'), 2),

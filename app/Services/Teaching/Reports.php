@@ -98,7 +98,7 @@ class Reports
             'activity' => $this->insights->activity($f['from'], $f['to'], $f['teacher']),
             'completion' => $this->rows->plans($f['session'], $f)
                 ->addSelect(DB::raw('(SELECT COUNT(*) FROM teaching_plan_items i WHERE i.plan_id = p.id AND i.progress >= 100) as completed'))
-                ->orderBy('c.class_name')->orderBy('c.section')->orderBy('s.name')->orderBy('p.id'),
+                ->orderByClass('c.class_name')->orderBy('c.section')->orderBy('s.name')->orderBy('p.id'),
         };
     }
 

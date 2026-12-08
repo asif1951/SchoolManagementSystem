@@ -181,7 +181,7 @@ class DashboardController extends Controller
         $studentsByClass = [];
         $classes = SchoolClass::where('status', 'active')
             ->where('academic_year', (string) $selectedYear)
-            ->orderBy('class_name')
+            ->orderByClass()
             ->orderBy('section')
             ->get(['id', 'class_name', 'section']);
         // One grouped query instead of one count per class.
@@ -293,7 +293,7 @@ class DashboardController extends Controller
         // ✅ FEE STRUCTURE SUMMARY
         // ============================================================
         $feeSummary = DB::table('fee_amounts as a')->join('fee_heads as h', 'h.id', '=', 'a.fee_head_id')->where('a.academic_year', (string) $selectedYear)
-            ->orderBy('a.class_name')->orderBy('h.sort_order')->limit(5)->get(['a.id', 'a.amount', 'a.class_name', 'a.academic_year', 'h.name_en', 'h.frequency'])
+            ->orderByClass('a.class_name')->orderBy('h.sort_order')->limit(5)->get(['a.id', 'a.amount', 'a.class_name', 'a.academic_year', 'h.name_en', 'h.frequency'])
             ->map(fn ($f) => ['id' => $f->id, 'fee_name' => "{$f->name_en} ({$f->class_name})", 'amount' => (float) $f->amount,
                 'cycle' => \App\Models\Fees\Head::FREQUENCIES[$f->frequency] ?? $f->frequency, 'class_id' => null, 'academic_year' => $f->academic_year])
             ->toArray();

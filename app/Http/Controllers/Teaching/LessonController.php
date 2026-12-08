@@ -49,7 +49,7 @@ class LessonController extends TeachingController
         // the classes and subjects the user may write for
         $mine = DB::table('class_subject_teachers as t')->join('classes as c', 'c.id', '=', 't.class_id')->join('subjects as s', 's.id', '=', 't.subject_id')
             ->whereNull('t.ends_on')->when(! $user->canDo('teaching.manage_all'), fn ($w) => $w->where('t.teacher_id', $user->employeeId()))
-            ->distinct()->orderByDesc('c.academic_year')->orderBy('c.class_name')->orderBy('c.section')->limit(300)
+            ->distinct()->orderByDesc('c.academic_year')->orderByClass('c.class_name')->orderBy('c.section')->limit(300)
             ->get(['c.id as class_id', 's.id as subject_id', 's.name as subject', 'c.academic_year', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title'])
             ->map(fn ($r) => ['class_id' => (int) $r->class_id, 'subject_id' => (int) $r->subject_id, 'label' => "{$r->subject} · {$this->rows->label($r)} · {$r->academic_year}"]);
 

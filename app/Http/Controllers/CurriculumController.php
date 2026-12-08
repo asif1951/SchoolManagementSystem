@@ -18,9 +18,9 @@ class CurriculumController extends Controller
 {
     public function index(Request $request)
     {
-        $levels = SchoolClass::query()->select('class_name')->distinct()->orderBy('class_name')->pluck('class_name')
-            ->merge(CurriculumSubject::query()->select('class_name')->distinct()->pluck('class_name'))
-            ->unique()->sort()->values();
+        $levels = SchoolClass::sortNames(SchoolClass::query()->distinct()->pluck('class_name')
+            ->merge(CurriculumSubject::query()->distinct()->pluck('class_name'))
+            ->unique());
 
         $level = (string) $request->input('class_name', $levels->first() ?? '');
 

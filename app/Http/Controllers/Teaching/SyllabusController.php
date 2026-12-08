@@ -31,7 +31,7 @@ class SyllabusController extends TeachingController
         // classes of the session with the subjects offered to any of their sections
         $offered = DB::table('classes as c')->join('class_subjects as cs', 'cs.class_id', '=', 'c.id')->join('subjects as s', 's.id', '=', 'cs.subject_id')
             ->where('c.academic_year', $year)->distinct()->get(['c.class_name', 's.id', 's.name'])->groupBy('class_name');
-        $classNames = $offered->keys()->sort(fn ($a, $b) => strnatcasecmp($a, $b))->values()->all();
+        $classNames = \App\Models\SchoolClass::sortNames($offered->keys())->all();
 
         $class = in_array($request->input('class'), $classNames, true) ? (string) $request->input('class') : ($classNames[0] ?? null);
         $subjects = $class ? $offered[$class]->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values() : collect();

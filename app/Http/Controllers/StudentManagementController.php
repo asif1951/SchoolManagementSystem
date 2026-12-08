@@ -74,7 +74,7 @@ class StudentManagementController extends Controller
             ->select(['id', 'class_name', 'section', 'study_group_id', 'shift_id', 'medium_id', 'academic_year'])
             ->where('status', 'active')
             ->where('academic_year', $selectedYear)
-            ->orderBy('class_name')
+            ->orderByClass()
             ->orderBy('section')
             ->get();
 

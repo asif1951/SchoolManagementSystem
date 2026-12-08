@@ -70,7 +70,7 @@ class RoutineDayController extends Controller
     {
         return SchoolClass::query()->where('academic_year', $year)->where('status', 'active')
             ->get()
-            ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))
+            ->sort([\App\Models\SchoolClass::class, 'compare'])
             ->values();
     }
 

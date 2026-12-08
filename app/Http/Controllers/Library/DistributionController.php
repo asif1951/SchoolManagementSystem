@@ -136,7 +136,7 @@ class DistributionController extends LibraryController
     private function classes(): array
     {
         return SchoolClass::query()->where('status', 'active')->get()
-            ->sort(fn ($a, $b) => ((int) $b->academic_year <=> (int) $a->academic_year) ?: strnatcasecmp($a->class_name . ' ' . $a->section, $b->class_name . ' ' . $b->section))
+            ->sort(fn ($a, $b) => ((int) $b->academic_year <=> (int) $a->academic_year) ?: SchoolClass::compare($a, $b))
             ->map(fn ($c) => ['id' => $c->id, 'label' => trim($c->full_label . ' · ' . $c->academic_year)])->values()->all();
     }
 }

@@ -123,7 +123,7 @@ class StudentPromotion
             'from' => $from, 'to' => $to,
             'sources' => SchoolClass::query()->where('academic_year', $from)->where('status', 'active')
                 ->when($className, fn ($q) => $q->where('class_name', $className))->get()
-                ->sort(fn ($a, $b) => strnatcasecmp($a->class_name, $b->class_name) ?: strnatcasecmp((string) $a->section, (string) $b->section))   // Class 2 before Class 10
+                ->sort([SchoolClass::class, 'compare'])   // Class 2 before Class 10
                 ->values(),
             'targets' => SchoolClass::query()->where('academic_year', $to)->where('status', 'active')->get(),
             'order'   => $this->classOrder(SchoolClass::query()->whereIn('academic_year', [$from, $to])->pluck('class_name')->all()),
