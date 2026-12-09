@@ -88,7 +88,7 @@ const classPreview = computed(() => {
                     <p v-if="err('sectionTitle')" class="mt-1 text-xs text-red-600">{{ err('sectionTitle') }}</p>
                 </div>
             </div>
-            <p v-if="classPreview" class="mt-3 rounded-md border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900">
+            <p v-if="classPreview" class="mt-3 rounded-md border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-100">
                 Shown as: <span class="font-semibold">{{ classPreview }}</span>
             </p>
         </fieldset>
@@ -164,7 +164,7 @@ const classPreview = computed(() => {
             <div class="flex flex-wrap gap-2">
                 <button v-for="n in subjectNames" :key="n" type="button" :aria-pressed="has(n)"
                         class="rounded-md border px-3 py-1.5 text-sm transition-colors"
-                        :class="has(n) ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-brand-400 hover:text-brand-800'"
+                        :class="has(n) ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-500 dark:bg-brand-500' : 'border-slate-300 bg-white text-slate-700 hover:border-brand-400 hover:text-brand-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-brand-400 dark:hover:text-white'"
                         @click="toggle(n)">{{ n }}</button>
             </div>
             <div class="mt-3 flex max-w-sm gap-2">
