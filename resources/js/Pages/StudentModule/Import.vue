@@ -44,8 +44,8 @@ const statusText = (s) => ({ previewed: t('preview'), running: t('import_running
                     <section class="rounded-md border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                         <h2 class="text-sm font-semibold">{{ t('step_template') }}</h2>
                         <div class="mt-3 flex flex-wrap gap-2">
-                            <a :href="route('sm.import.template', { format: 'xlsx' })" class="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{{ t('template_xlsx') }}</a>
-                            <a :href="route('sm.import.template', { format: 'csv' })" class="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">{{ t('template_csv') }}</a>
+                            <a :href="route('sm.import.template', { format: 'xlsx' })" class="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">{{ t('template_xlsx') }}</a>
+                            <a :href="route('sm.import.template', { format: 'csv' })" class="inline-flex h-9 items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">{{ t('template_csv') }}</a>
                         </div>
                         <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">{{ t('columns_help') }}</p>
                         <p class="mt-2 break-words font-mono text-[11px] leading-relaxed text-slate-500">{{ columns.join(' · ') }}</p>
@@ -60,10 +60,10 @@ const statusText = (s) => ({ previewed: t('preview'), running: t('import_running
                         </select>
 
                         <label class="mt-3 block text-xs font-medium text-slate-600 dark:text-slate-400" for="file">{{ t('choose_sheet') }}</label>
-                        <input id="file" type="file" accept=".xlsx,.csv,.txt" class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium dark:text-slate-300" @change="onFile" />
+                        <input id="file" type="file" accept=".xlsx,.csv,.txt" class="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 dark:text-slate-300 dark:file:border-slate-600 dark:file:bg-slate-800 dark:file:text-slate-100 dark:hover:file:bg-slate-700" @change="onFile" />
                         <p v-if="form.errors.file" class="mt-1 text-xs text-red-600" role="alert">{{ form.errors.file }}</p>
 
-                        <button type="submit" :disabled="!form.file || form.processing" class="mt-4 h-9 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{{ form.processing ? t('working') : t('check_file') }}</button>
+                        <button type="submit" :disabled="!form.file || form.processing" class="mt-4 h-9 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500">{{ form.processing ? t('working') : t('check_file') }}</button>
                     </form>
                 </div>
 

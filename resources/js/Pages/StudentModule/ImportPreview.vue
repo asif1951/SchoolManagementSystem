@@ -89,8 +89,8 @@ const card = 'rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-
                     <p v-else-if="batch.invalid" class="mt-4 text-sm text-slate-600 dark:text-slate-400">{{ t('fix_and_reupload') }}</p>
 
                     <div class="mt-5 flex flex-wrap items-center justify-end gap-2">
-                        <button type="button" class="h-9 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="cancel">{{ t('cancel_import') }}</button>
-                        <button type="button" :disabled="batch.valid === 0 || busy" class="h-9 rounded-md bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50" @click="confirm">{{ t('confirm_import', { count: batch.valid }) }}</button>
+                        <button type="button" class="h-9 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700" @click="cancel">{{ t('cancel_import') }}</button>
+                        <button type="button" :disabled="batch.valid === 0 || busy" class="h-9 rounded-md bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500" @click="confirm">{{ t('confirm_import', { count: batch.valid }) }}</button>
                     </div>
                 </template>
 
