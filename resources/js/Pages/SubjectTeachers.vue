@@ -107,9 +107,9 @@ const showHistory = async (c) => {
                                 <p class="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">{{ s.name }}</p>
 
                                 <ul v-if="s.teacher_ids.length" class="mb-2 flex flex-wrap gap-1.5">
-                                    <li v-for="id in s.teacher_ids" :key="id" class="inline-flex items-center gap-1 rounded-md border border-brand-200 bg-brand-50 py-1 pl-2.5 pr-1 text-sm text-brand-900">
+                                    <li v-for="id in s.teacher_ids" :key="id" class="inline-flex items-center gap-1 rounded-md border border-brand-200 bg-brand-50 py-1 pl-2.5 pr-1 text-sm text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-100">
                                         {{ nameOf(id) }}
-                                        <button type="button" class="rounded px-1.5 text-brand-700 hover:bg-brand-100" :aria-label="`Remove ${nameOf(id)} from ${s.name}`" @click="remove(c, s, id)">×</button>
+                                        <button type="button" class="rounded px-1.5 text-brand-700 hover:bg-brand-100 dark:text-brand-200 dark:hover:bg-brand-500/30" :aria-label="`Remove ${nameOf(id)} from ${s.name}`" @click="remove(c, s, id)">×</button>
                                     </li>
                                 </ul>
                                 <p v-else class="mb-2 text-sm text-amber-800">No teacher: the class teacher handles it</p>
@@ -131,7 +131,7 @@ const showHistory = async (c) => {
                         <li v-for="t in teachers" :key="t.id" class="flex items-center justify-between text-sm">
                             <span class="truncate text-slate-700 dark:text-slate-200">{{ t.name }}</span>
                             <span class="ml-2 rounded-full px-2 py-0.5 text-xs font-semibold"
-                                  :class="t.load ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800'">
+                                  :class="t.load ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'">
                                 {{ t.load }}
                             </span>
                         </li>
