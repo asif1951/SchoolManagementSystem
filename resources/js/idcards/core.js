@@ -99,7 +99,7 @@ export const THEMES = [
     { key: 'sunset', name: 'Diagonal Edge · Sunset', style: 'diagonal', dark: '#9f1239', main: '#e11d48', accent: '#fb923c', paper: '#fffaf7', ink: '#3f0d1c', soft: '#fff1ec', head: 'poppins' },
     { key: 'indigo', name: 'Diagonal Edge · Indigo Sky', style: 'diagonal', dark: '#1e1b4b', main: '#4f46e5', accent: '#22d3ee', paper: '#fbfbff', ink: '#14123a', soft: '#eef2ff', head: 'montserrat' },
     { key: 'minimal', name: 'Clean Line · Slate Red', style: 'minimal', dark: '#111827', main: '#374151', accent: '#ef4444', paper: '#ffffff', ink: '#111827', soft: '#f3f4f6', head: 'montserrat' },
-    { key: 'navy', name: 'Clean Line · Navy Sky', style: 'minimal', dark: '#0f2744', main: '#1d4ed8', accent: '#0ea5e9', paper: '#ffffff', ink: '#0f172a', soft: '#eff6ff', head: 'poppins' },
+    { key: 'navy', name: 'Clean Line · Navy Sky', style: 'crest', dark: '#050816', main: '#0f1630', accent: '#d4af37', paper: '#101a3a', ink: '#ffffff', soft: '#141c3a', head: 'playfair', muted: '#aab3cf' },
     { key: 'midnight', name: 'Midnight Premium · Gold', style: 'dark', dark: '#0b1020', main: '#151c36', accent: '#d4af37', paper: '#0f1530', ink: '#f8f5ea', soft: '#1b2447', head: 'playfair', muted: '#b9b4a4' },
     { key: 'teal', name: 'Midnight Premium · Teal', style: 'dark', dark: '#031514', main: '#0b2e2e', accent: '#5eead4', paper: '#06201f', ink: '#effcfa', soft: '#0f3a38', head: 'playfair', muted: '#9bb8b5' },
 ]
@@ -316,7 +316,78 @@ function dark(t, c, W, H, land, title, subtitle, rows) {
     return els
 }
 
-const FRONTS = { band, split, diagonal, minimal, dark }
+// ---- Navy Sky (the only design of this layout): a navy card, gold ring portrait, gold name line and class pill
+function crest(t, c, W, H, land, title, subtitle, rows) {
+    const els = []
+    const gold = t.accent
+    const on = { ink: '#ffffff', muted: '#c3cbe6' }
+    els.push(shape(14, 14, W - 28, H - 28, '', { borderWidth: 2, borderColor: gold, radius: 26 }))
+
+    if (land) {
+        els.push(image(44, 34, 84, 84, 'logo', { radius: 900 }))
+        els.push(text(148, 34, 660, 50, '{school_name}', { size: 34, weight: 700, color: gold, ...left, font: 'playfair' }))
+        els.push(text(148, 88, 660, 24, title, { size: 13, weight: 600, letterSpacing: 5, color: '#ffffffd9', ...left }))
+        els.push(shape(14, 134, W - 28, 2, gold))
+        els.push(image(56, 162, 220, 220, 'photo', { radius: 900, borderWidth: 7, borderColor: gold }))
+        els.push(text(300, 166, 500, 52, '{name}', { size: 34, weight: 700, color: '#ffffff', ...left, font: 'playfair' }))
+        els.push(text(300, 224, 240, 38, subtitle, { size: 19, weight: 600, color: t.dark, bg: gold, radius: 900 }))
+        rows.forEach(([k, v], i) => els.push(...line(300 + (i % 2) * 262, 284 + Math.floor(i / 2) * 44, 252, k, v, on, { size: 17, h: 36, kw: 86 })))
+        els.push(shape(40, 440, W - 80, 1, '#d4af3766'))
+        els.push(text(60, 452, 220, 18, 'Valid until', { size: 12, color: on.muted, ...left, needs: 'valid_until' }))
+        els.push(text(60, 472, 260, 28, '{valid_until}', { size: 18, weight: 700, color: '#ffffff', ...left }))
+        els.push(shape(610, 494, 190, 1, on.muted))
+        els.push(text(610, 498, 190, 20, 'Principal', { size: 12, color: on.muted }))
+    } else {
+        els.push(image(220, 40, 100, 100, 'logo', { radius: 900 }))
+        els.push(text(30, 150, 480, 52, '{school_name}', { size: 34, weight: 700, color: gold, font: 'playfair' }))
+        els.push(text(40, 204, 460, 24, title, { size: 13, weight: 600, letterSpacing: 5, color: '#ffffffd9' }))
+        els.push(shape(14, 246, W - 28, 2, gold))
+        els.push(image(155, 270, 230, 230, 'photo', { radius: 900, borderWidth: 8, borderColor: gold }))
+        els.push(text(30, 514, 480, 48, '{name}', { size: 33, weight: 700, color: '#ffffff', font: 'playfair' }))
+        els.push(text(150, 568, 240, 38, subtitle, { size: 19, weight: 600, color: t.dark, bg: gold, radius: 900 }))
+        rows.forEach(([k, v], i) => els.push(...line(70, 622 + i * 32, 400, k, v, on, { size: 18, h: 30, kw: 146 })))
+        els.push(shape(40, 790, W - 80, 1, '#d4af3766'))
+        els.push(text(60, 796, 200, 16, 'Valid until', { size: 12, color: on.muted, ...left, needs: 'valid_until' }))
+        els.push(text(60, 812, 220, 24, '{valid_until}', { size: 16, weight: 700, color: '#ffffff', ...left }))
+        els.push(shape(330, 820, 150, 1, on.muted))
+        els.push(text(330, 824, 150, 16, 'Principal', { size: 11, color: on.muted }))
+    }
+
+    return els
+}
+
+/** the back of Navy Sky: a soft glow, the gold school name, a white code and a gold bar at the foot */
+function backCrest(t, c, W, H, land) {
+    const els = []
+    const gold = t.accent
+    const note = 'This card is the property of the school and cannot be transferred.'
+    els.push(shape(-120, -170, W + 240, 320, '#3b4f9a40', { radius: 900 }))
+    els.push(text(40, 44, W - 80, 28, 'If found, please return to', { size: 16, color: '#c3cbe6' }))
+    els.push(text(36, 78, W - 72, 46, '{school_name}', { size: 30, weight: 700, color: gold, font: 'playfair' }))
+    els.push(text(50, 128, W - 100, land ? 56 : 70, '{school_address}', { size: 17, color: '#c3cbe6' }))
+
+    if (land) {
+        els.push(text(50, 188, W - 100, 28, 'Phone: {school_phone}', { size: 18, weight: 600, color: '#ffffff' }))
+        els.push(qr(60, 244, 190))
+        els.push(text(290, 262, 520, 36, '{name}', { size: 25, weight: 700, color: '#ffffff', ...left, font: 'playfair' }))
+        els.push(text(290, 304, 520, 32, 'ID: {id}', { size: 20, weight: 600, color: '#ffffff', ...left }))
+        els.push(text(290, 338, 520, 30, 'Card: {serial}', { size: 17, color: '#c3cbe6', ...left }))
+        els.push(text(290, 378, 520, 60, note, { size: 16, color: '#c3cbe6', ...left, shrink: false }))
+    } else {
+        els.push(text(50, 204, W - 100, 28, 'Phone: {school_phone}', { size: 18, weight: 600, color: '#ffffff' }))
+        els.push(qr(160, 290, 220))
+        els.push(text(40, 540, W - 80, 36, 'ID: {id}', { size: 24, weight: 700, color: '#ffffff' }))
+        els.push(text(40, 578, W - 80, 28, 'Card: {serial}', { size: 17, color: '#c3cbe6' }))
+        els.push(text(70, 640, W - 140, 80, note, { size: 16, color: '#c3cbe6', shrink: false }))
+    }
+
+    els.push(shape(0, H - 62, W, 62, gold))
+    els.push(text(30, H - 54, W - 60, 46, '{school_motto}', { size: 18, italic: true, color: t.dark }))
+
+    return els
+}
+
+const FRONTS = { band, split, diagonal, minimal, dark, crest }
 
 /** the back is the same facts for every design, dressed to match: only the decoration differs */
 function backOf(t, c, W, H, land) {
@@ -367,11 +438,11 @@ export function preset(themeKey, type, orientation = 'portrait') {
     const title = `${TYPES[type].toUpperCase()} ID CARD`
     const subtitle = type === 'student' ? '{class_section}' : '{designation}'
     const rows = [['ID No', '{id}'], ...LINES[type]]
-    const bg = () => ({ color: t.paper, color2: t.style === 'dark' ? t.dark : '', angle: 180, image: '', imageOpacity: 1 })
+    const bg = () => ({ color: t.paper, color2: t.style === 'dark' || t.style === 'crest' ? t.dark : '', angle: 180, image: '', imageOpacity: 1 })
 
     return {
-        orientation, radius: 30, borderWidth: t.style === 'dark' ? 0 : 2, borderColor: '#cbd5e1',
+        orientation, radius: 30, borderWidth: t.style === 'dark' || t.style === 'crest' ? 0 : 2, borderColor: '#cbd5e1',
         front: { bg: bg(), elements: FRONTS[t.style](t, c, W, H, land, title, subtitle, rows) },
-        back: { enabled: true, bg: bg(), elements: backOf(t, c, W, H, land) },
+        back: { enabled: true, bg: bg(), elements: t.style === 'crest' ? backCrest(t, c, W, H, land) : backOf(t, c, W, H, land) },
     }
 }
