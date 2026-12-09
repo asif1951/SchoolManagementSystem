@@ -87,7 +87,7 @@ const done = (task) => { finished.value = task }
 const matched = computed(() => finished.value?.summary?.matched ?? [])
 const unmatched = computed(() => finished.value?.summary?.unmatched ?? [])
 
-const input = 'block w-full text-sm text-slate-700 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50 dark:text-slate-300'
+const input = 'block w-full text-sm text-slate-700 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50 dark:text-slate-300 dark:file:border-slate-600 dark:file:bg-slate-800 dark:file:text-slate-100 dark:hover:file:bg-slate-700'
 </script>
 
 <template>
@@ -141,7 +141,7 @@ const input = 'block w-full text-sm text-slate-700 file:mr-3 file:cursor-pointer
                                     <input type="file" accept="image/jpeg,image/png,image/webp" :class="input" aria-label="Photo" @change="onFile" />
                                     <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">{{ t('photo_rules', { kb: maxKb }) }}</p>
                                     <p v-if="single.errors.photo || errors.photo" class="mt-1 text-xs text-red-600" role="alert">{{ single.errors.photo || errors.photo }}</p>
-                                    <button type="button" :disabled="!single.photo || single.processing" class="mt-3 h-9 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50" @click="uploadOne">{{ t('upload') }}</button>
+                                    <button type="button" :disabled="!single.photo || single.processing" class="mt-3 h-9 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500" @click="uploadOne">{{ t('upload') }}</button>
                                 </div>
                             </div>
                         </div>
@@ -162,7 +162,7 @@ const input = 'block w-full text-sm text-slate-700 file:mr-3 file:cursor-pointer
                                 <input type="file" accept=".zip,application/zip" :class="input" @change="onZip" />
                             </div>
                             <p v-if="bulk.errors.files || bulk.errors.zip || errors.files" class="text-xs text-red-600" role="alert">{{ bulk.errors.files || bulk.errors.zip || errors.files }}</p>
-                            <button type="button" :disabled="bulk.processing || (!bulk.files.length && !bulk.zip)" class="h-9 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50" @click="startBulk">{{ t('start_upload') }}</button>
+                            <button type="button" :disabled="bulk.processing || (!bulk.files.length && !bulk.zip)" class="h-9 rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500" @click="startBulk">{{ t('start_upload') }}</button>
                         </div>
 
                         <div v-if="currentTask" class="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
