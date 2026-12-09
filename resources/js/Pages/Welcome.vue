@@ -456,69 +456,104 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="h-16 xs:h-[72px] sm:h-20 lg:h-[88px]" aria-hidden="true"></div>
+        <!-- HERO SECTION: text and buttons on the left, the picture in a framed shape on the right -->
+        <section class="hero relative overflow-hidden gradient-brand">
+            <div class="hero-grid" aria-hidden="true"></div>
+            <div class="hero-glow hero-glow-a" aria-hidden="true"></div>
+            <div class="hero-glow hero-glow-b" aria-hidden="true"></div>
 
-        <!-- HERO SECTION -->
-        <!-- Mobile: image on top (no overlay), text below on brand background.
-             md and up: image fills the section, text sits on top with overlay (same as before). -->
-        <section class="relative overflow-hidden gradient-brand">
-            <div class="relative h-52 min-[400px]:h-60 sm:h-72 md:absolute md:inset-0 md:h-auto">
-                <img
-                    v-if="heroImage"
-                    :src="heroImage"
-                    :alt="hero?.image_alt || 'Hero image'"
-                    class="h-full w-full object-cover"
-                />
-                <div
-                    v-else
-                    class="h-full w-full gradient-brand"
-                ></div>
+            <div class="relative mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 lg:pt-20 pb-28 sm:pb-32 lg:pb-40">
+                <div class="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
 
-                <div class="absolute inset-0 hero-overlay hidden md:block"></div>
-            </div>
+                    <div class="text-left">
+                        <p class="anim-up inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-white ring-1 ring-white/20 backdrop-blur" style="animation-delay: 0.05s">
+                            <span class="h-2 w-2 rounded-full bg-accent"></span>
+                            Welcome to
+                        </p>
 
-            <div class="relative mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 py-8 sm:py-10 md:py-20 lg:py-24 xl:py-32">
-                <div class="max-w-3xl text-left">
-                    <p class="anim-up text-[10px] sm:text-xs lg:text-sm font-bold text-[#93C5FD] uppercase tracking-[0.2em] mb-2 sm:mb-3" style="animation-delay: 0.05s">
-                        Welcome To
-                    </p>
+                        <h1 class="anim-up mt-4 sm:mt-5 text-3xl min-[400px]:text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] font-extrabold text-white leading-[1.1] tracking-tight" style="animation-delay: 0.15s">
+                            {{ hero?.title || school?.name || 'Childhome Academy' }}
+                        </h1>
 
-                    <h1 class="anim-up text-2xl min-[360px]:text-3xl min-[400px]:text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold text-white leading-[1.15] sm:leading-[1.1] tracking-tight" style="animation-delay: 0.15s">
-                        {{ hero?.title || school?.name || 'Childhome Academy' }}
-                    </h1>
+                        <span class="anim-up mt-4 sm:mt-5 block h-1.5 w-20 rounded-full bg-accent" style="animation-delay: 0.22s"></span>
 
-                    <p
-                        v-if="hero?.subtitle"
-                        class="anim-up mt-3 sm:mt-5 lg:mt-6 text-sm sm:text-base lg:text-lg xl:text-xl text-white/90 leading-relaxed max-w-xl"
-                        style="animation-delay: 0.3s"
-                    >
-                        {{ hero.subtitle }}
-                    </p>
-
-                    <div class="anim-up mt-6 sm:mt-8 lg:mt-10 flex flex-col sm:flex-row gap-2.5 sm:gap-3 lg:gap-4" style="animation-delay: 0.45s">
-                        <a
-                            v-if="button1Href"
-                            :href="button1Href"
-                            class="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 lg:py-4 text-sm sm:text-base font-bold text-brand-fixed shadow-lg shadow-black/20 transition hover:bg-slate-100 hover:shadow-xl hover:scale-[1.02] active:scale-95 cursor-pointer"
+                        <p
+                            v-if="hero?.subtitle"
+                            class="anim-up mt-4 sm:mt-6 text-sm sm:text-base lg:text-lg xl:text-xl text-white/90 leading-relaxed max-w-xl"
+                            style="animation-delay: 0.3s"
                         >
-                            <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            {{ hero.button1.text }}
-                        </a>
+                            {{ hero.subtitle }}
+                        </p>
 
-                        <a
-                            v-if="button2Href"
-                            :href="button2Href"
-                            class="inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/60 bg-transparent px-5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 lg:py-4 text-sm sm:text-base font-bold text-white backdrop-blur-sm transition hover:bg-white/10 hover:border-white hover:scale-[1.02] active:scale-95 cursor-pointer"
-                        >
-                            {{ hero.button2.text }}
-                            <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                            </svg>
-                        </a>
+                        <div class="anim-up mt-7 sm:mt-9 flex flex-col sm:flex-row gap-3 sm:gap-4" style="animation-delay: 0.45s">
+                            <a
+                                v-if="button1Href"
+                                :href="button1Href"
+                                class="btn-shine inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 sm:px-8 py-3 sm:py-4 text-sm sm:text-base font-bold text-brand-dark shadow-xl shadow-black/25 transition hover:brightness-105 hover:scale-[1.03] active:scale-95 cursor-pointer"
+                            >
+                                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                {{ hero.button1.text }}
+                            </a>
+
+                            <a
+                                v-if="button2Href"
+                                :href="button2Href"
+                                class="inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/50 bg-white/5 px-6 sm:px-8 py-3 sm:py-4 text-sm sm:text-base font-bold text-white backdrop-blur-sm transition hover:bg-white/15 hover:border-white hover:scale-[1.03] active:scale-95 cursor-pointer"
+                            >
+                                {{ hero.button2.text }}
+                                <svg class="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                                </svg>
+                            </a>
+                        </div>
+
+                        <ul class="anim-up mt-8 sm:mt-10 flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm font-medium text-white/85" style="animation-delay: 0.6s">
+                            <li v-for="point in ['Qualified teachers', 'Safe and caring campus', 'Modern classrooms']" :key="point" class="inline-flex items-center gap-2">
+                                <svg class="h-4 w-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
+                                {{ point }}
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="anim-up relative mx-auto w-full max-w-xl lg:max-w-none" style="animation-delay: 0.3s">
+                        <div class="hero-frame pointer-events-none absolute -right-3 -bottom-3 sm:-right-5 sm:-bottom-5 h-full w-full border-2 border-accent/80"></div>
+                        <div class="hero-frame relative h-72 min-[400px]:h-80 sm:h-[26rem] lg:h-[32rem] overflow-hidden bg-white/10 shadow-2xl shadow-black/40 ring-1 ring-white/25">
+                            <img v-if="heroImage" :src="heroImage" :alt="hero?.image_alt || 'Hero image'" class="h-full w-full object-cover" />
+                            <div v-else class="flex h-full w-full items-center justify-center bg-white/10">
+                                <img v-if="faviconUrl" :src="faviconUrl" :alt="school?.name || 'School logo'" class="h-32 w-32 sm:h-44 sm:w-44 object-contain drop-shadow-xl" />
+                                <span v-else class="text-7xl font-extrabold text-white/80">{{ (school?.name || 'S').charAt(0) }}</span>
+                            </div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent"></div>
+                        </div>
+
+                        <div class="float-slow absolute -left-2 sm:-left-6 bottom-8 sm:bottom-12 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-xl dark:bg-slate-800">
+                            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-brand-dark">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="iconPaths.years" /></svg>
+                            </span>
+                            <div>
+                                <p class="text-lg font-extrabold leading-none text-[#0B376B] dark:text-white">{{ props.stats?.yearsOfExcellence ?? 0 }}+</p>
+                                <p class="mt-1 text-[11px] font-medium text-slate-600 dark:text-slate-300">Years of Excellence</p>
+                            </div>
+                        </div>
+
+                        <div class="float-slow absolute -right-2 sm:-right-4 top-6 sm:top-10 flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-xl dark:bg-slate-800" style="animation-delay: 1.2s">
+                            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-white">
+                                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="iconPaths.students" /></svg>
+                            </span>
+                            <div>
+                                <p class="text-lg font-extrabold leading-none text-[#0B376B] dark:text-white">{{ props.stats?.students ?? 0 }}+</p>
+                                <p class="mt-1 text-[11px] font-medium text-slate-600 dark:text-slate-300">Happy Students</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <svg class="absolute inset-x-0 bottom-0 h-10 sm:h-14 w-full fill-white dark:fill-slate-950" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0,80 H1440 V30 C1200,80 960,0 720,30 C480,60 240,10 0,48 Z" />
+            </svg>
         </section>
 
         <!-- STATISTICS STRIP -->
@@ -1658,6 +1693,32 @@ onBeforeUnmount(() => {
    because on mobile the image is shown on its own above the text. */
 .hero-overlay {
     background: linear-gradient(to right, color-mix(in srgb, var(--brand-dark) 95%, transparent), color-mix(in srgb, var(--brand) 60%, transparent), transparent);
+}
+
+/* HERO: dotted pattern, two soft glows and a framed picture */
+.hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px);
+    background-size: 26px 26px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+    pointer-events: none;
+}
+.hero-glow {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(70px);
+    pointer-events: none;
+}
+.hero-glow-a { top: -6rem; right: -4rem; width: 26rem; height: 26rem; background: color-mix(in srgb, var(--accent) 38%, transparent); animation: drift 16s ease-in-out infinite; }
+.hero-glow-b { bottom: -8rem; left: -6rem; width: 24rem; height: 24rem; background: color-mix(in srgb, var(--brand-light) 40%, transparent); animation: drift 18s ease-in-out infinite; }
+.hero-frame { border-radius: 2rem; }
+@media (min-width: 1024px) {
+    .hero-frame { border-radius: 6rem 1.75rem 6rem 1.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-glow-a, .hero-glow-b { animation: none; }
 }
 
 .teacher-card {
