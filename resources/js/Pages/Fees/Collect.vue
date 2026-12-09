@@ -10,6 +10,9 @@ const props = defineProps({ filters: Object, found: Array, classes: Array, stude
 const pick = (s) => router.get(route('fee.collect'), { student: s.id }, { preserveScroll: true, preserveState: true, only: ['student', 'found', 'filters', 'token'] })
 const printing = useCopies(props.copies.usual)
 // the slip shows the ticked dues, or everything that is open when none is ticked
+// every student of one class, from the search view
+const memoClass = ref('')
+const classMemoUrl = computed(() => route('fee.slips', { class_id: memoClass.value, copies: printing.value }))
 const slipUrl = computed(() => route('fee.slips', { student: props.student.id, copies: printing.value, ...(choice.dues.length ? { dues: choice.dues } : {}) }))
 
 const blank = () => ({ dues: [], amount: '', amounts: {}, discount: '', discount_reason: '', waive: [], waive_reason: '', advance: '' })
@@ -72,6 +75,13 @@ const save = () => {
         </template>
         <template v-if="!student">
             <StudentSearch :q="filters.q" :found="found" :classes="classes" :class-id="filters.class_id" @pick="pick" />
+            <div class="mt-4 flex flex-wrap items-end gap-3 rounded-lg border-2 border-brand-600 bg-white p-3 text-sm dark:bg-slate-900">
+                <span><b>Student Fees Memo, whole class</b><span class="block text-xs text-slate-500 dark:text-slate-400">Choose a class to print or save as PDF the memo of every student who owes fees.</span></span>
+                <label><span class="field-label">Class</span><select v-model="memoClass" class="field !w-64"><option value="">Choose a class</option><option v-for="c in classes" :key="c.id" :value="c.id">{{ c.label }}</option></select></label>
+                <CopyPicker v-model="printing" :all="copies.all" />
+                <a v-if="memoClass" :href="classMemoUrl" target="_blank" rel="noopener" class="btn btn-primary sm:ml-auto">🖨 Print / PDF memos</a>
+                <button v-else type="button" class="btn sm:ml-auto" disabled>🖨 Print / PDF memos</button>
+            </div>
         </template>
         <template v-else>
             <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
