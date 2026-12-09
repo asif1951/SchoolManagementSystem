@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Fees;
 
 use App\Models\Student;
 use App\Services\Fees\Accounts;
+use App\Services\Fees\Receipts;
 use App\Services\Fees\Rules;
 use App\Services\TabulationBuilder;
 use Illuminate\Http\Request;
@@ -67,7 +68,7 @@ class ReportController extends Controller
         [$session, $className, $classId, $overdue, $classes] = $this->filters($request);
         [$rows, $totals] = $this->money($this->rows($session, $className, $classId, $overdue, $rules));
 
-        return Inertia::render('Fees/Dues', ['rows' => $rows, 'totals' => $totals, 'classes' => $classes, 'filters' => ['session' => $session, 'class_name' => $className, 'class_id' => $classId ?: '', 'overdue' => $overdue]]);
+        return Inertia::render('Fees/Dues', ['copies' => ['all' => Receipts::COPIES, 'usual' => Receipts::settings()['copies']],'rows' => $rows, 'totals' => $totals, 'classes' => $classes, 'filters' => ['session' => $session, 'class_name' => $className, 'class_id' => $classId ?: '', 'overdue' => $overdue]]);
     }
 
     private function sheet(Request $request, TabulationBuilder $school, string $view, array $data)
