@@ -574,6 +574,9 @@ class StudentFeesTest extends TestCase
         $this->actingAs($this->cashier)->get(route('fee.slips', ['student' => $this->rahim->id, 'dues' => [$this->due($this->rahim, '2026-08')->id], 'copies' => ['bank']]))
             ->assertOk()->assertSee('1,000')->assertDontSee('2,000')->assertDontSee('July, 2026');
         $this->actingAs($this->cashier)->get(route('fee.slips', ['class_id' => $this->class->id]))->assertOk()->assertSee('Rahim Uddin')->assertSee('Karim Ali');
+        // every section of the class name
+        $this->actingAs($this->cashier)->get(route('fee.slips', ['class_name' => $this->class->class_name, 'session' => $this->class->academic_year]))->assertOk()->assertSee('Rahim Uddin')->assertSee('Karim Ali');
+        $this->actingAs($this->cashier)->get(route('fee.slips', ['class_name' => 'No Such Class']))->assertNotFound();
         $this->actingAs($this->makeUser(User::ROLE_TEACHER))->get(route('fee.slips', ['student' => $this->rahim->id]))->assertForbidden();
         $this->assertSame(0, Receipt::count());
 

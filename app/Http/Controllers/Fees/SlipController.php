@@ -18,7 +18,8 @@ class SlipController extends Controller
     {
         $this->need($request, 'fees.view', 'fees.collect');
         $f = $request->validate([
-            'student' => ['required_without:class_id', 'nullable', 'integer'], 'class_id' => ['nullable', 'integer'],
+            'student' => ['required_without_all:class_id,class_name', 'nullable', 'integer'], 'class_id' => ['nullable', 'integer'],
+            'class_name' => ['nullable', 'string', 'max:50'], 'session' => ['nullable', 'string', 'max:10'],
             'dues' => ['nullable', 'array', 'max:300'], 'dues.*' => ['integer'],
             'copies' => ['nullable', 'array'], 'copies.*' => [Rule::in(array_keys(Receipts::COPIES))],
             'bank' => ['nullable', 'integer'], 'view' => ['nullable', 'in:head,month'],
@@ -29,11 +30,18 @@ class SlipController extends Controller
             $students->isNotEmpty() || abort(404);
             $only = isset($f['dues']) ? array_map('intval', $f['dues']) : null;
             $title = $students->first()->student_name;
-        } else {
+        } elseif (! empty($f['class_id'])) {
             $class = SchoolClass::findOrFail($f['class_id']);
             $students = Student::with('schoolClass')->where('class_id', $class->id)->where('status', 'active')->orderByRaw('CAST(roll_number AS UNSIGNED)')->limit(500)->get();
             $only = null;
             $title = trim("{$class->class_name} {$class->section}");
+        } else {
+            // every section of one class name
+            $ids = SchoolClass::where('class_name', $f['class_name'])->when(! empty($f['session']), fn ($q) => $q->where('academic_year', $f['session']))->pluck('id');
+            $ids->isNotEmpty() || abort(404);
+            $students = Student::with('schoolClass')->whereIn('class_id', $ids)->where('status', 'active')->orderBy('class_id')->orderByRaw('CAST(roll_number AS UNSIGNED)')->limit(500)->get();
+            $only = null;
+            $title = $f['class_name'];
         }
 
         @set_time_limit(180);
@@ -53,7 +61,7 @@ class SlipController extends Controller
             'heads' => Receipts::heads(),
             'slips' => $students->map(fn (Student $s) => $slips->of($s, $only, $byHead, $open->get(Accounts::profile($s), collect())->values()))->filter()->values(),
             'byHead' => $byHead, 'collector' => $request->user()->name,
-            'keep' => array_intersect_key($f, array_flip(['student', 'class_id', 'dues'])),
+            'keep' => array_intersect_key($f, array_flip(['student', 'class_id', 'class_name', 'session', 'dues'])),
             'date' => now('Asia/Dhaka')->format('d/m/Y'),
         ]);
     }
