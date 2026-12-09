@@ -81,7 +81,7 @@ const shiftName = (id) => props.shifts.find((s) => s.id === id)?.name
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="max-w-5xl px-3 py-5 sm:px-6 lg:px-8 lg:py-7">
+            <div class="mx-auto max-w-[1500px] px-3 py-5 sm:px-6 lg:px-8 lg:py-7">
 
                 <nav class="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
                     <Link :href="route('routine.index')" class="hover:underline">Routine</Link> / <span class="font-medium text-slate-700 dark:text-slate-200">Periods and days</span>
@@ -105,7 +105,7 @@ const shiftName = (id) => props.shifts.find((s) => s.id === id)?.name
                 </section>
 
                 <!-- classes this page does not change -->
-                <section v-if="ownClasses.length" class="mb-5 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <section v-if="ownClasses.length" class="mb-5 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/40 dark:bg-amber-500/10 dark:text-amber-200">
                     <p class="font-semibold">{{ ownClasses.length }} {{ ownClasses.length === 1 ? 'class has' : 'classes have' }} periods of their own. Changes on this page do not reach them.</p>
                     <ul class="mt-2 max-h-48 space-y-1 overflow-auto">
                         <li v-for="c in ownClasses" :key="c.id" class="flex flex-wrap items-center justify-between gap-2">
@@ -118,9 +118,9 @@ const shiftName = (id) => props.shifts.find((s) => s.id === id)?.name
                 <!-- periods -->
                 <section class="panel overflow-hidden">
                     <div class="flex flex-wrap gap-1 border-b border-slate-200 px-3 pt-2 dark:border-slate-800" role="tablist">
-                        <button type="button" role="tab" :aria-selected="tab === 'common'" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium" :class="tab === 'common' ? 'border-brand-700 text-brand-700' : 'border-transparent text-slate-600 hover:text-slate-900'" @click="tab = 'common'">All shifts</button>
-                        <button v-for="s in shifts" :key="s.id" type="button" role="tab" :aria-selected="tab === String(s.id)" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium" :class="tab === String(s.id) ? 'border-brand-700 text-brand-700' : 'border-transparent text-slate-600 hover:text-slate-900'" @click="tab = String(s.id)">
-                            {{ s.name }}<span v-if="setFor(s.id)?.own || started[s.id]" class="ml-1 text-[10px] uppercase text-brand-600">own</span>
+                        <button type="button" role="tab" :aria-selected="tab === 'common'" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium" :class="tab === 'common' ? 'border-brand-700 text-brand-700 dark:border-brand-300 dark:text-brand-200' : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'" @click="tab = 'common'">All shifts</button>
+                        <button v-for="s in shifts" :key="s.id" type="button" role="tab" :aria-selected="tab === String(s.id)" class="-mb-px border-b-2 px-3 py-2 text-sm font-medium" :class="tab === String(s.id) ? 'border-brand-700 text-brand-700 dark:border-brand-300 dark:text-brand-200' : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'" @click="tab = String(s.id)">
+                            {{ s.name }}<span v-if="setFor(s.id)?.own || started[s.id]" class="ml-1 text-[10px] uppercase text-brand-600 dark:text-brand-300">own</span>
                         </button>
                     </div>
 
@@ -142,8 +142,8 @@ const shiftName = (id) => props.shifts.find((s) => s.id === id)?.name
                                             <td><input v-model="r.ends_at" type="time" class="field w-32" :aria-label="`End of row ${i + 1}`" /></td>
                                             <td><input v-model="r.is_break" type="checkbox" class="rounded border-slate-300 text-brand-700 focus:ring-brand-600" :aria-label="`Row ${i + 1} is a break`" /></td>
                                             <td class="num whitespace-nowrap">
-                                                <button type="button" class="px-1 text-slate-400 hover:text-slate-800" :disabled="i === 0" aria-label="Move up" @click="move(i, -1)">↑</button>
-                                                <button type="button" class="px-1 text-slate-400 hover:text-slate-800" :disabled="i === rows.length - 1" aria-label="Move down" @click="move(i, 1)">↓</button>
+                                                <button type="button" class="px-1 text-slate-400 hover:text-slate-800 dark:hover:text-slate-100" :disabled="i === 0" aria-label="Move up" @click="move(i, -1)">↑</button>
+                                                <button type="button" class="px-1 text-slate-400 hover:text-slate-800 dark:hover:text-slate-100" :disabled="i === rows.length - 1" aria-label="Move down" @click="move(i, 1)">↓</button>
                                                 <button type="button" class="ml-2 text-sm font-medium text-red-700 hover:underline" @click="remove(i)">Remove</button>
                                             </td>
                                         </tr>
