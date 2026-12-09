@@ -94,8 +94,8 @@ export const qr = (x, y, s, o = {}) => ({ ...base(), type: 'qr', x, y, w: s, h: 
 export const THEMES = [
     { key: 'violet', name: 'Executive Band · Royal Violet', style: 'band', dark: '#2e1b55', main: '#50308a', accent: '#f5b301', paper: '#ffffff', ink: '#1c1033', soft: '#f6f4fb', head: 'poppins' },
     { key: 'ocean', name: 'Executive Band · Ocean Blue', style: 'band', dark: '#0b3c5d', main: '#1479a8', accent: '#5fd0c5', paper: '#ffffff', ink: '#0b2536', soft: '#eef8fb', head: 'montserrat' },
-    { key: 'emerald', name: 'Photo Split · Emerald', style: 'split', dark: '#064e3b', main: '#047857', accent: '#fbbf24', paper: '#ffffff', ink: '#052e22', soft: '#ecfdf5', head: 'poppins' },
-    { key: 'crimson', name: 'Photo Split · Crimson', style: 'split', dark: '#7f1d1d', main: '#b91c1c', accent: '#f59e0b', paper: '#ffffff', ink: '#2a0a0a', soft: '#fef2f2', head: 'montserrat' },
+    { key: 'emerald', name: 'Wave Profile · Emerald', style: 'split', dark: '#064e3b', main: '#047857', accent: '#fbbf24', accent2: '#d97706', paper: '#ffffff', ink: '#052e22', soft: '#ecfdf5', head: 'poppins' },
+    { key: 'crimson', name: 'Wave Profile · Crimson', style: 'split', dark: '#7f1d1d', main: '#b91c1c', accent: '#f59e0b', accent2: '#ea580c', paper: '#ffffff', ink: '#2a0a0a', soft: '#fef2f2', head: 'montserrat' },
     { key: 'sunset', name: 'Diagonal Edge · Sunset', style: 'diagonal', dark: '#9f1239', main: '#e11d48', accent: '#fb923c', paper: '#fffaf7', ink: '#3f0d1c', soft: '#fff1ec', head: 'poppins' },
     { key: 'indigo', name: 'Diagonal Edge · Indigo Sky', style: 'diagonal', dark: '#1e1b4b', main: '#4f46e5', accent: '#22d3ee', paper: '#fbfbff', ink: '#14123a', soft: '#eef2ff', head: 'montserrat' },
     { key: 'minimal', name: 'Clean Line · Slate Red', style: 'minimal', dark: '#111827', main: '#374151', accent: '#ef4444', paper: '#ffffff', ink: '#111827', soft: '#f3f4f6', head: 'montserrat' },
@@ -161,43 +161,36 @@ function band(t, c, W, H, land, title, subtitle, rows) {
     return els
 }
 
-// ---- 2. Photo Split: a big coloured half with the photo straddling the line, ID and QR beside it
+// ---- 2. Wave Profile: a ring photo on white, yellow waves across, the facts on a dark panel below
 function split(t, c, W, H, land, title, subtitle, rows) {
     const els = []
-    const lines = rows.slice(1)
+    const a2 = t.accent2 || t.accent
+    const onPanel = { ink: WHITE, muted: '#ffffffb3' }
+    const all = [...rows, ['Valid until', '{valid_until}']]
 
     if (land) {
-        els.push(shape(0, 0, 300, H, t.main, { bg2: t.dark, angle: 160 }), shape(300, 0, 10, H, t.accent), shape(-60, H - 170, 220, 220, '#ffffff14', { radius: 900 }))
-        els.push(image(110, 26, 80, 80, 'logo'))
-        els.push(image(50, 124, 200, 256, 'photo', { radius: 20, borderWidth: 6, borderColor: WHITE }))
-        els.push(text(50, 398, 200, 44, '{id}', { size: 23, weight: 700, color: t.dark, bg: t.accent, radius: 900 }))
-        els.push(text(50, 452, 200, 30, 'ID NUMBER', { size: 13, weight: 600, letterSpacing: 4, color: '#ffffffcc' }))
-        els.push(text(336, 32, 484, 46, '{school_name}', { size: 31, weight: 700, color: t.main, ...left, font: t.head }))
-        els.push(text(336, 80, 484, 26, title, { size: 15, weight: 600, letterSpacing: 4, color: c.muted, ...left }))
-        els.push(shape(336, 120, 70, 6, t.accent))
-        els.push(text(336, 146, 484, 56, '{name}', { size: 40, weight: 700, color: t.ink, ...left, font: t.head }))
-        els.push(text(336, 204, 484, 34, subtitle, { size: 23, weight: 600, color: t.main, ...left }))
-        lines.forEach(([k, v], i) => els.push(...line(336, 262 + i * 42, 340, k, v, c, { size: 19, h: 38, kw: 124 })))
-        els.push(qr(704, 270, 116))
-        els.push(shape(336, H - 62, 484, 2, t.soft))
-        els.push(text(336, H - 52, 240, 40, 'Valid until: {valid_until}', { size: 17, color: c.muted, ...left }))
-        els.push(text(580, H - 52, 240, 40, '{serial}', { size: 17, color: c.muted, align: 'right' }))
+        // the dark panel on the right, with a curved edge made by a white oval laid over it
+        els.push(shape(300, 0, W - 300, H, t.main, { bg2: t.dark, angle: 160 }), shape(180, -100, 270, 740, t.paper, { radius: 900, rotate: 8 }))
+        els.push(shape(418, -70, 20, 680, t.accent, { radius: 900, rotate: 8 }), shape(444, -70, 14, 680, a2, { radius: 900, rotate: 8 }))
+        els.push(image(110, 52, 190, 190, 'photo', { radius: 900, borderWidth: 8, borderColor: t.accent }))
+        els.push(text(20, 258, 380, 48, '{name}', { size: 32, weight: 700, color: t.ink, font: t.head }))
+        els.push(text(20, 308, 380, 32, subtitle, { size: 21, weight: 600, color: a2 }))
+        els.push(qr(150, 372, 120))
+        els.push(image(500, 28, 62, 62, 'logo'))
+        els.push(text(574, 28, 252, 62, '{school_name}', { size: 24, weight: 700, color: WHITE, ...left, font: t.head }))
+        els.push(text(500, 98, 320, 24, title, { size: 13, weight: 600, letterSpacing: 4, color: t.accent, ...left }))
+        all.forEach(([k, v], i) => els.push(...line(500, 146 + i * 46, 320, k, v, onPanel, { size: 19, h: 40, kw: 118 })))
+        els.push(text(500, H - 56, 320, 36, '{serial}', { size: 16, color: '#ffffffb3', ...left }))
     } else {
-        els.push(shape(0, 0, W, 400, t.main, { bg2: t.dark, angle: 160 }), shape(W - 200, -70, 300, 300, '#ffffff14', { radius: 900 }), shape(W - 110, 130, 190, 190, '#ffffff10', { radius: 900 }), shape(0, 400, W, 8, t.accent))
-        els.push(image(36, 34, 76, 76, 'logo'))
-        els.push(text(126, 30, 384, 52, '{school_name}', { size: 30, weight: 700, color: WHITE, ...left, font: t.head }))
-        els.push(text(126, 84, 384, 28, title, { size: 15, weight: 600, letterSpacing: 3, color: t.accent, ...left }))
-        els.push(image(36, 150, 236, 296, 'photo', { radius: 22, borderWidth: 6, borderColor: WHITE }))
-        els.push(text(296, 160, 208, 24, 'ID NUMBER', { size: 14, weight: 600, letterSpacing: 3, color: t.accent, ...left, shrink: false }))
-        els.push(text(296, 186, 208, 50, '{id}', { size: 32, weight: 700, color: WHITE, ...left }))
-        els.push(qr(312, 272, 176))
-        els.push(text(36, 470, 468, 50, '{name}', { size: 34, weight: 700, color: t.ink, ...left, font: t.head }))
-        els.push(text(36, 522, 468, 34, subtitle, { size: 21, weight: 600, color: t.main, ...left }))
-        els.push(shape(36, 568, 70, 6, t.accent))
-        lines.forEach(([k, v], i) => els.push(...line(36, 590 + i * 44, 468, k, v, c, { size: 19, h: 38, kw: 150 })))
-        els.push(shape(0, 792, W, 64, t.main, { bg2: t.dark, angle: 90 }))
-        els.push(text(36, 804, 270, 40, 'Valid until: {valid_until}', { size: 17, weight: 500, color: WHITE, ...left }))
-        els.push(text(310, 804, 194, 40, '{serial}', { size: 17, color: '#ffffffcc', align: 'right' }))
+        els.push(shape(0, 440, W, H - 440, t.main, { bg2: t.dark, angle: 180 }), shape(-120, 360, W + 240, 170, t.paper, { radius: 900, rotate: -7 }))
+        els.push(shape(-60, 516, W + 120, 22, t.accent, { radius: 900, rotate: -7 }), shape(-60, 546, W + 120, 14, a2, { radius: 900, rotate: -7 }))
+        els.push(image(36, 22, 50, 50, 'logo'))
+        els.push(text(96, 22, 408, 50, '{school_name}', { size: 22, weight: 700, color: t.main, ...left, font: t.head }))
+        els.push(image(155, 92, 230, 230, 'photo', { radius: 900, borderWidth: 9, borderColor: t.accent }))
+        els.push(text(30, 340, 480, 48, '{name}', { size: 35, weight: 700, color: t.ink, font: t.head }))
+        els.push(text(30, 390, 480, 32, subtitle, { size: 21, weight: 600, color: a2 }))
+        els.push(text(30, 428, 300, 24, title, { size: 13, weight: 600, letterSpacing: 4, color: c.muted, ...left }))
+        all.forEach(([k, v], i) => els.push(...line(44, 600 + i * 38, 452, k, v, onPanel, { size: 19, h: 34, kw: 140 })))
     }
 
     return els
@@ -288,7 +281,7 @@ function minimal(t, c, W, H, land, title, subtitle, rows) {
     return els
 }
 
-// ---- 5. Midnight Premium: a dark card with a fine border and an oval portrait
+// ---- 5. Midnight Premium: a dark card with a fine border and a round portrait
 function dark(t, c, W, H, land, title, subtitle, rows) {
     const els = []
     els.push(shape(14, 14, W - 28, H - 28, '', { borderWidth: 2, borderColor: t.accent, radius: 24 }))
@@ -298,7 +291,7 @@ function dark(t, c, W, H, land, title, subtitle, rows) {
         els.push(text(140, 36, 560, 46, '{school_name}', { size: 32, weight: 700, color: t.accent, ...left, font: t.head }))
         els.push(text(140, 86, 560, 26, title, { size: 15, weight: 600, letterSpacing: 5, color: c.muted, ...left }))
         els.push(shape(44, 128, 768, 2, t.accent))
-        els.push(image(60, 156, 200, 262, 'photo', { radius: 900, borderWidth: 5, borderColor: t.accent }))
+        els.push(image(52, 164, 224, 224, 'photo', { radius: 900, borderWidth: 5, borderColor: t.accent }))
         els.push(text(290, 164, 380, 56, '{name}', { size: 36, weight: 700, color: t.ink, ...left, font: t.head }))
         els.push(text(290, 222, 380, 32, subtitle, { size: 21, weight: 600, letterSpacing: 2, color: t.accent, ...left }))
         const all = [['ID', '{id}'], ...rows.slice(1)]
@@ -312,7 +305,7 @@ function dark(t, c, W, H, land, title, subtitle, rows) {
         els.push(text(30, 142, 480, 48, '{school_name}', { size: 32, weight: 700, color: t.accent, font: t.head }))
         els.push(shape(190, 200, 160, 2, t.accent))
         els.push(text(40, 212, 460, 26, title, { size: 15, weight: 600, letterSpacing: 6, color: c.muted }))
-        els.push(image(150, 260, 240, 300, 'photo', { radius: 900, borderWidth: 5, borderColor: t.accent }))
+        els.push(image(140, 276, 260, 260, 'photo', { radius: 900, borderWidth: 5, borderColor: t.accent }))
         els.push(text(30, 580, 480, 50, '{name}', { size: 32, weight: 700, color: t.ink, font: t.head }))
         els.push(text(30, 632, 480, 30, subtitle, { size: 20, weight: 600, letterSpacing: 2, color: t.accent }))
         const all = [['ID', '{id}'], ...rows.slice(1)]
@@ -333,7 +326,7 @@ function backOf(t, c, W, H, land) {
     const onDark = t.style === 'dark'
 
     if (t.style === 'band') els.push(shape(0, 0, W, 16, t.main, { bg2: t.accent, angle: 90 }), shape(0, H - 66, W, 66, t.dark))
-    if (t.style === 'split') els.push(shape(0, H - 66, W, 66, t.main, { bg2: t.dark, angle: 90 }), shape(0, H - 74, W, 8, t.accent), shape(0, land ? 250 : 320, W, land ? 200 : 270, t.soft))
+    if (t.style === 'split') els.push(shape(0, H - 66, W, 66, t.main, { bg2: t.dark, angle: 90 }), shape(-60, H - 86, W + 120, 14, t.accent, { radius: 900, rotate: -2 }), shape(-60, H - 72, W + 120, 8, t.accent2 || t.accent, { radius: 900, rotate: -2 }))
     if (t.style === 'diagonal') els.push(shape(-80, H - 120, W + 200, 160, t.main, { bg2: t.dark, angle: 160, rotate: land ? -2 : -4 }), shape(W - 150, -80, 260, 160, t.main, { rotate: 25, opacity: 0.9 }))
     if (t.style === 'minimal') els.push(shape(0, H - 12, W, 12, t.accent), shape(0, 0, 14, H - 12, t.main))
     if (onDark) els.push(shape(14, 14, W - 28, H - 28, '', { borderWidth: 2, borderColor: t.accent, radius: 24 }))
