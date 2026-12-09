@@ -44,8 +44,11 @@ class DashboardController extends Controller
             fn () => $this->buildPayload($selectedYear, $currentYear)
         );
 
+        [$range, $from, $to] = $this->period($request);
+
         return Inertia::render('Dashboard', [
             'isAdmin' => $isAdmin,
+            'period'  => Cache::remember("dashboard.period.{$range}.{$from}.{$to}", self::CACHE_SECONDS, fn () => $this->periodSummary($range, $from, $to)),
 
             // Per-user part — never cached.
             'user' => [
@@ -55,6 +58,70 @@ class DashboardController extends Controller
                 'role'  => $user?->role,
             ],
         ] + $payload);
+    }
+
+    /** today | week | month | year | custom  ->  [name, from, to] as Y-m-d (school time) */
+    private function period(Request $request): array
+    {
+        $now = now('Asia/Dhaka');
+        $range = in_array($request->input('range'), ['today', 'week', 'month', 'year', 'custom'], true) ? $request->input('range') : 'month';
+
+        if ($range === 'custom') {
+            try {
+                $from = \Carbon\Carbon::parse((string) $request->input('from'), 'Asia/Dhaka')->startOfDay();
+                $to = \Carbon\Carbon::parse((string) $request->input('to'), 'Asia/Dhaka')->startOfDay();
+            } catch (\Throwable) {
+                $from = $now->copy()->startOfMonth();
+                $to = $now->copy()->startOfDay();
+            }
+            if ($to->lt($from)) {
+                [$from, $to] = [$to, $from];
+            }
+            if ($from->diffInDays($to) > 1830) {
+                $from = $to->copy()->subDays(1830);
+            }
+        } else {
+            $to = $now->copy()->startOfDay();
+            $from = match ($range) {
+                'today' => $to->copy(),
+                'week'  => $now->copy()->startOfWeek(\Carbon\Carbon::SATURDAY)->startOfDay(),
+                'year'  => $now->copy()->startOfYear(),
+                default => $now->copy()->startOfMonth(),
+            };
+        }
+
+        return [$range, $from->toDateString(), $to->toDateString()];
+    }
+
+    /** Money, attendance and admissions for the chosen dates (the same for every admin, so it is cached). */
+    private function periodSummary(string $range, string $from, string $to): array
+    {
+        $days = (int) \Carbon\Carbon::parse($from)->diffInDays(\Carbon\Carbon::parse($to)) + 1;
+        $byMonth = $days > 62;
+
+        $receipts = fn () => DB::table('fee_receipts')->where('status', 'posted')->whereBetween('date', [$from, $to]);
+        $fees = $receipts()->selectRaw('COALESCE(SUM(total), 0) as amount, COUNT(*) as n')->first();
+        $key = $byMonth ? "DATE_FORMAT(date, '%Y-%m')" : 'date';
+        $series = $receipts()->selectRaw("{$key} as k, SUM(total) as total")->groupBy('k')->orderBy('k')->get()
+            ->map(fn ($r) => ['label' => $byMonth ? \Carbon\Carbon::parse($r->k . '-01')->format('M y') : \Carbon\Carbon::parse($r->k)->format('d M'), 'total' => (float) $r->total])->all();
+
+        $marks = DB::table('attendance_records')->whereBetween('date', [$from, $to])
+            ->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
+        $attendance = collect(['present', 'late', 'absent', 'leave'])->mapWithKeys(fn ($s) => [$s => (int) ($marks[$s] ?? 0)])->all();
+        $marked = array_sum($attendance);
+
+        return [
+            'range'          => $range,
+            'from'           => $from,
+            'to'             => $to,
+            'days'           => $days,
+            'fees'           => (float) $fees->amount,
+            'receipts'       => (int) $fees->n,
+            'series'         => $series,
+            'attendance'     => $attendance,
+            'attendanceRate' => $marked ? round(($attendance['present'] + $attendance['late']) * 100 / $marked, 1) : null,
+            'admissions'     => Student::whereBetween('created_at', [$from . ' 00:00:00', $to . ' 23:59:59'])->count(),
+        ];
     }
 
     /**
@@ -382,7 +449,19 @@ class DashboardController extends Controller
         $passCount = (int) ($outcome['Passed'] ?? 0);
         $failCount = (int) ($outcome['Failed'] ?? 0);
 
+        // for the doughnuts: who the students are, and how today's attendance stands
+        $genders = Student::query()->join('student_profiles as p', 'p.id', '=', 'students.profile_id')
+            ->where('students.academic_year', (string) $selectedYear)->where('students.status', 'active')
+            ->selectRaw('LOWER(p.gender) as g, COUNT(*) as n')->groupBy('g')->pluck('n', 'g');
+        $male = (int) ($genders['male'] ?? 0);
+        $female = (int) ($genders['female'] ?? 0);
+
+        $marks = DB::table('attendance_records')->where('date', now('Asia/Dhaka')->toDateString())
+            ->selectRaw('status, COUNT(*) as n')->groupBy('status')->pluck('n', 'status');
+
         return [
+            'genders'        => ['male' => $male, 'female' => $female, 'other' => max(0, $totalStudents - $male - $female)],
+            'attendanceToday' => collect(['present', 'late', 'absent', 'leave'])->mapWithKeys(fn ($s) => [$s => (int) ($marks[$s] ?? 0)])->all(),
             'selectedYear'   => $selectedYear,
             'currentYear'    => $currentYear,
             'availableYears' => $availableYears,

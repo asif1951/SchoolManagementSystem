@@ -6,19 +6,10 @@ import forms from '@tailwindcss/forms';
  * so the older pages that were written with those names take the same colour without being edited one by one.
  * Status colours stay what they mean: green = done, amber = attention, red = problem.
  */
-const brand = {
-    50: '#f6f4fb',
-    100: '#ece8f7',
-    200: '#dcd4f0',
-    300: '#c0b2e2',
-    400: '#9f89d0',
-    500: '#7d62b9',
-    600: '#6340a0',
-    700: '#50308a',   // the main violet: buttons, links, active items
-    800: '#3f2670',
-    900: '#2e1b55',   // the sidebar
-    950: '#1c1033',
-};
+// The values live in app.css as variables: the admin panel and the public website each have their own set.
+const brand = Object.fromEntries(
+    [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((shade) => [shade, `rgb(var(--brand-${shade}) / <alpha-value>)`]),
+);
 
 /** @type {import('tailwindcss').Config} */
 export default {
