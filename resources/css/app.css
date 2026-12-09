@@ -187,3 +187,8 @@ html.admin.dark :is([class~='bg-blue-50'], [class~='bg-blue-100'], [class~='bg-s
 html.admin.dark :is([class*='hover:bg-slate-50'], [class*='hover:bg-slate-100'], [class*='hover:bg-gray-50'], [class*='hover:bg-gray-100'], [class*='hover:bg-brand-50']):hover:not([class*='dark:'], .keep-light, .keep-light *) { background-color: rgb(255 255 255 / 0.06); }
 html.admin.dark :is(input, select, textarea):not([class*='dark:'], .keep-light, .keep-light *, [type='checkbox'], [type='radio'], [type='range'], [type='file']) { background-color: theme('colors.slate.950'); color: theme('colors.slate.100'); border-color: theme('colors.slate.700'); }
 html.admin.dark ::placeholder { color: theme('colors.slate.500'); }
+
+/* checkboxes and radios in dark mode: a dark box with a visible edge, and a solid brand fill when ticked (otherwise the tick takes the light text colour and vanishes) */
+html.admin.dark :is(input[type='checkbox'], input[type='radio']):not(.keep-light, .keep-light *) { background-color: theme('colors.slate.800'); border-color: theme('colors.slate.500'); color: theme('colors.brand.500'); }
+html.admin.dark :is(input[type='checkbox'], input[type='radio']):checked:not(.keep-light, .keep-light *) { background-color: theme('colors.brand.500'); border-color: theme('colors.brand.500'); }
+html.admin.dark :is(input[type='checkbox'], input[type='radio']):disabled:not(.keep-light, .keep-light *) { opacity: .5; }
