@@ -101,7 +101,7 @@ const btn = 'inline-flex h-9 items-center gap-1.5 rounded-md border border-slate
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="max-w-5xl px-3 py-5 sm:px-6 lg:px-8 lg:py-7">
+            <div class="mx-auto max-w-[1500px] px-3 py-5 sm:px-6 lg:px-8 lg:py-7">
                 <nav class="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
                     {{ t('module') }} / <span class="font-medium text-slate-700 dark:text-slate-200">{{ t('form_title') }}</span>
                 </nav>
@@ -205,7 +205,7 @@ const btn = 'inline-flex h-9 items-center gap-1.5 rounded-md border border-slate
                                     v-model:reason="form.override_reason" :processing="form.processing" @override="send" />
 
                     <section v-if="kind !== 'update'" class="mb-3 rounded-md border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                             <div>
                                 <label :class="label" for="session">{{ t('session') }}</label>
                                 <select id="session" :value="session" :class="input" @change="changeSession">

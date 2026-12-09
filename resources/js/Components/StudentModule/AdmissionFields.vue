@@ -24,7 +24,7 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
 </script>
 
 <template>
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <div v-for="f in fields" :key="f.key" :class="wide.includes(f.key) ? 'sm:col-span-2' : ''">
             <label :class="label" :for="`af_${f.key}`">{{ t(`fields.${f.key}`) }}<span v-if="f.required && !optional" class="text-red-600"> *</span></label>
 

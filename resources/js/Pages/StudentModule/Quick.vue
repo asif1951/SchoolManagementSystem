@@ -58,7 +58,7 @@ const cls = (field) => [input, form.errors[field] ? bad : ok]
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <form class="max-w-4xl px-3 py-5 sm:px-6 lg:px-8 lg:py-7" novalidate @submit.prevent="send(false)">
+            <form class="mx-auto max-w-[1500px] px-3 py-5 sm:px-6 lg:px-8 lg:py-7" novalidate @submit.prevent="send(false)">
 
                 <nav class="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
                     {{ t('module') }} / <span class="font-medium text-slate-700 dark:text-slate-200">{{ t('quick_entry') }}</span>
@@ -86,7 +86,7 @@ const cls = (field) => [input, form.errors[field] ? bad : ok]
                 />
 
                 <section class="rounded-md border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                         <div class="sm:col-span-2">
                             <label :class="label" for="name_en">{{ t('name_en') }} *</label>
                             <input id="name_en" ref="nameField" v-model="form.name_en" type="text" maxlength="255" required autofocus :class="cls('name_en')" />
