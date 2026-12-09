@@ -99,17 +99,17 @@ const card = 'rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-
                     </div>
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-col gap-1.5 text-sm">
-                            <label class="inline-flex items-center gap-2"><input v-model="f.exclude_failed" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-blue-700" />{{ t('exclude_failed') }}</label>
-                            <label class="inline-flex items-center gap-2"><input v-model="f.graduate_last" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-blue-700" />{{ t('graduate_last') }}</label>
+                            <label class="inline-flex items-center gap-2"><input v-model="f.exclude_failed" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-blue-700 dark:border-slate-500 dark:bg-slate-800 dark:text-blue-500" />{{ t('exclude_failed') }}</label>
+                            <label class="inline-flex items-center gap-2"><input v-model="f.graduate_last" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-blue-700 dark:border-slate-500 dark:bg-slate-800 dark:text-blue-500" />{{ t('graduate_last') }}</label>
                         </div>
-                        <button type="submit" class="h-9 rounded-md bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800">{{ t('preview_button') }}</button>
+                        <button type="submit" class="h-9 rounded-md bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500">{{ t('preview_button') }}</button>
                     </div>
                 </form>
 
                 <!-- the new session has no classes yet -->
                 <div v-if="previewRequested && !targetHasClasses && Number(f.to) > Number(f.from)" class="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-800 dark:bg-amber-950/30">
                     <p class="text-amber-900 dark:text-amber-200">{{ t('no_classes_in_target', { to: f.to, from: f.from }) }}</p>
-                    <button type="button" class="mt-2 h-9 rounded-md bg-amber-700 px-4 text-sm font-semibold text-white hover:bg-amber-800" @click="prepare">{{ t('create_classes', { to: f.to, from: f.from }) }}</button>
+                    <button type="button" class="mt-2 h-9 rounded-md bg-amber-700 px-4 text-sm font-semibold text-white hover:bg-amber-800 dark:bg-amber-600 dark:hover:bg-amber-500" @click="prepare">{{ t('create_classes', { to: f.to, from: f.from }) }}</button>
                 </div>
 
                 <!-- the preview -->
@@ -123,7 +123,7 @@ const card = 'rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-
 
                     <section v-for="c in plan.classes" :key="c.from_class_id" class="mt-4 overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                         <details>
-                            <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
+                            <summary class="flex cursor-pointer text-slate-800 dark:text-slate-100 flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
                                 <span class="font-semibold">{{ c.from }} <span class="mx-1 text-slate-400">→</span> <span :class="c.to_class_id || c.final_class ? '' : 'text-amber-700 dark:text-amber-400'">{{ c.final_class ? '—' : (c.to || '?') }}</span></span>
                                 <span class="text-xs text-slate-500">{{ c.counts.promote }} · {{ c.counts.skipped }} · {{ c.counts.blocked }}</span>
                             </summary>
@@ -150,7 +150,7 @@ const card = 'rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-
 
                     <div class="mt-5 flex flex-wrap items-center justify-end gap-3">
                         <p v-if="!toPromote" class="text-sm text-slate-500">{{ t('nothing_to_promote') }}</p>
-                        <button type="button" :disabled="!toPromote || busy || !!running" class="h-9 rounded-md bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50" @click="confirm">{{ t('promote_n', { count: toPromote }) }}</button>
+                        <button type="button" :disabled="!toPromote || busy || !!running" class="h-9 rounded-md bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 disabled:opacity-50" @click="confirm">{{ t('promote_n', { count: toPromote }) }}</button>
                     </div>
                 </template>
 

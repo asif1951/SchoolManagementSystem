@@ -99,7 +99,7 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
                             <label :class="label" for="bulk">{{ t('promote_all_to') }}</label>
                             <select id="bulk" v-model="bulkClass" :class="input"><option value="">{{ t('select') }}</option><option v-for="c in targets" :key="c.id" :value="String(c.id)">{{ c.label }}</option></select>
                         </div>
-                        <button type="button" :disabled="!bulkClass" class="h-9 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" @click="applyAll">{{ t('apply_to_all') }}</button>
+                        <button type="button" :disabled="!bulkClass" class="h-9 rounded-md border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200" @click="applyAll">{{ t('apply_to_all') }}</button>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -135,7 +135,7 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
                     </div>
 
                     <div class="flex justify-end border-t border-slate-200 px-4 py-3 dark:border-slate-800">
-                        <button type="button" :disabled="!chosen.length || busy" class="h-9 rounded-md bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50" @click="submit">{{ t('apply_decisions', { count: chosen.length }) }}</button>
+                        <button type="button" :disabled="!chosen.length || busy" class="h-9 rounded-md bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500 disabled:opacity-50" @click="submit">{{ t('apply_decisions', { count: chosen.length }) }}</button>
                     </div>
                 </section>
 
