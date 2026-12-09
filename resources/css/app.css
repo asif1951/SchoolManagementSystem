@@ -192,3 +192,8 @@ html.admin.dark ::placeholder { color: theme('colors.slate.500'); }
 html.admin.dark :is(input[type='checkbox'], input[type='radio']):not(.keep-light, .keep-light *) { background-color: theme('colors.slate.800'); border-color: theme('colors.slate.500'); color: theme('colors.brand.500'); }
 html.admin.dark :is(input[type='checkbox'], input[type='radio']):checked:not(.keep-light, .keep-light *) { background-color: theme('colors.brand.500'); border-color: theme('colors.brand.500'); }
 html.admin.dark :is(input[type='checkbox'], input[type='radio']):disabled:not(.keep-light, .keep-light *) { opacity: .5; }
+
+/* the "Choose file" button of every file field in dark mode: a dark button with light text (otherwise it keeps the browser's light colours) */
+html.admin.dark input[type='file']::file-selector-button { margin-right: .75rem; cursor: pointer; border: 1px solid theme('colors.slate.600'); border-radius: .375rem; background-color: theme('colors.slate.700'); color: theme('colors.slate.50'); padding: .25rem .75rem; font-weight: 500; }
+html.admin.dark input[type='file']::file-selector-button:hover { background-color: theme('colors.slate.600'); }
+html.admin.dark input[type='file'] { color: theme('colors.slate.300'); color-scheme: dark; }
