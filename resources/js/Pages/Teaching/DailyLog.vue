@@ -57,7 +57,7 @@ const addExtra = (e) => {
 </script>
 
 <template>
-    <Shell :title="t('menu.today')" :subtitle="t('hint.today')" :wide="false">
+    <Shell :title="t('menu.today')" :subtitle="t('hint.today')">
         <template #actions>
             <button type="button" class="btn" @click="tour.show()">{{ t('tour.button') }}</button>
             <button v-if="canWrite && extra.length" type="button" class="btn" @click="adding = true">+ {{ t('log.extra') }}</button>

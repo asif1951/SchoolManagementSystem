@@ -48,7 +48,7 @@ defineExpose({ notify })
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="mx-auto px-3 py-4 sm:px-6 lg:py-6" :class="wide ? 'max-w-7xl' : 'max-w-3xl'">
+            <div class="mx-auto px-3 py-4 sm:px-6 lg:py-6" :class="wide ? 'max-w-[1500px]' : 'max-w-3xl'">
                 <div class="mb-3 flex items-center gap-2">
                     <nav class="flex min-w-0 flex-1 gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900" :aria-label="t('module')">
                         <Link v-for="x in sections" :key="x.key" :href="route(x.pages[0][1])" class="flex shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold transition-colors"
