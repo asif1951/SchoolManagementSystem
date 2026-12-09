@@ -160,7 +160,7 @@ const num = (n) => (mode.value === 'bangla' ? digits(n) : n)
                         <button v-if="can.manage" type="button" class="btn btn-primary" @click="add(today)">+ Add a date</button>
                         <button v-if="can.manage" type="button" class="btn" @click="dialog = { kind: 'bulk' }">Add many</button>
                         <button v-if="can.manage" type="button" class="btn" @click="openCopy">Copy last year</button>
-                        <button v-if="can.close" type="button" class="btn !border-red-300 !text-red-700" @click="openClosure">Emergency closure</button>
+                        <button v-if="can.close" type="button" class="btn !border-red-300 !text-red-700 dark:!border-red-400/50 dark:!text-red-300" @click="openClosure">Emergency closure</button>
                         <button v-if="can.manage" type="button" class="btn" @click="openOff">Weekly off days</button>
                         <a :href="printUrl" target="_blank" rel="noopener" class="btn">Print year</a>
                     </div>
@@ -187,7 +187,7 @@ const num = (n) => (mode.value === 'bangla' ? digits(n) : n)
 
                 <div class="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Show these types">
                     <button v-for="t in types" :key="t.key" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
-                            :class="filters.types.includes(t.key) ? 'border-brand-700 bg-brand-50 font-semibold text-brand-900' : 'border-slate-300 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'" :aria-pressed="filters.types.includes(t.key)" @click="toggleType(t.key)">
+                            :class="filters.types.includes(t.key) ? 'border-brand-700 bg-brand-50 font-semibold text-brand-900 dark:border-brand-400 dark:bg-brand-500/20 dark:text-brand-100' : 'border-slate-300 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'" :aria-pressed="filters.types.includes(t.key)" @click="toggleType(t.key)">
                         <span class="h-2.5 w-2.5 rounded-full" :class="DOTS[t.color]"></span>{{ t.label }}</button>
                     <button v-if="filters.types.length" type="button" class="text-xs font-medium text-brand-700 underline" @click="go({ types: undefined })">Show all</button>
                 </div>
@@ -225,7 +225,7 @@ const num = (n) => (mode.value === 'bangla' ? digits(n) : n)
                                 <div class="grid grid-cols-7 gap-0.5 text-center text-xs">
                                     <span v-for="d in WEEK_ORDER" :key="d" class="text-[10px] uppercase text-slate-400">{{ WEEKDAYS[d].slice(0, 2) }}</span>
                                     <span v-for="n in m.blank" :key="'b' + n"></span>
-                                    <button v-for="d in m.list" :key="d" type="button" class="relative rounded py-1" :class="[closedSet.has(d) ? 'bg-slate-200 font-semibold text-red-700 dark:bg-slate-800' : 'hover:bg-brand-50', d === today ? 'ring-2 ring-brand-700' : '']"
+                                    <button v-for="d in m.list" :key="d" type="button" class="relative rounded py-1" :class="[closedSet.has(d) ? 'bg-slate-200 font-semibold text-red-700 dark:bg-slate-800 dark:text-red-300' : 'hover:bg-brand-50 dark:hover:bg-slate-700', d === today ? 'ring-2 ring-brand-700' : '']"
                                             :title="(byDay[d] || []).map((x) => x.title).join(', ')" :aria-label="`${label(d, 'both')} ${(byDay[d] || []).map((x) => x.title).join(', ')}`" @click="byDay[d] ? go({ view: 'week', date: d }) : add(d)">
                                         {{ dayNumber(d, mode) }}
                                         <span v-if="byDay[d]" class="absolute bottom-0 left-1/2 flex -translate-x-1/2 gap-px"><span v-for="e in byDay[d].slice(0, 3)" :key="e.id" class="h-1 w-1 rounded-full" :class="DOTS[color(e)]"></span></span>
@@ -242,7 +242,7 @@ const num = (n) => (mode.value === 'bangla' ? digits(n) : n)
                                     <tr v-for="e in events" :key="`${e.id}-${e.starts_on}`" class="cursor-pointer" @click="open(e)">
                                         <td class="whitespace-nowrap">{{ range(e.starts_on, e.ends_on, mode, true) }}</td>
                                         <td><button type="button" class="text-left font-medium hover:underline">{{ e.title }}</button><span v-if="e.title_bn" class="block text-xs text-slate-500" lang="bn">{{ e.title_bn }}</span>
-                                            <span v-if="e.tentative" class="badge ml-1 border-amber-300 bg-amber-50 text-amber-800">tentative</span><span v-if="e.repeat !== 'none'" class="badge ml-1 border-slate-300 bg-slate-100 text-slate-600">yearly</span></td>
+                                            <span v-if="e.tentative" class="badge ml-1 border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-400/50 dark:bg-amber-500/15 dark:text-amber-200">tentative</span><span v-if="e.repeat !== 'none'" class="badge ml-1 border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300">yearly</span></td>
                                         <td><span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full" :class="DOTS[color(e)]"></span>{{ typeLabel(e.type) }}</span></td>
                                         <td>{{ e.audience === 'all' ? 'Whole school' : e.audience === 'teachers' ? 'Teachers' : e.class_ids.map((i) => classes.find((c) => c.id === i)?.label).filter(Boolean).join(', ') }}</td>
                                         <td>{{ e.off ? 'Closed' : e.type === 'exam' ? 'Exam' : '' }}</td>
@@ -260,7 +260,7 @@ const num = (n) => (mode.value === 'bangla' ? digits(n) : n)
                         </section>
                         <section class="panel p-4 text-sm">
                             <h2 class="font-semibold">Coming up</h2>
-                            <p v-if="nextHoliday" class="mt-2 rounded bg-red-50 px-2 py-1.5 text-red-900">Next holiday: <b>{{ nextHoliday.title }}</b><br />{{ label(nextHoliday.starts_on, mode, false) }} · {{ nextHoliday.in_days === 0 ? 'now' : `in ${nextHoliday.in_days} days` }}</p>
+                            <p v-if="nextHoliday" class="mt-2 rounded bg-red-50 px-2 py-1.5 text-red-900 dark:bg-red-500/15 dark:text-red-200">Next holiday: <b>{{ nextHoliday.title }}</b><br />{{ label(nextHoliday.starts_on, mode, false) }} · {{ nextHoliday.in_days === 0 ? 'now' : `in ${nextHoliday.in_days} days` }}</p>
                             <ul class="mt-2 divide-y divide-slate-100 dark:divide-slate-800"><li v-for="e in upcoming" :key="`${e.id}-${e.starts_on}`" class="py-1.5"><button type="button" class="w-full text-left hover:underline" @click="open(e)"><span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 shrink-0 rounded-full" :class="DOTS[color(e)]"></span><span class="truncate">{{ e.title }}</span></span><span class="text-xs text-slate-500">{{ range(e.starts_on, e.ends_on, mode) }}</span></button></li>
                                 <li v-if="!upcoming.length" class="py-2 text-slate-500">Nothing in the coming months.</li></ul>
                         </section>

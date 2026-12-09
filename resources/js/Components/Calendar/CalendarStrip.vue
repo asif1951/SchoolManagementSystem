@@ -22,10 +22,10 @@ const closed = computed(() => data.value && !data.value.now.working)
 
 <template>
     <div v-if="data && todayOnly">
-        <p v-if="closed" class="mb-3 rounded-md border border-red-300 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-900" role="status">
+        <p v-if="closed" class="mb-3 rounded-md border border-red-300 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-900 dark:border-red-400/50 dark:bg-red-500/15 dark:text-red-200" role="status">
             No school today: {{ data.now.reason }}. <Link :href="route('calendar.index')" class="underline">Calendar</Link>
         </p>
-        <p v-else-if="data.now.type === 'makeup'" class="mb-3 rounded-md border border-teal-300 bg-teal-50 px-4 py-2.5 text-sm font-medium text-teal-900" role="status">Today is a make-up day.</p>
+        <p v-else-if="data.now.type === 'makeup'" class="mb-3 rounded-md border border-teal-300 bg-teal-50 px-4 py-2.5 text-sm font-medium text-teal-900 dark:border-teal-400/50 dark:bg-teal-500/15 dark:text-teal-200" role="status">Today is a make-up day.</p>
     </div>
 
     <section v-else-if="data && (data.events.length || data.holiday || (closed && !types))" class="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
@@ -33,7 +33,7 @@ const closed = computed(() => data.value && !data.value.now.working)
             <h2 class="font-semibold">{{ title }}</h2>
             <Link :href="route('calendar.index')" class="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">Open calendar</Link>
         </div>
-        <p v-if="closed && !types" class="mt-2 rounded bg-red-50 px-2 py-1 font-medium text-red-900">No school today: {{ data.now.reason }}</p>
+        <p v-if="closed && !types" class="mt-2 rounded bg-red-50 px-2 py-1 font-medium text-red-900 dark:bg-red-500/15 dark:text-red-200">No school today: {{ data.now.reason }}</p>
         <p v-if="data.holiday" class="mt-2">Next holiday: <b>{{ data.holiday.title }}</b> · {{ label(data.holiday.starts_on, 'both', false) }}
             <span class="text-slate-500">({{ data.holiday.in_days === 0 ? 'now' : `in ${data.holiday.in_days} ${data.holiday.in_days === 1 ? 'day' : 'days'}` }})</span></p>
         <ul class="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
