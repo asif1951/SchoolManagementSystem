@@ -19,7 +19,7 @@ defineExpose({ notify })
     <Head :title="title" />
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="mx-auto max-w-7xl px-3 py-4 sm:px-6 lg:py-6">
+            <div class="mx-auto max-w-[1500px] px-3 py-4 sm:px-6 lg:px-8 lg:py-6">
                 <header class="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
                     <div class="min-w-0">
                         <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ title }}</h1>

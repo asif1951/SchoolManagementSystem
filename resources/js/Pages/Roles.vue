@@ -90,7 +90,7 @@ const levelClass = (level) => ({
     <Head title="Roles & Permissions" />
 
     <AuthenticatedLayout>
-        <div class="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+        <div class="mx-auto max-w-[1500px] p-3 sm:p-6 lg:p-8">
 
             <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>

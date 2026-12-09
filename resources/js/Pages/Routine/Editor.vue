@@ -443,7 +443,7 @@ const periodSourceText = computed(() => ({ class: 'its own periods', shift: 'the
                             <h2 class="text-sm font-semibold">Subjects and their teachers <span class="font-normal text-slate-400">· for session {{ g.class.year }}, from the class module</span></h2>
                             <Link :href="`/subject-teachers?year=${g.class.year}`" class="text-sm font-medium text-brand-700 hover:underline">Change the teachers</Link>
                         </div>
-                        <table class="data-table">
+                        <table class="data-table block overflow-x-auto sm:table">
                             <thead><tr><th>Subject</th><th>Teacher</th><th class="num">Periods a week</th></tr></thead>
                             <tbody>
                                 <tr v-for="s in g.subjects" :key="s.name">

@@ -60,7 +60,7 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:py-7">
+            <div class="mx-auto max-w-[1500px] px-3 py-5 sm:px-6 lg:px-8 lg:py-7">
 
                 <nav class="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">{{ t('module') }} / <span class="font-medium text-slate-700 dark:text-slate-200">{{ t('promo_manual') }}</span></nav>
 
@@ -141,7 +141,7 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
 
                 <section v-if="recent.length" class="mt-5 overflow-hidden rounded-md border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                     <h2 class="border-b border-slate-200 px-4 py-2.5 text-sm font-semibold dark:border-slate-800">{{ t('recent_promotions') }}</h2>
-                    <table class="w-full text-sm">
+                    <table class="block w-full overflow-x-auto text-sm sm:table">
                         <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
                             <tr v-for="r in recent" :key="r.id">
                                 <td class="px-4 py-2 tabular-nums">{{ r.from }} → {{ r.to }}</td>

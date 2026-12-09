@@ -62,7 +62,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', escape));
     <Head title="Shifts & Mediums" />
 
     <AuthenticatedLayout>
-        <div class="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+        <div class="mx-auto max-w-[1500px] p-3 sm:p-6 lg:p-8">
 
             <header class="panel mb-6 border-t-4 !border-t-brand-700 p-5 dark:!border-t-brand-500">
                 <p class="text-xs font-semibold uppercase tracking-wider text-brand-700 dark:text-brand-300">Academic setup</p>

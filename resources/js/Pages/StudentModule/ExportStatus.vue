@@ -19,7 +19,7 @@ const finished = (task) => { result.value = task }
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+            <div class="max-w-3xl px-3 py-8 sm:px-6 lg:px-8">
                 <header class="mb-5 flex items-start justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
                     <div>
                         <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ t('export_title') }}</h1>

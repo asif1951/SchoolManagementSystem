@@ -112,7 +112,7 @@ const subjectsOf = (c) => (Array.isArray(c.subjects) ? c.subjects : [])
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:py-7">
+            <div class="mx-auto max-w-[1500px] px-3 py-5 sm:px-6 lg:px-8 lg:py-7">
 
                 <nav class="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">Classes / <span class="font-medium text-slate-700 dark:text-slate-200">All classes</span></nav>
 

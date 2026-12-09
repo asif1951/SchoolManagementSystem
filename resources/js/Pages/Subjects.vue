@@ -80,7 +80,7 @@ const remove = (s) => {
     <Head title="Subjects" />
 
     <AuthenticatedLayout>
-        <div class="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+        <div class="mx-auto max-w-[1500px] p-3 sm:p-6 lg:p-8">
 
             <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>

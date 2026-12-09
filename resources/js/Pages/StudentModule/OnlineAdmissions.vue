@@ -52,7 +52,7 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:py-7">
+            <div class="mx-auto max-w-[1500px] px-3 py-5 sm:px-6 lg:px-8 lg:py-7">
 
                 <nav class="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">{{ t('module') }} / <span class="font-medium text-slate-700 dark:text-slate-200">{{ t('oa_title') }}</span></nav>
                 <header class="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800">
@@ -104,7 +104,7 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
 
                         <div v-if="a.kind !== 'new' && status === 'pending'" class="mt-3">
                             <p class="mb-1 text-xs font-medium text-slate-600 dark:text-slate-400">{{ t('form_changes') }}</p>
-                            <table v-if="Object.keys(a.changes).length" class="w-full text-sm">
+                            <table v-if="Object.keys(a.changes).length" class="block w-full overflow-x-auto text-sm sm:table">
                                 <tbody>
                                     <tr v-for="(c, key) in a.changes" :key="key" class="border-b border-slate-100 dark:border-slate-800">
                                         <td class="w-1/3 py-1 text-xs text-slate-500">{{ t(`fields.${key}`) }}</td>

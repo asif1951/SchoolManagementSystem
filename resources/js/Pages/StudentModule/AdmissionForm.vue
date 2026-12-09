@@ -101,7 +101,7 @@ const btn = 'inline-flex h-9 items-center gap-1.5 rounded-md border border-slate
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:py-7">
+            <div class="max-w-5xl px-3 py-5 sm:px-6 lg:px-8 lg:py-7">
                 <nav class="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
                     {{ t('module') }} / <span class="font-medium text-slate-700 dark:text-slate-200">{{ t('form_title') }}</span>
                 </nav>
@@ -133,7 +133,7 @@ const btn = 'inline-flex h-9 items-center gap-1.5 rounded-md border border-slate
                         <div class="sm:col-span-2"><label :class="label" for="s_intro">{{ t('form_intro') }}</label><textarea id="s_intro" v-model="sf.intro" rows="3" maxlength="2000" :class="[input, 'h-auto py-2']"></textarea></div>
                     </div>
 
-                    <table class="mt-4 w-full text-sm">
+                    <table class="mt-4 block w-full overflow-x-auto text-sm sm:table">
                         <thead><tr class="border-b border-slate-200 text-left text-xs text-slate-500 dark:border-slate-700"><th class="py-1.5">{{ t('form_field') }}</th><th class="w-24 text-center">{{ t('form_show') }}</th><th class="w-24 text-center">{{ t('form_required') }}</th></tr></thead>
                         <tbody>
                             <tr v-for="(f, key) in settings.fields" :key="key" class="border-b border-slate-100 dark:border-slate-800">

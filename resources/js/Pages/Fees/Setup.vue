@@ -32,7 +32,7 @@ const removeOwn = (o) => { if (window.confirm(`Remove ${o.name}'s own amount for
                 <label><span class="field-label">Group</span><select class="field" :value="scope.study_group_id" @change="go({ group: Number($event.target.value) })"><option :value="0">All groups</option><option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option></select></label>
                 <label><span class="field-label">Shift</span><select class="field" :value="scope.shift_id" @change="go({ shift: Number($event.target.value) })"><option :value="0">All shifts</option><option v-for="s in shifts" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
             </div>
-            <form class="rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" @submit.prevent="save">
+            <form class="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" @submit.prevent="save">
                 <table class="data-table"><thead><tr><th>Fee head</th><th>Charged</th><th class="text-right">Amount (৳)</th></tr></thead>
                     <tbody><tr v-for="h in heads" :key="h.id"><td><b>{{ h.name_en }}</b><span class="ml-2 text-xs text-slate-500">{{ h.name_bn }}</span></td><td>{{ h.frequency.replace('_', ' ') }}</td>
                         <td class="text-right"><input v-model="values[h.id]" class="field ml-auto !h-9 !w-36 text-right" inputmode="decimal" placeholder="Not charged" :aria-label="`${h.name_en} amount`"></td></tr></tbody></table>

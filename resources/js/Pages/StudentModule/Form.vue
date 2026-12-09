@@ -65,7 +65,7 @@ const cls = (field) => [input, form.errors[field] ? bad : ok]
 
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <form class="mx-auto max-w-5xl px-4 py-5 sm:px-6 lg:py-7" novalidate @submit.prevent="submit">
+            <form class="max-w-6xl px-3 py-5 sm:px-6 lg:px-8 lg:py-7" novalidate @submit.prevent="submit">
 
                 <nav class="mb-2 text-xs text-slate-500 dark:text-slate-400" aria-label="Breadcrumb">
                     {{ t('module') }} /

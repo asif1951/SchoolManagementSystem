@@ -34,7 +34,7 @@ defineExpose({ notify })
     <Head :title="title" />
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
-            <div class="mx-auto max-w-7xl px-3 py-4 sm:px-6 lg:py-6">
+            <div class="mx-auto max-w-[1500px] px-3 py-4 sm:px-6 lg:px-8 lg:py-6">
                 <header class="panel mb-4 overflow-hidden !rounded-xl">
                     <div class="flex flex-wrap items-center justify-between gap-3 border-t-4 border-brand-700 px-4 py-4 sm:px-5 dark:border-brand-500">
                         <div class="flex min-w-0 items-center gap-3">

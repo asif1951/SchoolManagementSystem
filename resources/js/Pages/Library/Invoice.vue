@@ -69,7 +69,7 @@ const hasLeft = computed(() => props.items.some((i) => left(i) > 0))
         </Modal>
         <Modal v-if="modal === 'back'" :title="sale ? 'Sales return' : 'Purchase return'" @close="modal = null">
             <form class="grid gap-3" @submit.prevent="saveBack">
-                <table class="w-full text-sm"><tbody><tr v-for="i in items.filter((x) => left(x) > 0)" :key="i.id"><td class="py-1">{{ i.book }}<span class="block text-xs text-slate-500">{{ left(i) }} can be returned</span></td><td class="w-24"><input v-model.number="back.items[i.id]" type="number" min="0" :max="left(i)" :class="input" /></td></tr></tbody></table>
+                <table class="block w-full overflow-x-auto text-sm sm:table"><tbody><tr v-for="i in items.filter((x) => left(x) > 0)" :key="i.id"><td class="py-1">{{ i.book }}<span class="block text-xs text-slate-500">{{ left(i) }} can be returned</span></td><td class="w-24"><input v-model.number="back.items[i.id]" type="number" min="0" :max="left(i)" :class="input" /></td></tr></tbody></table>
                 <div class="grid grid-cols-2 gap-3">
                     <label><span :class="label">Date *</span><input v-model="back.return_date" type="date" :max="today" required :class="input" /></label>
                     <label><span :class="label">Money given back now</span><input v-model="back.refund" type="number" min="0" step="0.01" :class="input" /></label>
