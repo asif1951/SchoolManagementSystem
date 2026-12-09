@@ -1,6 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import ClassForm from '@/Components/ClassForm.vue'
+import Pager from '@/Components/Pager.vue'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -172,7 +173,7 @@ const subjectsOf = (c) => (Array.isArray(c.subjects) ? c.subjects : [])
                                 <tr v-for="c in rows" :key="c.id">
                                     <td>
                                         <span class="font-medium text-slate-900 dark:text-white">{{ c.class_label }}</span>
-                                        <span v-if="c.group_name" class="badge ml-2 border-brand-200 bg-brand-50 text-brand-800">{{ c.group_name }}</span>
+                                        <span v-if="c.group_name" class="badge ml-2 border-brand-200 bg-brand-50 text-brand-800 dark:border-brand-500/30 dark:bg-brand-500/15 dark:text-brand-200">{{ c.group_name }}</span>
                                     </td>
                                     <td>{{ c.section_label || '—' }}</td>
                                     <td>{{ c.class_teacher || '—' }}</td>
@@ -180,7 +181,7 @@ const subjectsOf = (c) => (Array.isArray(c.subjects) ? c.subjects : [])
                                     <td :title="subjectsOf(c).join(', ')"><span class="tabular-nums">{{ subjectsOf(c).length }}</span> <span class="muted">{{ subjectsOf(c).length === 1 ? 'subject' : 'subjects' }}</span></td>
                                     <td class="tabular-nums">{{ c.academic_year }}</td>
                                     <td>
-                                        <span class="badge" :class="c.status === 'active' ? 'border-green-200 bg-green-50 text-green-800' : 'border-slate-200 bg-slate-100 text-slate-600'">{{ c.status === 'active' ? 'Active' : 'Inactive' }}</span>
+                                        <span class="badge" :class="c.status === 'active' ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-500/30 dark:bg-green-500/15 dark:text-green-300' : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'">{{ c.status === 'active' ? 'Active' : 'Inactive' }}</span>
                                     </td>
                                     <td class="num whitespace-nowrap">
                                         <button type="button" class="text-sm font-medium text-brand-700 hover:underline" @click="openEdit(c)">Edit</button>
@@ -192,15 +193,7 @@ const subjectsOf = (c) => (Array.isArray(c.subjects) ? c.subjects : [])
                         </table>
                     </div>
 
-                    <div v-if="classes.links && classes.links.length > 3" class="flex flex-col items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 sm:flex-row dark:border-slate-800">
-                        <p class="text-sm text-slate-600 dark:text-slate-400">Showing {{ classes.from ?? 0 }}–{{ classes.to ?? 0 }} of {{ classes.total }}</p>
-                        <div class="flex flex-wrap gap-1">
-                            <template v-for="(link, i) in classes.links" :key="i">
-                                <span v-if="link.url === null" class="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-300" v-html="link.label"></span>
-                                <Link v-else :href="link.url" preserve-scroll preserve-state :class="['rounded-md border px-3 py-1.5 text-sm font-medium', link.active ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50']" v-html="link.label" />
-                            </template>
-                        </div>
-                    </div>
+                    <Pager v-if="classes.links && classes.links.length > 3" :page="classes" class="border-t border-slate-200 px-4 dark:border-slate-800" />
                 </section>
             </div>
         </div>
