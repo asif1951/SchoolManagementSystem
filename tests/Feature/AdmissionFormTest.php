@@ -76,6 +76,27 @@ class AdmissionFormTest extends TestCase
             ->assertSessionHasErrors(['dob', 'gender', 'father_name']);
     }
 
+    public function test_the_online_form_asks_what_the_office_form_asks_and_the_office_sees_it(): void
+    {
+        $this->get(route('admission.show'))->assertOk()->assertInertia(fn (Assert $p) => $p->has('sessions')->has('shifts')->has('mediums')->has('classes.0.shift_id'));
+
+        $evening = \App\Models\Shift::create(['name' => 'Evening test', 'sort_order' => 9, 'is_active' => true]);
+        $send = fn (array $over) => $this->post(route('admission.store'), $this->child($over + [
+            'kind' => 'new', 'academic_year' => '2027', 'class_id' => $this->seven->id, 'medium_id' => $this->seven->medium_id, 'shift_id' => $this->seven->shift_id, 'roll_number' => '12',
+        ]));
+
+        $send(['shift_id' => $evening->id])->assertSessionHasErrors('class_id');
+        $send(['class_id' => $this->six->id, 'shift_id' => $this->six->shift_id])->assertSessionHasErrors('class_id');   // a class of another session
+        $send(['class_id' => null])->assertSessionHasErrors('class_id');
+        $send([])->assertSessionHasNoErrors();
+
+        $a = OnlineApplication::latest('id')->firstOrFail();
+        $this->assertSame([$this->seven->id, '12', 'Class 7', '2027'], [$a->class_id, $a->roll_number, $a->class_name, $a->academic_year]);
+
+        $this->actingAs($this->admin)->get(route('sm.online-admissions.index'))
+            ->assertInertia(fn (Assert $p) => $p->where('applications.data.0.class_id', $this->seven->id)->where('applications.data.0.roll', '12'));
+    }
+
     public function test_medium_and_shift_are_offered_and_the_class_must_belong_to_them(): void
     {
         $evening = \App\Models\Shift::create(['name' => 'Evening test', 'sort_order' => 9, 'is_active' => true]);

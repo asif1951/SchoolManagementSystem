@@ -73,7 +73,8 @@ class OnlineAdmissionService
 
         if ($kind === 'new') {
             $application = $this->submit($data, $ip);
-            $application->update(array_filter(['blood_group' => $data['blood_group'] ?? null, 'permanent_address' => $data['permanent_address'] ?? null]));
+            $application->update(array_filter(['blood_group' => $data['blood_group'] ?? null, 'permanent_address' => $data['permanent_address'] ?? null,
+                'class_id' => $data['class_id'] ?? null, 'roll_number' => $data['roll_number'] ?? null]));
 
             return $application;
         }
@@ -85,6 +86,9 @@ class OnlineAdmissionService
 
         $row = [
             'academic_year' => (string) $year, 'class_name' => $kind === 'readmit' ? $data['class_name'] : null,
+            'class_id' => $kind === 'readmit' ? ($data['class_id'] ?? null) : null,
+            'roll_number' => $kind === 'readmit' ? ($data['roll_number'] ?? null) : null,
+            'change_reason' => $kind === 'update' ? ($data['change_reason'] ?? null) : null,
             'name_en' => trim((string) ($data['name_en'] ?? '')) ?: $profile->name_en,
             'guardian_mobile' => ($data['guardian_mobile'] ?? null) ?: $profile->guardian_mobile,
             'brn' => filled($data['brn'] ?? null) ? Normalize::brn($data['brn']) : null,
@@ -161,7 +165,7 @@ class OnlineAdmissionService
             $profile = $application->profile ?? throw ValidationException::withMessages(['status' => 'The student of this application no longer exists.']);
             $changes = array_map(fn ($c) => $c[1], $this->changes($application));
             $result = $changes
-                ? $this->registry->update($profile, $changes, $by, "Online request {$application->application_no}", null, 'online')
+                ? $this->registry->update($profile, $changes, $by, "Online request {$application->application_no}" . ($application->change_reason ? ": {$application->change_reason}" : ''), null, 'online')
                 : ['applied' => [], 'requested' => []];
 
             $student = null;

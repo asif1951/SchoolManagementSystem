@@ -37,7 +37,11 @@ onBeforeUnmount(() => clearTimeout(timer))
 const open = ref(null)
 const place = reactive({ class_id: '', roll_number: '', override_reason: '', remark: '' })
 const classesFor = (a) => props.classes.filter((c) => c.session === String(a.session))
-const choose = (a) => { open.value = open.value === a.id ? null : a.id; Object.assign(place, { class_id: '', roll_number: '', override_reason: '', remark: '' }) }
+// starts with what the applicant asked for; the office may change it
+const choose = (a) => {
+    open.value = open.value === a.id ? null : a.id
+    Object.assign(place, { class_id: classesFor(a).some((c) => c.id === a.class_id) ? a.class_id : '', roll_number: a.roll || '', override_reason: '', remark: '' })
+}
 const needsClass = (a) => a.kind !== 'update'
 const shown = (v) => (v === null || v === undefined || v === '' ? '—' : v)
 const approve = (a) => router.post(route('sm.online-admissions.approve', a.id), { class_id: place.class_id, roll_number: place.roll_number || null, override_reason: place.override_reason || null }, { preserveScroll: true })
@@ -101,6 +105,12 @@ const label = 'mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400
                             <button v-if="status === 'pending'" type="button" class="h-9 rounded-md border border-slate-300 px-3 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" :aria-expanded="open === a.id" @click="choose(a)">{{ t('oa_approve') }} / {{ t('oa_reject') }}</button>
                             <Link v-else-if="a.student_profile_id" :href="route('sm.students.show', a.student_profile_id)" class="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">{{ t('oa_open_student') }}</Link>
                         </div>
+
+                        <p v-if="a.class_choice || a.roll || a.reason" class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                            <span v-if="a.class_choice"><span class="text-xs text-slate-500">{{ t('class_section') }}:</span> {{ a.class_choice }}</span>
+                            <span v-if="a.roll"><span class="text-xs text-slate-500">{{ t('roll') }}:</span> {{ a.roll }}</span>
+                            <span v-if="a.reason"><span class="text-xs text-slate-500">{{ t('change_reason') }}:</span> {{ a.reason }}</span>
+                        </p>
 
                         <div v-if="a.kind !== 'new' && status === 'pending'" class="mt-3">
                             <p class="mb-1 text-xs font-medium text-slate-600 dark:text-slate-400">{{ t('form_changes') }}</p>

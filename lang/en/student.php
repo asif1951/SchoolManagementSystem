@@ -389,6 +389,7 @@ return [
     'form_change_student' => 'Change student',
     'form_current' => 'Current: :class (:session)',
     'form_new_class' => 'New class',
+    'form_no_class_online' => 'No class is open in this medium and shift. Choose another.',
     'medium' => 'Medium',
     'shift' => 'Shift',
     'class_not_in_shift' => 'This class is not in the chosen medium and shift.',

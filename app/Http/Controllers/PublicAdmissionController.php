@@ -32,6 +32,15 @@ class PublicAdmissionController extends Controller
         return (string) (SchoolClass::max('academic_year') ?: now()->year);
     }
 
+    /** the sessions someone can apply for: this year's and later ones that have classes (else the latest there is) */
+    private function openSessions(): array
+    {
+        $years = SchoolClass::where('status', 'active')->where('academic_year', '>=', (string) now()->year)
+            ->distinct()->orderByDesc('academic_year')->pluck('academic_year')->map(fn ($y) => (string) $y)->all();
+
+        return $years ?: [$this->session()];
+    }
+
     private function verifiedProfile(Request $request): ?StudentProfile
     {
         $v = $request->session()->get(self::VERIFIED);
@@ -53,7 +62,13 @@ class PublicAdmissionController extends Controller
             'settings' => array_intersect_key($settings, array_flip(['title', 'title_bn', 'intro', 'online_enabled', 'online_kinds'])),
             'fields' => $this->form->shown(),
             'session' => $session,
-            'classNames' => SchoolClass::sortNames(SchoolClass::where('academic_year', $session)->where('status', 'active')->distinct()->pluck('class_name')),
+            // the same choices as the office form: session, medium, shift, then class and section
+            'sessions' => $sessions = $this->openSessions(),
+            'classes' => SchoolClass::whereIn('academic_year', $sessions)->where('status', 'active')->get()
+                ->sort([SchoolClass::class, 'compare'])
+                ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label, 'session' => (string) $c->academic_year, 'shift_id' => $c->shift_id, 'medium_id' => $c->medium_id])->values(),
+            'shifts' => \App\Models\Shift::active()->ordered()->get(['id', 'name']),
+            'mediums' => \App\Models\Medium::active()->ordered()->get(['id', 'name']),
             'verified' => $profile ? ['name' => $profile->name_en, 'code' => $profile->code, 'values' => $this->form->valuesOf($profile, null)] : null,
             'done' => session('admission_done'),
         ]);
@@ -109,15 +124,31 @@ class PublicAdmissionController extends Controller
         $rules = $this->form->rules($kind);
 
         if ($kind !== 'update') {
-            $rules['class_name'] = ['required', 'string', 'max:100', function ($attribute, $value, $fail) use ($session) {
+            if (in_array((string) $request->input('academic_year'), $this->openSessions(), true)) {
+                $session = (string) $request->input('academic_year');
+            }
+
+            // a class of that session, in the chosen medium and shift (a bare class name is still accepted)
+            $chosen = array_filter(['shift_id' => $request->integer('shift_id'), 'medium_id' => $request->integer('medium_id')]);
+            $rules['class_id'] = ['nullable', 'required_without:class_name', 'integer',
+                Rule::exists('classes', 'id')->where(fn ($q) => $q->where($chosen + ['academic_year' => $session, 'status' => 'active']))];
+            $rules['class_name'] = ['nullable', 'string', 'max:100', function ($attribute, $value, $fail) use ($session) {
                 if (! SchoolClass::where('academic_year', $session)->where('class_name', $value)->where('status', 'active')->exists()) {
                     $fail(__('student.apply_choose_class'));
                 }
             }];
+            $rules['roll_number'] = ['nullable', 'string', 'max:50'];
+        } else {
+            $rules['change_reason'] = ['nullable', 'string', 'max:500'];
         }
 
-        $d = $request->validate($rules);
-        $data = $this->form->pick($d, $kind) + ['class_name' => $d['class_name'] ?? null, 'academic_year' => $session];
+        $d = $request->validate($rules, ['class_id.required_without' => __('student.apply_choose_class'), 'class_id.exists' => __('student.apply_choose_class')]);
+        $classId = isset($d['class_id']) ? (int) $d['class_id'] : null;
+        $data = $this->form->pick($d, $kind) + [
+            'class_name' => $classId ? SchoolClass::whereKey($classId)->value('class_name') : ($d['class_name'] ?? null),
+            'class_id' => $classId, 'roll_number' => $d['roll_number'] ?? null, 'change_reason' => $d['change_reason'] ?? null,
+            'academic_year' => $session,
+        ];
 
         if ($kind === 'readmit') {
             $data = array_filter($data, fn ($v) => $v !== null && $v !== '');        // unchanged details are not sent again

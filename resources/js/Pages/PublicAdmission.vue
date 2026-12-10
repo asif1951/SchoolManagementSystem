@@ -3,14 +3,17 @@ import AdmissionFields from '@/Components/StudentModule/AdmissionFields.vue'
 import LanguageSwitch from '@/Components/StudentModule/LanguageSwitch.vue'
 import PublicNavbar from '@/Components/PublicNavbar.vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
-import { computed, ref } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import { useT } from '@/composables/useT'
 
 const props = defineProps({
     settings: { type: Object, required: true },
     fields: { type: Array, default: () => [] },
     session: { type: String, default: '' },
-    classNames: { type: Array, default: () => [] },
+    sessions: { type: Array, default: () => [] },
+    classes: { type: Array, default: () => [] },
+    shifts: { type: Array, default: () => [] },
+    mediums: { type: Array, default: () => [] },
     verified: { type: Object, default: null },
     done: { type: Object, default: null },
 })
@@ -23,7 +26,20 @@ const kind = ref(props.verified ? (sessionStorage.getItem('admission_kind') || '
 if (!kinds.value.includes(kind.value) && kinds.value.length) kind.value = kinds.value[0]
 
 const values = () => Object.fromEntries(props.fields.map((f) => [f.key, props.verified && kind.value !== 'new' ? (props.verified.values?.[f.key] ?? '') : '']))
-const form = useForm({ kind: kind.value, class_name: '', website: '', ...values() })
+const form = useForm({
+    kind: kind.value, academic_year: props.sessions.includes(props.session) ? props.session : (props.sessions[0] ?? ''),
+    medium_id: '', shift_id: '', class_id: '', roll_number: '', change_reason: '', website: '', ...values(),
+})
+
+// the class list follows the chosen session, medium and shift, as on the office form
+const classList = computed(() => props.classes.filter((c) => c.session === form.academic_year
+    && (!form.medium_id || String(c.medium_id) === form.medium_id) && (!form.shift_id || String(c.shift_id) === form.shift_id)))
+
+watchEffect(() => {
+    if (!form.medium_id && props.mediums.length === 1) form.medium_id = String(props.mediums[0].id)
+    if (!form.shift_id && props.shifts.length === 1) form.shift_id = String(props.shifts[0].id)
+    if (form.class_id && !classList.value.some((c) => String(c.id) === form.class_id)) form.class_id = ''
+})
 
 const choose = (k) => {
     kind.value = k
@@ -53,7 +69,7 @@ const err = 'mt-1 text-xs text-red-600 dark:text-red-400'
     <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
         <PublicNavbar />
 
-        <div class="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+        <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
             <header class="mb-5 flex items-start justify-between gap-3">
                 <div>
                     <p v-if="school.name" class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ school.name }}</p>
@@ -112,17 +128,50 @@ const err = 'mt-1 text-xs text-red-600 dark:text-red-400'
                         <button type="button" class="ml-auto text-xs font-medium text-slate-600 hover:underline dark:text-slate-300" @click="notThis">{{ t('form_not_you') }}</button>
                     </div>
 
-                    <div v-if="kind !== 'update'">
-                        <label :class="label" for="class_name">{{ kind === 'readmit' ? t('form_new_class') : t('apply_class') }} <span class="text-red-600">*</span></label>
-                        <select id="class_name" v-model="form.class_name" :class="input" required>
-                            <option value="">{{ t('select') }}</option>
-                            <option v-for="c in classNames" :key="c" :value="c">{{ c }}</option>
-                        </select>
-                        <p v-if="form.errors.class_name" :class="err" role="alert">{{ form.errors.class_name }}</p>
+                    <div v-if="kind !== 'update'" class="grid grid-cols-1 gap-3 border-b border-slate-200 pb-4 sm:grid-cols-2 lg:grid-cols-5 dark:border-slate-800">
+                        <div>
+                            <label :class="label" for="academic_year">{{ t('session') }}</label>
+                            <select id="academic_year" v-model="form.academic_year" :class="input">
+                                <option v-for="s in sessions" :key="s" :value="s">{{ s }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label :class="label" for="medium_id">{{ t('medium') }}</label>
+                            <select id="medium_id" v-model="form.medium_id" :class="input">
+                                <option value="">{{ t('select') }}</option>
+                                <option v-for="m in mediums" :key="m.id" :value="String(m.id)">{{ m.name }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label :class="label" for="shift_id">{{ t('shift') }}</label>
+                            <select id="shift_id" v-model="form.shift_id" :class="input">
+                                <option value="">{{ t('select') }}</option>
+                                <option v-for="s in shifts" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label :class="label" for="class_id">{{ kind === 'readmit' ? t('form_new_class') : t('class_section') }} <span class="text-red-600">*</span></label>
+                            <select id="class_id" v-model="form.class_id" :class="input" required>
+                                <option value="">{{ t('select') }}</option>
+                                <option v-for="c in classList" :key="c.id" :value="String(c.id)">{{ c.label }}</option>
+                            </select>
+                            <p v-if="form.errors.class_id || form.errors.class_name" :class="err" role="alert">{{ form.errors.class_id || form.errors.class_name }}</p>
+                            <p v-else-if="classes.length && !classList.length" class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ t('form_no_class_online') }}</p>
+                        </div>
+                        <div>
+                            <label :class="label" for="roll_number">{{ t('roll') }}</label>
+                            <input id="roll_number" v-model="form.roll_number" type="text" inputmode="numeric" maxlength="50" :class="input" />
+                            <p v-if="form.errors.roll_number" :class="err" role="alert">{{ form.errors.roll_number }}</p>
+                        </div>
                     </div>
 
                     <p v-if="kind !== 'new'" class="text-xs text-slate-500 dark:text-slate-400">{{ t('form_update_note') }}</p>
                     <AdmissionFields :form="form" :fields="fields" :optional="kind === 'update'" :brn-hint="kind === 'new' ? t('brn_hint') : ''" />
+
+                    <div v-if="kind === 'update'">
+                        <label :class="label" for="change_reason">{{ t('change_reason') }}</label>
+                        <input id="change_reason" v-model="form.change_reason" type="text" maxlength="500" :class="input" />
+                    </div>
 
                     <p v-if="form.errors.kind || form.errors.code" :class="err" role="alert">{{ form.errors.kind || form.errors.code }}</p>
 

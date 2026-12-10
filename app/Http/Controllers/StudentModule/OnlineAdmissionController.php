@@ -26,7 +26,7 @@ class OnlineAdmissionController extends Controller
         $session = $request->filled('session') ? (string) $request->input('session') : null;
         $kind = in_array($request->input('kind'), \App\Services\AdmissionForm::KINDS, true) ? $request->input('kind') : null;
 
-        $rows = OnlineApplication::query()->with('decider:id,name', 'profile')
+        $rows = OnlineApplication::query()->with('decider:id,name', 'profile', 'schoolClass')
             ->where('status', $status)
             ->when($kind, fn ($q) => $q->where('kind', $kind))
             ->when($session, fn ($q) => $q->where('academic_year', $session))
@@ -34,7 +34,9 @@ class OnlineAdmissionController extends Controller
             ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('application_no', 'like', $term . '%')->orWhere('name_en', 'like', $term . '%')->orWhere('guardian_mobile', 'like', '%' . preg_replace('/\D+/', '', $term))))
             ->orderByDesc('id')->paginate(20)->withQueryString()
             ->through(fn ($a) => [
-                'id' => $a->id, 'no' => $a->application_no, 'kind' => $a->kind ?? 'new', 'code' => $a->profile?->code,
+                'class_id' => $a->class_id, 'roll' => $a->roll_number, 'reason' => $a->change_reason,
+                'class_choice' => $a->schoolClass ? collect([$a->schoolClass->full_label, $a->schoolClass->medium_name, $a->schoolClass->shift_name])->filter()->implode(' · ') : null,
+                'id' => $a->id, 'no' => $a->application_no,'kind' => $a->kind ?? 'new', 'code' => $a->profile?->code,
                 'changes' => $status === 'pending' && ($a->kind ?? 'new') !== 'new' ? $this->applications->changes($a) : [], 'session' => $a->academic_year, 'class_name' => $a->class_name, 'name' => $a->name_en, 'name_bn' => $a->name_bn,
                 'dob' => $a->dob?->toDateString(), 'gender' => $a->gender, 'father' => $a->father_name, 'mother' => $a->mother_name, 'mobile' => $a->guardian_mobile,
                 'previous_school' => $a->previous_school, 'brn_given' => filled($a->brn), 'submitted' => $a->submitted_at?->format('d M Y, h:i A'), 'status' => $a->status,

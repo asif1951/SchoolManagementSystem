@@ -380,6 +380,7 @@ return [
     'form_change_student' => 'অন্য শিক্ষার্থী',
     'form_current' => 'বর্তমান: :class (:session)',
     'form_new_class' => 'নতুন শ্রেণি',
+    'form_no_class_online' => 'এই মাধ্যম ও শিফটে কোনো শ্রেণি খোলা নেই। অন্যটি বাছাই করুন।',
     'medium' => 'মাধ্যম',
     'shift' => 'শিফট',
     'class_not_in_shift' => 'এই শ্রেণিটি বাছাই করা মাধ্যম ও শিফটে নেই।',
