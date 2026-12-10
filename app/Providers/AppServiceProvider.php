@@ -5,7 +5,6 @@ namespace App\Providers;
 use App\Models\SchoolClass;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -25,7 +24,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Vite::prefetch(concurrency: 3);
+        // No Vite::prefetch: it made every visitor, the public site's included, download the scripts of all 200+ pages.
+        // Each page loads its own files when opened, and the browser keeps them for a year.
 
         // ->orderByClass('c.class_name'): school order (Play, KG, 1, 2 … 10) inside the query, so paging stays right.
         // A name that no class carries comes last.

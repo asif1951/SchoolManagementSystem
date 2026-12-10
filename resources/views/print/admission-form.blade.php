@@ -60,6 +60,9 @@
                     <td class="lbl">{{ __('student.session') }}</td><td class="line">{{ $student['session'] ?? '' }}</td>
                 </tr>
                 <tr>
+                    <td class="lbl">{{ __('student.medium') }} / {{ __('student.shift') }}</td><td class="line">{{ collect([$student['medium'] ?? null, $student['shift'] ?? null])->filter()->implode(' / ') }}</td>
+                </tr>
+                <tr>
                     <td class="lbl">{{ __('student.class_section') }}</td><td class="line">{{ $student['class'] ?? '' }}</td>
                 </tr>
                 <tr>

@@ -51,6 +51,7 @@ Route::prefix('exam')->name('exam.')->group(function () {
         Route::post('/admit-cards', 'issue')->name('admit.issue');
         Route::post('/admit-cards/revoke', 'revoke')->name('admit.revoke');
         Route::get('/seat-plan', 'seats')->name('seats');
+        Route::get('/seat-tokens', 'tokens')->name('tokens');
         Route::post('/seat-plan', 'arrange')->name('seats.arrange');
         Route::post('/seat-plan/clear', 'clear')->name('seats.clear');
         Route::post('/rooms', 'room')->name('rooms.save');
@@ -85,6 +86,7 @@ Route::prefix('exam')->name('exam.')->group(function () {
     Route::prefix('print')->name('print.')->controller(PrintController::class)->group(function () {
         Route::get('/admit-cards', 'admit')->name('admit');
         Route::get('/seat-plan', 'seats')->name('seats');
+        Route::get('/seat-tokens', 'tokens')->name('tokens');
         Route::get('/blank-sheet', 'blank')->name('blank');
         Route::get('/tabulation', 'tabulation')->name('tabulation');
         Route::get('/marksheets', 'marksheets')->name('marksheets');

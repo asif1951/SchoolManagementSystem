@@ -160,12 +160,12 @@ class Hall
     }
 
     /** seats of the exam with names, by room and bench */
-    public function seats(Exam $exam, ?int $roomId = null): \Illuminate\Support\Collection
+    public function seats(Exam $exam, ?int $roomId = null, ?int $classId = null): \Illuminate\Support\Collection
     {
         return DB::table('exam_seats as x')->join('exam_rooms as r', 'r.id', '=', 'x.room_id')->join('students as s', 's.id', '=', 'x.student_id')->join('classes as c', 'c.id', '=', 'x.class_id')
-            ->where('x.exam_id', $exam->id)->when($roomId, fn ($q) => $q->where('x.room_id', $roomId))
+            ->where('x.exam_id', $exam->id)->when($roomId, fn ($q) => $q->where('x.room_id', $roomId))->when($classId, fn ($q) => $q->where('x.class_id', $classId))
             ->orderBy('r.name')->orderBy('x.bench_row')->orderBy('x.bench_column')->orderBy('x.place')
-            ->get(['x.room_id', 'r.name as room', 'x.bench_row', 'x.bench_column', 'x.place', 's.student_name as name', 's.roll_number as roll', 'c.class_name', 'c.section', 'x.class_id']);
+            ->get(['x.room_id', 'r.name as room', 'x.bench_row', 'x.bench_column', 'x.place', 's.student_name as name', 's.student_id as code', 's.roll_number as roll', 'c.class_name', 'c.section', 'x.class_id']);
     }
 
     // ---- attendance -----------------------------------------------------------------------------------------------

@@ -386,7 +386,15 @@ class ExamModuleTest extends TestCase
         $this->assertCount(2, $bench->unique());
         $this->actingAs($this->admin)->delete("/exam/rooms/{$first}")->assertSessionHasErrors('room');
         $this->actingAs($this->admin)->get("/exam/print/seat-plan?exam={$exam->id}")->assertOk()->assertSee('Room 2');
-        $this->actingAs($this->admin)->get("/exam/seat-plan?exam={$exam->id}")->assertOk();
+        $this->actingAs($this->admin)->get("/exam/seat-plan?exam={$exam->id}")->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->has('seated', 2));
+
+        // seat tokens: one for each seated student, for all classes or the chosen one
+        $all = $this->actingAs($this->admin)->get("/exam/print/seat-tokens?exam={$exam->id}")->assertOk()->assertSee('Seven 1')->getContent();
+        $this->assertSame(6, substr_count($all, 'class="token"'));
+        $one = $this->actingAs($this->admin)->get("/exam/print/seat-tokens?exam={$exam->id}&class={$b->id}")->assertOk()->getContent();
+        $this->assertSame(3, substr_count($one, 'class="token"'));
+        $this->actingAs($this->makeUser(\App\Models\User::ROLE_CASHIER))->get("/exam/print/seat-tokens?exam={$exam->id}")->assertForbidden();
     }
 
     public function test_exam_attendance_is_recorded_and_summarised(): void

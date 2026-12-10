@@ -76,6 +76,25 @@ class AdmissionFormTest extends TestCase
             ->assertSessionHasErrors(['dob', 'gender', 'father_name']);
     }
 
+    public function test_medium_and_shift_are_offered_and_the_class_must_belong_to_them(): void
+    {
+        $evening = \App\Models\Shift::create(['name' => 'Evening test', 'sort_order' => 9, 'is_active' => true]);
+
+        $this->actingAs($this->admin)->get(route('sm.admission-form.show'))
+            ->assertInertia(fn (Assert $p) => $p->has('shifts')->has('mediums')->has('classes.0.shift_id')->has('classes.0.medium_id'));
+
+        $send = fn (int $shift) => $this->actingAs($this->admin)->post(route('sm.admission-form.store'),
+            $this->child(['kind' => 'new', 'class_id' => $this->six->id, 'shift_id' => $shift, 'medium_id' => $this->six->medium_id]));
+
+        $send($evening->id)->assertSessionHasErrors('class_id');
+        $this->assertSame(0, StudentProfile::where('name_en', 'Nusrat Jahan')->count());
+
+        $send($this->six->shift_id)->assertSessionHasNoErrors();
+        $this->assertSame(1, StudentProfile::where('name_en', 'Nusrat Jahan')->count());
+
+        $this->actingAs($this->admin)->get(route('sm.admission-form.print', ['profile' => $this->kid->profile_id]))->assertOk()->assertSee($this->six->shift_name);
+    }
+
     public function test_an_update_changes_only_what_was_filled_and_a_readmission_enrolls(): void
     {
         $this->actingAs($this->admin)->post(route('sm.admission-form.store'), ['kind' => 'update', 'profile_id' => $this->kid->profile_id, 'present_address' => 'New Road', 'father_name' => ''])

@@ -3,7 +3,11 @@ import Shell from '@/Components/Exams/Shell.vue'
 import { router } from '@inertiajs/vue3'
 import { computed, reactive, ref, watch } from 'vue'
 
-const props = defineProps({ years: Array, year: String, exams: Array, examId: Number, classes: Array, classId: Number, rooms: Array, plan: Array })
+const props = defineProps({ years: Array, year: String, exams: Array, examId: Number, classes: Array, classId: Number, rooms: Array, plan: Array, seated: Array })
+const tokenClass = ref('')
+watch(() => props.examId, () => { tokenClass.value = '' })
+const tokenCount = computed(() => props.seated.filter((c) => !tokenClass.value || c.id === Number(tokenClass.value)).reduce((n, c) => n + c.count, 0))
+const tokenUrl = computed(() => route('exam.print.tokens', tokenClass.value ? { exam: props.examId, class: tokenClass.value } : { exam: props.examId }))
 const keep = { preserveScroll: true, preserveState: true }
 const pickClasses = ref([])
 const pickRooms = ref([])
@@ -50,6 +54,19 @@ const open = reactive({})
                 <div class="flex gap-2"><button type="button" class="btn btn-primary" :disabled="busy || !pickClasses.length || !pickRooms.length" @click="arrange">Arrange seats</button><button v-if="plan.length" type="button" class="btn btn-danger" @click="clear">Clear plan</button></div>
             </section>
         </div>
+        <section v-if="seated.length" class="mt-4 rounded-lg border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+            <h2 class="font-semibold">Seat tokens</h2>
+            <p class="mb-3 text-slate-500 dark:text-slate-400">One slip for each student with name, roll, room and seat. Choose a class, print, then cut along the dotted lines.</p>
+            <div class="flex flex-wrap items-end gap-3">
+                <label class="w-full sm:w-72"><span class="field-label">Class</span>
+                    <select v-model="tokenClass" class="field">
+                        <option value="">All classes</option>
+                        <option v-for="c in seated" :key="c.id" :value="String(c.id)">{{ c.label }} ({{ c.count }})</option>
+                    </select>
+                </label>
+                <a class="btn btn-primary" target="_blank" rel="noopener" :href="tokenUrl">⎙ Print {{ tokenCount }} token(s)</a>
+            </div>
+        </section>
         <section v-if="plan.length" class="mt-4">
             <div class="mb-2 flex items-center justify-between"><h2 class="font-semibold">Seat plan</h2><a class="btn" target="_blank" rel="noopener" :href="route('exam.print.seats', { exam: examId })">⎙ Print all rooms</a></div>
             <div v-for="r in plan" :key="r.room_id" class="mb-2 rounded-lg border border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">

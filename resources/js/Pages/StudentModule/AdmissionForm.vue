@@ -4,7 +4,7 @@ import AdmissionFields from '@/Components/StudentModule/AdmissionFields.vue'
 import DuplicatePanel from '@/Components/StudentModule/DuplicatePanel.vue'
 import LanguageSwitch from '@/Components/StudentModule/LanguageSwitch.vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useT } from '@/composables/useT'
 
 const props = defineProps({
@@ -14,6 +14,8 @@ const props = defineProps({
     sessions: { type: Array, default: () => [] },
     session: { type: String, default: '' },
     classes: { type: Array, default: () => [] },
+    shifts: { type: Array, default: () => [] },
+    mediums: { type: Array, default: () => [] },
     student: { type: Object, default: null },
     saved: { type: Object, default: null },
     duplicate: { type: Object, default: null },
@@ -37,7 +39,18 @@ const startValues = () => {
 
 const form = useForm({
     kind: props.kind, ...startValues(), profile_id: props.student?.id ?? '',
-    class_id: '', roll_number: '', change_reason: '', override_reason: '',
+    medium_id: '', shift_id: '', class_id: '', roll_number: '', change_reason: '', override_reason: '',
+})
+
+// the class list follows the chosen medium and shift
+const classList = computed(() => props.classes.filter((c) =>
+    (!form.medium_id || String(c.medium_id) === form.medium_id) && (!form.shift_id || String(c.shift_id) === form.shift_id)))
+
+watchEffect(() => {
+    // with only one to choose from, it is already chosen
+    if (!form.medium_id && props.mediums.length === 1) form.medium_id = String(props.mediums[0].id)
+    if (!form.shift_id && props.shifts.length === 1) form.shift_id = String(props.shifts[0].id)
+    if (form.class_id && !classList.value.some((c) => String(c.id) === form.class_id)) form.class_id = ''
 })
 
 const go = (params) => router.get(route('sm.admission-form.show'), params, { preserveScroll: true })
@@ -205,7 +218,7 @@ const btn = 'inline-flex h-9 items-center gap-1.5 rounded-md border border-slate
                                     v-model:reason="form.override_reason" :processing="form.processing" @override="send" />
 
                     <section v-if="kind !== 'update'" class="mb-3 rounded-md border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                             <div>
                                 <label :class="label" for="session">{{ t('session') }}</label>
                                 <select id="session" :value="session" :class="input" @change="changeSession">
@@ -213,12 +226,29 @@ const btn = 'inline-flex h-9 items-center gap-1.5 rounded-md border border-slate
                                 </select>
                             </div>
                             <div>
+                                <label :class="label" for="medium_id">{{ t('medium') }}</label>
+                                <select id="medium_id" v-model="form.medium_id" :class="input">
+                                    <option value="">{{ t('select') }}</option>
+                                    <option v-for="m in mediums" :key="m.id" :value="String(m.id)">{{ m.name }}</option>
+                                </select>
+                                <p v-if="form.errors.medium_id" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ form.errors.medium_id }}</p>
+                            </div>
+                            <div>
+                                <label :class="label" for="shift_id">{{ t('shift') }}</label>
+                                <select id="shift_id" v-model="form.shift_id" :class="input">
+                                    <option value="">{{ t('select') }}</option>
+                                    <option v-for="s in shifts" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
+                                </select>
+                                <p v-if="form.errors.shift_id" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ form.errors.shift_id }}</p>
+                            </div>
+                            <div>
                                 <label :class="label" for="class_id">{{ kind === 'readmit' ? t('form_new_class') : t('class_section') }} <span class="text-red-600">*</span></label>
                                 <select id="class_id" v-model="form.class_id" required :class="input">
                                     <option value="">{{ t('select') }}</option>
-                                    <option v-for="c in classes" :key="c.id" :value="String(c.id)">{{ c.label }}</option>
+                                    <option v-for="c in classList" :key="c.id" :value="String(c.id)">{{ c.label }}</option>
                                 </select>
                                 <p v-if="form.errors.class_id" class="mt-1 text-xs text-red-600">{{ form.errors.class_id }}</p>
+                                <p v-else-if="classes.length && !classList.length" class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ t('form_no_class_for_shift') }}</p>
                             </div>
                             <div>
                                 <label :class="label" for="roll_number">{{ t('roll') }}</label>

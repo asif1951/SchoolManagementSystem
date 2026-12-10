@@ -35,7 +35,7 @@ class AdmissionFormController extends Controller
     {
         return SchoolClass::where('academic_year', $session)->where('status', 'active')->get()
             ->sort([\App\Models\SchoolClass::class, 'compare'])
-            ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label])->values()->all();
+            ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label, 'shift_id' => $c->shift_id, 'medium_id' => $c->medium_id])->values()->all();
     }
 
     private function latest(StudentProfile $p): ?Student
@@ -77,6 +77,8 @@ class AdmissionFormController extends Controller
             'sessions' => $sessions,
             'session' => $session,
             'classes' => $this->classOptions($session),
+            'shifts' => \App\Models\Shift::active()->ordered()->get(['id', 'name']),
+            'mediums' => \App\Models\Medium::active()->ordered()->get(['id', 'name']),
             'student' => $student,
             'saved' => session('admission_saved'),
             'duplicate' => session('duplicate'),
@@ -132,11 +134,15 @@ class AdmissionFormController extends Controller
         }
 
         if ($kind !== 'update') {
-            $rules['class_id'] = ['required', 'integer', 'exists:classes,id'];
+            // the chosen class must be one of the chosen medium and shift
+            $chosen = array_filter(['shift_id' => $request->integer('shift_id'), 'medium_id' => $request->integer('medium_id')]);
+            $rules['shift_id'] = ['nullable', 'integer', 'exists:shifts,id'];
+            $rules['medium_id'] = ['nullable', 'integer', 'exists:mediums,id'];
+            $rules['class_id'] = ['required', 'integer', Rule::exists('classes', 'id')->where(fn ($q) => $q->where($chosen))];
             $rules['roll_number'] = ['nullable', 'string', 'max:50'];
         }
 
-        $d = $request->validate($rules, ['class_id.required' => __('student.class_required')]);
+        $d = $request->validate($rules, ['class_id.required' => __('student.class_required'), 'class_id.exists' => __('student.class_not_in_shift')]);
         $data = $this->form->pick($d, $kind);
 
         try {
@@ -204,7 +210,8 @@ class AdmissionFormController extends Controller
             $values = $this->form->valuesOf($profile, $request->user());
             $values['brn'] ??= Normalize::maskBrn($profile->brn);
             $latest = $this->latest($profile);
-            $student = ['code' => $profile->code, 'class' => $latest?->schoolClass?->full_label, 'session' => (string) $latest?->academic_year, 'roll' => $latest?->roll_number, 'photo' => $profile->photo];
+            $student = ['code' => $profile->code, 'class' => $latest?->schoolClass?->full_label, 'session' => (string) $latest?->academic_year, 'roll' => $latest?->roll_number, 'photo' => $profile->photo,
+                'shift' => $latest?->schoolClass?->shift_name, 'medium' => $latest?->schoolClass?->medium_name];
         }
 
         return $this->printView($request, $kind, $values, $student);

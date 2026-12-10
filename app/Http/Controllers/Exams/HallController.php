@@ -55,8 +55,13 @@ class HallController extends Controller
         ['exam' => $exam, 'props' => $props] = $this->picker($request, $user);
         $seats = $exam ? $this->hall->seats($exam) : collect();
 
+        $labels = collect($props['classes'])->pluck('label', 'id');
+
         return Inertia::render('Exams/Seats', $props + [
             'rooms' => DB::table('exam_rooms')->orderBy('name')->get(),
+            // the classes that have seats, for printing their seat tokens
+            'seated' => $seats->groupBy('class_id')->map(fn ($g, $id) => ['id' => (int) $id, 'label' => $labels[$id] ?? trim($g->first()->class_name . ' ' . $g->first()->section), 'count' => $g->count()])
+                ->sortBy('label', SORT_NATURAL)->values(),
             'plan' => $seats->groupBy('room_id')->map(fn ($g) => ['room_id' => $g->first()->room_id, 'room' => $g->first()->room, 'count' => $g->count(),
                 'classes' => $g->groupBy('class_id')->map(fn ($c) => trim($c->first()->class_name . ' ' . $c->first()->section) . ': ' . $c->count())->values(),
                 'seats' => $g->map(fn ($s) => ['row' => $s->bench_row, 'column' => $s->bench_column, 'place' => $s->place, 'roll' => $s->roll, 'name' => $s->name, 'class' => trim("{$s->class_name} {$s->section}")])->values()])->values(),

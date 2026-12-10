@@ -49,14 +49,21 @@ function close(refocus = true) {
 
     document.removeEventListener('mousedown', onOutside, true);
     window.removeEventListener('resize', onWindowChange);
+    window.visualViewport?.removeEventListener('resize', onWindowChange);
     window.removeEventListener('scroll', onScroll, true);
 
     if (refocus) select.focus({ preventScroll: true });
 }
 
 const onOutside = (e) => { if (popup && !popup.root.contains(e.target) && e.target !== popup.select) close(false); };
-const onWindowChange = () => close(false);
-const onScroll = (e) => { if (popup && !popup.root.contains(e.target)) close(false); };
+// On a phone, focusing the search box opens the keyboard, which resizes and scrolls the window. While the person is
+// in the box the popup follows its dropdown; closing it there would make typing impossible.
+const onWindowChange = () => {
+    if (!popup) return;
+    if (document.activeElement === popup.input && popup.select.isConnected) position();
+    else close(false);
+};
+const onScroll = (e) => { if (popup && !popup.root.contains(e.target)) onWindowChange(); };
 
 function choose(opt) {
     if (!popup || opt.disabled) return;
@@ -171,7 +178,9 @@ function position() {
     const { select, root } = popup;
     const r = select.getBoundingClientRect();
     const width = Math.max(r.width, 220);
-    const room = window.innerHeight - r.bottom;
+    // the part of the screen not covered by a phone's keyboard
+    const visible = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
+    const room = visible - r.bottom;
     const above = room < 260 && r.top > room;
 
     root.style.minWidth = `${width}px`;
@@ -181,11 +190,11 @@ function position() {
     if (above) {
         root.style.bottom = `${window.innerHeight - r.top + 4}px`;
         root.style.top = 'auto';
-        popup.list.style.maxHeight = `${Math.min(280, r.top - 70)}px`;
+        popup.list.style.maxHeight = `${Math.max(96, Math.min(280, r.top - 70))}px`;
     } else {
         root.style.top = `${r.bottom + 4}px`;
         root.style.bottom = 'auto';
-        popup.list.style.maxHeight = `${Math.min(280, room - 70)}px`;
+        popup.list.style.maxHeight = `${Math.max(96, Math.min(280, room - 70))}px`;
     }
 }
 
@@ -214,7 +223,8 @@ function open(select) {
     list.setAttribute('role', 'listbox');
 
     root.append(input, list);
-    document.body.appendChild(root);
+    // inside an open dialog the popup must be part of it, or it is drawn behind and cannot be typed into
+    (select.closest('dialog') ?? document.body).appendChild(root);
 
     popup = { select, root, input, list, items: readOptions(select), shown: [], active: 0 };
     select.setAttribute('aria-expanded', 'true');
@@ -236,6 +246,7 @@ function open(select) {
 
     document.addEventListener('mousedown', onOutside, true);
     window.addEventListener('resize', onWindowChange);
+    window.visualViewport?.addEventListener('resize', onWindowChange);
     window.addEventListener('scroll', onScroll, true);
 }
 

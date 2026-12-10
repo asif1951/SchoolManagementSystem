@@ -56,7 +56,23 @@ class PrintController extends Controller
         $seats = $hall->seats($exam, $request->filled('room') ? (int) $request->input('room') : null);
         abort_if($seats->isEmpty(), 404, 'There is no seat plan yet.');
 
-        return view('print.exam-seats', $this->paper($request, 'portrait', $school, $exam) + ['rooms' => $seats->groupBy('room')]);
+        return view('print.exam-seats',$this->paper($request, 'portrait', $school, $exam) + ['rooms' => $seats->groupBy('room')]);
+    }
+
+    /** one cut-out slip per seated student (name, roll, room and seat), for one class or all of them */
+    public function tokens(Request $request, TabulationBuilder $school, Hall $hall)
+    {
+        $this->need($request, 'exams.manage');
+        $exam = Exam::findOrFail((int) $request->input('exam'));
+        $seats = $hall->seats($exam, null, $request->filled('class') ? (int) $request->input('class') : null);
+        abort_if($seats->isEmpty(), 404, 'There is no seat plan yet.');
+        $classes = SchoolClass::whereIn('id', $seats->pluck('class_id')->unique())->get()->sort([SchoolClass::class, 'compare'])->values();
+        $headings = $classes->mapWithKeys(fn (SchoolClass $c) => [$c->id => $this->heading($c)]);
+        $order = $classes->pluck('id')->flip();
+        // handed out class by class, in roll order
+        $tokens = $seats->sort(fn ($a, $b) => ($order[$a->class_id] <=> $order[$b->class_id]) ?: strnatcmp((string) $a->roll, (string) $b->roll))->values();
+
+        return view('print.exam-tokens', $this->paper($request, 'portrait', $school, $exam) + ['tokens' => $tokens, 'headings' => $headings]);
     }
 
     public function blank(Request $request, TabulationBuilder $school, Marks $marks)

@@ -142,6 +142,8 @@ table:not(.data-table):not(.plain) > tbody > tr:hover { background-color: theme(
     border-radius: 0; background: theme('colors.slate.50'); color: theme('colors.slate.900'); font-size: 0.875rem;
 }
 .ss-input:focus { outline: none; box-shadow: inset 0 -2px 0 theme('colors.brand.600'); border-color: theme('colors.slate.200'); }
+/* under 16px a phone zooms in when the box is focused */
+@media (pointer: coarse) { .ss-input { font-size: 16px; height: 2.75rem; } .ss-option { padding-top: 0.625rem; padding-bottom: 0.625rem; } }
 .ss-list { overflow-y: auto; padding: 0.25rem; }
 .ss-option { padding: 0.4375rem 0.625rem; border-radius: 0.25rem; font-size: 0.875rem; color: theme('colors.slate.700'); cursor: pointer; }
 .ss-option.is-active { background: theme('colors.brand.50'); color: theme('colors.brand.900'); }
