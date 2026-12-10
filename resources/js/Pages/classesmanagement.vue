@@ -208,7 +208,7 @@ const subjectsOf = (c) => (Array.isArray(c.subjects) ? c.subjects : [])
 
                 <div class="px-5 py-5">
                     <ClassForm v-if="dialog === 'create'" :form="createForm" mode="create" :teachers="teachers" :subject-options="subjectOptions" :study-groups="studyGroups" :shifts="shifts" :mediums="mediums" submit-label="Create class" @submit="save" @cancel="close" />
-                    <ClassForm v-else-if="dialog === 'edit'" :form="editForm" mode="edit" :teachers="teachers" :subject-options="subjectOptions" :study-groups="studyGroups" :shifts="shifts" :mediums="mediums" submit-label="Save changes" @submit="update" @cancel="close" />
+                    <ClassForm v-else-if="dialog === 'edit'" :form="editForm" mode="edit" :class-id="current?.id" :teachers="teachers":subject-options="subjectOptions" :study-groups="studyGroups" :shifts="shifts" :mediums="mediums" submit-label="Save changes" @submit="update" @cancel="close" />
 
                     <div v-else>
                         <p class="text-sm text-slate-700 dark:text-slate-300">Delete <b>{{ current?.class_label }}<template v-if="current?.section_label"> — {{ current.section_label }}</template></b> ({{ current?.academic_year }})? This cannot be undone. A class that has students, marks or attendance cannot be deleted.</p>

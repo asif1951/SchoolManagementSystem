@@ -65,7 +65,7 @@ class ClassesmanagementController extends Controller
         // ✅ Pagination — 10 per page + preserve query string
         $classes = $query->paginate(10)->withQueryString();
 
-        $teachers = Employee::teacherOptions();
+        $teachers = Employee::classTeacherOptions();
 
         return Inertia::render('classesmanagement', [
             'classes' => $classes,

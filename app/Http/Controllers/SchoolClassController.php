@@ -17,8 +17,8 @@ class SchoolClassController extends Controller
     {
         $classes = SchoolClass::visibleTo(request()->user(), 'classes.view')->latest()->paginate(10);
 
-        // Get only active users whose role is teacher
-        $teachers = Employee::teacherOptions();
+        // current teachers, each with the classes they already look after
+        $teachers = Employee::classTeacherOptions();
 
         return Inertia::render('classes', [
             'classes' => $classes,

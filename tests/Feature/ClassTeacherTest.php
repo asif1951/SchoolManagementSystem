@@ -13,6 +13,22 @@ class ClassTeacherTest extends TestCase
 {
     use RefreshDatabase, MakesSchoolData;
 
+    public function test_the_class_screens_say_which_teachers_already_have_a_class(): void
+    {
+        $admin  = $this->makeUser(User::ROLE_ADMIN);
+        $asif   = $this->makeUser(User::ROLE_TEACHER, ['name' => 'Asif']);
+        $this->makeUser(User::ROLE_TEACHER, ['name' => 'Keshob']);
+        $class  = $this->makeClass('Class 6', 'A', 2026, teacher: $asif);
+
+        foreach (['classes.index', 'classesmanagement.index'] as $page) {
+            $teachers = collect($this->actingAs($admin)->get(route($page))->assertOk()->viewData('page')['props']['teachers'])->keyBy('name');
+
+            $this->assertSame([$class->id], array_column($teachers['Asif']['class_of'], 'id'));
+            $this->assertSame('2026', $teachers['Asif']['class_of'][0]['year']);
+            $this->assertSame([], $teachers['Keshob']['class_of']);
+        }
+    }
+
     public function test_each_year_keeps_its_own_class_teacher(): void
     {
         $asif   = $this->makeUser(User::ROLE_TEACHER, ['name' => 'Asif']);

@@ -83,6 +83,20 @@ class Employee extends Model
         return static::query()->teachers()->orderBy('name_en')->orderBy('id')->get(['id', 'name_en', 'email'])->map(fn (Employee $e) => ['id' => $e->id, 'name' => $e->name_en, 'email' => $e->email])->values();
     }
 
+    /** teacherOptions() plus the active classes each one is class teacher of now, so the class form can show who is taken */
+    public static function classTeacherOptions()
+    {
+        $open = \App\Models\ClassTeacherAssignment::query()->current()->get(['teacher_id', 'class_id']);
+        $classes = \App\Models\SchoolClass::whereIn('id', $open->pluck('class_id'))->where('status', 'active')->get()->keyBy('id');
+        $of = $open->groupBy('teacher_id');
+
+        return static::teacherOptions()->map(fn (array $t) => $t + [
+            'class_of' => ($of[$t['id']] ?? collect())->map(fn ($a) => $classes[$a->class_id] ?? null)->filter()
+                ->sort([\App\Models\SchoolClass::class, 'compare'])
+                ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label, 'year' => (string) $c->academic_year])->values(),
+        ]);
+    }
+
     /** @return \Illuminate\Support\Collection<int,string> id => name */
     public static function names(iterable $ids)
     {

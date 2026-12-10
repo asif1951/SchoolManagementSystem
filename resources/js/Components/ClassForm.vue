@@ -17,12 +17,26 @@ const props = defineProps({
     shifts: { type: Array, default: () => [] },
     mediums: { type: Array, default: () => [] },
     submitLabel: { type: String, default: 'Save class' },
+    classId: { type: Number, default: null },           // the class being edited: it does not count as "another class"
 })
 
 const emit = defineEmits(['submit', 'cancel'])
 
 const editing = computed(() => props.mode === 'edit')
 const err = (key) => props.form.errors?.[key]
+
+// ---- class teacher: show who already has another class in the chosen year
+const teacherList = computed(() => {
+    const year = String(props.form.academicYear || '').trim()
+
+    return props.teachers.map((t) => ({
+        ...t,
+        taken: (t.class_of || []).filter((c) => c.id !== props.classId && (!year || c.year === year)).map((c) => c.label).join(', '),
+    }))
+})
+const freeTeachers = computed(() => teacherList.value.filter((t) => !t.taken))
+const takenTeachers = computed(() => teacherList.value.filter((t) => t.taken))
+const chosenTaken = computed(() => takenTeachers.value.find((t) => t.id === props.form.classTeacher))
 
 // ---- subjects: one list of names; the school's subjects first, then any custom ones already on the class
 const newSubject = ref('')
@@ -132,9 +146,17 @@ const classPreview = computed(() => {
                     <label class="field-label" for="cf-teacher">Class teacher *</label>
                     <select id="cf-teacher" v-model="form.classTeacher" class="field">
                         <option value="">Choose a teacher</option>
-                        <option v-for="t in teachers" :key="t.id" :value="t.id">{{ t.name }}</option>
+                        <optgroup v-if="freeTeachers.length" label="Not a class teacher yet">
+                            <option v-for="t in freeTeachers" :key="t.id" :value="t.id">{{ t.name }}</option>
+                        </optgroup>
+                        <optgroup v-if="takenTeachers.length" label="Already a class teacher">
+                            <option v-for="t in takenTeachers" :key="t.id" :value="t.id">{{ t.name }} — class teacher of {{ t.taken }}</option>
+                        </optgroup>
                     </select>
                     <p v-if="err('classTeacher')" class="mt-1 text-xs text-red-600">{{ err('classTeacher') }}</p>
+                    <p v-else-if="chosenTaken" class="mt-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300" role="status">
+                        {{ chosenTaken.name }} is already class teacher of {{ chosenTaken.taken }}. You can still choose them.
+                    </p>
                 </div>
                 <div>
                     <label class="field-label" for="cf-max">Maximum students <span class="font-normal text-slate-400">(optional)</span></label>
