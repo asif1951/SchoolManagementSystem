@@ -49,14 +49,47 @@ class PrintController extends Controller
         ]);
     }
 
+    /**
+     * The seat plan, printed three ways (each for all classes, or only the classes ticked):
+     *  door  – one page for each room, to stick on its door: who sits there and where
+     *  class – one page for each class, to stick on the notice board: roll, name, room and seat
+     *  map   – the benches of each room
+     */
     public function seats(Request $request, TabulationBuilder $school, Hall $hall)
     {
         $this->need($request, 'exams.manage');
         $exam = Exam::findOrFail((int) $request->input('exam'));
-        $seats = $hall->seats($exam, $request->filled('room') ? (int) $request->input('room') : null);
+        $ids = collect((array) $request->input('classes', []))->when($request->filled('class'), fn ($c) => $c->push($request->input('class')))->map(fn ($i) => (int) $i)->filter()->unique()->values()->all();
+        $seats = $hall->seats($exam, $request->filled('room') ? (int) $request->input('room') : null, $ids ?: null);
         abort_if($seats->isEmpty(), 404, 'There is no seat plan yet.');
 
-        return view('print.exam-seats',$this->paper($request, 'portrait', $school, $exam) + ['rooms' => $seats->groupBy('room')]);
+        $classes = SchoolClass::whereIn('id', $seats->pluck('class_id')->unique())->get()->sort([SchoolClass::class, 'compare'])->values();
+        $order = $classes->pluck('id')->flip();
+        $labels = $classes->mapWithKeys(fn (SchoolClass $c) => [$c->id => $this->label($c)]);
+        $seats = $seats->each(function ($s) use ($labels) {
+            $s->class_label = $labels[$s->class_id] ?? trim($s->class_name . ' ' . $s->section);
+            $s->seat_no = ($s->bench_row - 1) * $s->bench_columns * $s->per_bench + ($s->bench_column - 1) * $s->per_bench + $s->place;
+        });
+        // class by class, in roll order, wherever it is read
+        $byRoll = fn ($a, $b) => ($order[$a->class_id] <=> $order[$b->class_id]) ?: strnatcmp((string) $a->roll, (string) $b->roll);
+        $paper = $this->paper($request, 'portrait', $school, $exam);
+        $mode = in_array($request->input('mode'), ['door', 'class', 'map'], true) ? $request->input('mode') : 'door';
+
+        if ($mode === 'map') {
+            return view('print.exam-seats', $paper + ['rooms' => $seats->groupBy('room')]);
+        }
+
+        if ($mode === 'class') {
+            $sheets = $seats->sort($byRoll)->groupBy('class_id')->map(fn ($g) => ['class' => $g->first()->class_label, 'seats' => $g->values(),
+                'rooms' => $g->groupBy('room')->map->count()])->values();
+
+            return view('print.exam-seat-classes', $paper + ['sheets' => $sheets]);
+        }
+
+        $rooms = $seats->groupBy('room')->sortKeys(SORT_NATURAL | SORT_FLAG_CASE)->map(fn ($g, $name) => ['name' => $name, 'total' => $g->count(), 'seats' => $g->sort($byRoll)->values(),
+            'classes' => $g->sort($byRoll)->groupBy('class_label')->map->count()])->values();
+
+        return view('print.exam-door', $paper + ['rooms' => $rooms]);
     }
 
     /** one cut-out slip per seated student (name, roll, room and seat), for one class or all of them */
@@ -64,7 +97,8 @@ class PrintController extends Controller
     {
         $this->need($request, 'exams.manage');
         $exam = Exam::findOrFail((int) $request->input('exam'));
-        $seats = $hall->seats($exam, null, $request->filled('class') ? (int) $request->input('class') : null);
+        $ids = collect((array) $request->input('classes', []))->when($request->filled('class'), fn ($c) => $c->push($request->input('class')))->map(fn ($i) => (int) $i)->filter()->unique()->values()->all();
+        $seats = $hall->seats($exam, null, $ids ?: null);
         abort_if($seats->isEmpty(), 404, 'There is no seat plan yet.');
         $classes = SchoolClass::whereIn('id', $seats->pluck('class_id')->unique())->get()->sort([SchoolClass::class, 'compare'])->values();
         $headings = $classes->mapWithKeys(fn (SchoolClass $c) => [$c->id => $this->heading($c)]);

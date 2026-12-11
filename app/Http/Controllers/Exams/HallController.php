@@ -53,18 +53,46 @@ class HallController extends Controller
     {
         $user = $this->need($request, 'exams.manage');
         ['exam' => $exam, 'props' => $props] = $this->picker($request, $user);
-        $seats = $exam ? $this->hall->seats($exam) : collect();
-
         $labels = collect($props['classes'])->pluck('label', 'id');
+        $selected = collect((array) $request->input('classes', []))->map(fn ($i) => (int) $i)->filter(fn ($i) => $labels->has($i))->unique()->values()->all();
+        $term = trim((string) $request->input('q'));
+        $rooms = DB::table('exam_rooms')->get()->sort(fn ($a, $b) => strnatcasecmp($a->name, $b->name))->values();
+
+        // seated students of each room and class, and the active students of each class (for the live preview)
+        $perRoom = $exam ? DB::table('exam_seats')->where('exam_id', $exam->id)->groupBy('room_id', 'class_id')->selectRaw('room_id, class_id, COUNT(*) n')->get()->groupBy('room_id') : collect();
+        $counts = $exam ? DB::table('students')->whereIn('class_id', $labels->keys())->where('status', 'active')->groupBy('class_id')->selectRaw('class_id, COUNT(*) n')->pluck('n', 'class_id') : collect();
+
+        $plan = $rooms->filter(fn ($r) => $perRoom->has($r->id))->map(fn ($r) => [
+            'room_id' => $r->id, 'room' => $r->name, 'count' => $perRoom[$r->id]->sum('n'), 'capacity' => $r->bench_rows * $r->bench_columns * $r->per_bench,
+            'classes' => $perRoom[$r->id]->map(fn ($g) => ['id' => (int) $g->class_id, 'label' => $labels[$g->class_id] ?? '', 'n' => (int) $g->n])->sortBy(fn ($g) => $labels->keys()->search($g['id']))->values(),
+        ])->values();
+
+        $seatedByClass = $perRoom->flatten(1)->groupBy('class_id')->map(fn ($g) => (int) $g->sum('n'));
+
+        $rows = $exam
+            ? DB::table('exam_seats as x')->join('exam_rooms as r', 'r.id', '=', 'x.room_id')->join('students as s', 's.id', '=', 'x.student_id')->join('classes as c', 'c.id', '=', 'x.class_id')
+                ->where('x.exam_id', $exam->id)->when($selected, fn ($q) => $q->whereIn('x.class_id', $selected))
+                ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('s.student_name', 'like', "%{$term}%")->orWhere('s.roll_number', 'like', "{$term}%")->orWhere('r.name', 'like', "%{$term}%")))
+                ->orderByClass('c.class_name')->orderBy('c.section')->orderByRaw('CAST(s.roll_number AS UNSIGNED)')->orderBy('s.student_name')
+                ->select(['x.class_id', 's.roll_number as roll', 's.student_name as name', 'r.name as room', 'x.bench_row', 'x.bench_column', 'x.place', 'r.bench_columns', 'r.per_bench'])
+                ->paginate(25)->withQueryString()->onEachSide(1)
+            : new \Illuminate\Pagination\LengthAwarePaginator([], 0, 25);
+
+        $rows->setCollection($rows->getCollection()->map(fn ($s) => [
+            'class' => $labels[$s->class_id] ?? '', 'roll' => $s->roll, 'name' => $s->name, 'room' => $s->room,
+            'row' => $s->bench_row, 'bench' => $s->bench_column, 'place' => $s->place,
+            'seat' => ($s->bench_row - 1) * $s->bench_columns * $s->per_bench + ($s->bench_column - 1) * $s->per_bench + $s->place,
+        ]));
 
         return Inertia::render('Exams/Seats', $props + [
-            'rooms' => DB::table('exam_rooms')->orderBy('name')->get(),
+            'rooms' => $rooms,
+            'counts' => (object) $counts->all(),
+            'plan' => $plan,
             // the classes that have seats, for printing their seat tokens
-            'seated' => $seats->groupBy('class_id')->map(fn ($g, $id) => ['id' => (int) $id, 'label' => $labels[$id] ?? trim($g->first()->class_name . ' ' . $g->first()->section), 'count' => $g->count()])
-                ->sortBy('label', SORT_NATURAL)->values(),
-            'plan' => $seats->groupBy('room_id')->map(fn ($g) => ['room_id' => $g->first()->room_id, 'room' => $g->first()->room, 'count' => $g->count(),
-                'classes' => $g->groupBy('class_id')->map(fn ($c) => trim($c->first()->class_name . ' ' . $c->first()->section) . ': ' . $c->count())->values(),
-                'seats' => $g->map(fn ($s) => ['row' => $s->bench_row, 'column' => $s->bench_column, 'place' => $s->place, 'roll' => $s->roll, 'name' => $s->name, 'class' => trim("{$s->class_name} {$s->section}")])->values()])->values(),
+            'seated' => $labels->filter(fn ($l, $id) => $seatedByClass->has($id))->map(fn ($l, $id) => ['id' => (int) $id, 'label' => $l, 'count' => $seatedByClass[$id]])->values(),
+            'rows' => $rows,
+            'selected' => $selected,
+            'filters' => ['q' => $term],
         ]);
     }
 
@@ -108,8 +136,8 @@ class HallController extends Controller
     public function arrange(Request $request)
     {
         $user = $this->need($request, 'exams.manage');
-        $d = $request->validate(['exam' => ['required', 'integer', 'exists:exams,id'], 'classes' => ['required', 'array', 'min:1', 'max:300'], 'classes.*' => ['integer'], 'rooms' => ['required', 'array', 'min:1', 'max:200'], 'rooms.*' => ['integer']]);
-        $n = $this->hall->arrange(\App\Models\Exam::findOrFail($d['exam']), $d['classes'], $d['rooms'], $user);
+        $d = $request->validate(['exam' => ['required', 'integer', 'exists:exams,id'], 'classes' => ['required', 'array', 'min:1', 'max:300'], 'classes.*' => ['integer'], 'rooms' => ['required', 'array', 'min:1', 'max:200'], 'rooms.*' => ['integer'], 'mode' => ['nullable', 'in:together,mix']]);
+        $n = $this->hall->arrange(\App\Models\Exam::findOrFail($d['exam']), $d['classes'], $d['rooms'], $user, $d['mode'] ?? 'together');
 
         return back()->with('success', "{$n} students were seated.");
     }

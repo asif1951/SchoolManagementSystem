@@ -397,6 +397,50 @@ class ExamModuleTest extends TestCase
         $this->actingAs($this->makeUser(\App\Models\User::ROLE_CASHIER))->get("/exam/print/seat-tokens?exam={$exam->id}")->assertForbidden();
     }
 
+    public function test_a_room_is_filled_then_the_rest_move_on_and_classmates_are_kept_apart(): void
+    {
+        $exam = $this->exam();
+        $b = $this->makeClass('Class 7', 'A');
+        foreach (range(1, 5) as $i) {
+            $this->makeStudent($b, "Seven {$i}", ['roll_number' => (string) $i]);
+        }
+        $this->actingAs($this->admin)->put("/exam/{$exam->id}", $this->payload(['class_ids' => [$this->class->id, $b->id]]));
+        $room = fn (string $name, int $rows, int $cols, int $per) => DB::table('exam_rooms')->insertGetId(['name' => $name, 'bench_rows' => $rows, 'bench_columns' => $cols, 'per_bench' => $per, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $big = $room('Room 1', 1, 3, 2);     // 6 seats
+        $small = $room('Room 2', 1, 1, 2);   // 2 seats
+        $last = $room('Room 3', 1, 1, 2);    // 2 seats
+        $arrange = fn (array $classes, array $rooms, string $mode = 'together') => $this->actingAs($this->admin)->post('/exam/seat-plan', ['exam' => $exam->id, 'classes' => $classes, 'rooms' => $rooms, 'mode' => $mode]);
+
+        $arrange([$this->class->id, $b->id], [$big, $small])->assertSessionHasNoErrors();         // 3 + 5 = 8 students, 8 seats
+        $this->assertSame(8, DB::table('exam_seats')->count());
+        $inRoom = fn (int $id) => DB::table('exam_seats')->where('room_id', $id)->count();
+        $this->assertSame([6, 2], [$inRoom($big), $inRoom($small)]);
+
+        // 5 students do not fit in the two small rooms (4 seats); one big room holds them
+        $arrange([$b->id], [$small, $last])->assertSessionHasErrors('rooms');
+        $arrange([$b->id], [$big])->assertSessionHasNoErrors();
+        $this->assertSame(5, DB::table('exam_seats')->where('room_id', $big)->count());
+        $this->assertSame(0, DB::table('exam_seats')->where('class_id', $this->class->id)->count());   // the earlier plan was replaced
+
+        // rooms are filled in the order given; the smaller class is never beside a classmate
+        $arrange([$this->class->id, $b->id], [$small, $big], 'mix')->assertSessionHasNoErrors();
+        $this->assertSame(2, $inRoom($small));
+        $seats = DB::table('exam_seats')->where('room_id', $big)->orderBy('bench_column')->orderBy('place')->pluck('class_id')->all();   // 1 row: left to right
+        $this->assertCount(6, $seats);
+        foreach ($seats as $i => $c) {
+            $i && $c === $this->class->id && $this->assertNotSame($c, $seats[$i - 1], "two classmates sit side by side at seat {$i}");
+        }
+
+        // class-wise and door prints, for all classes or the ticked ones
+        $door = $this->actingAs($this->admin)->get("/exam/print/seat-plan?exam={$exam->id}&mode=door")->assertOk()->assertSee('Room 1')->assertSee('Room 2')->getContent();
+        $this->assertSame(2, substr_count($door, '<div class="sheet">'));
+        $one = $this->actingAs($this->admin)->get("/exam/print/seat-plan?exam={$exam->id}&mode=class&classes[]={$b->id}")->assertOk()->assertSee('Seven 1')->assertDontSee('Kid A')->getContent();
+        $this->assertSame(1, substr_count($one, '<div class="sheet">'));
+        $this->actingAs($this->admin)->get("/exam/print/seat-plan?exam={$exam->id}&mode=class")->assertOk()->assertSee('Kid A');
+        $this->actingAs($this->admin)->get("/exam/seat-plan?exam={$exam->id}&classes[]={$b->id}")->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $p) => $p->has('rows.data', 5)->has('plan', 2)->where('counts.' . $b->id, 5));
+    }
+
     public function test_exam_attendance_is_recorded_and_summarised(): void
     {
         $exam = $this->exam();
