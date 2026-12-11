@@ -143,6 +143,7 @@ const navigation = [
             { name: 'Exam Routine', icon: 'attendance', route: '/exam/routine', ability: ['exams.manage', 'exams.publish', 'results.view'], section: 'Exam Setup' },
             { name: 'Admit Card Issue', icon: 'classes', route: '/exam/admit-cards', ability: 'exams.manage', section: 'Exam Setup' },
             { name: 'Exam Seat Plan', icon: 'classes', route: '/exam/seat-plan', ability: 'exams.manage', section: 'Exam Setup' },
+            { name: 'Exam Duty (Room Teachers)', icon: 'attendance', route: '/exam/duty', ability: 'exams.manage', section: 'Exam Setup' },
             { name: 'Exam Summary', icon: 'classes', route: '/exam/summary', ability: ['results.view', 'exams.manage'], section: 'Exam Setup' },
             { name: 'Mark Entry', icon: 'classes', route: '/exam/marks/entry', ability: 'results.view', section: 'Mark' },
             { name: 'Class Wise Mark Entry', icon: 'classes', route: '/exam/marks/class-entry', ability: 'results.view', section: 'Mark' },

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ExamSettingsController;
+use App\Http\Controllers\Exams\DutyController;
 use App\Http\Controllers\Exams\HallController;
 use App\Http\Controllers\Exams\MarkController;
 use App\Http\Controllers\Exams\PrintController;
@@ -22,6 +23,14 @@ Route::prefix('exam')->name('exam.')->group(function () {
         Route::post('/', 'store')->name('.store');
         Route::put('/{schedule}', 'update')->whereNumber('schedule')->name('.update');
         Route::delete('/{schedule}', 'destroy')->whereNumber('schedule')->name('.destroy');
+    });
+
+    // Exam Duty: the teachers of each room on each exam day
+    Route::controller(DutyController::class)->prefix('duty')->name('duty')->group(function () {
+        Route::get('/', 'index');
+        Route::get('/print', 'print')->middleware('throttle:30,1')->name('.print');
+        Route::post('/', 'add')->name('.add');
+        Route::delete('/{duty}', 'remove')->whereNumber('duty')->name('.remove');
     });
 
     // Exam Setup
