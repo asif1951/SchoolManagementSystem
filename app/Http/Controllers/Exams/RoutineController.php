@@ -33,6 +33,7 @@ class RoutineController extends Controller
     {
         $user = $this->need($request, 'exams.manage', 'exams.publish', 'results.view');
         ['exam' => $exam, 'class' => $class, 'props' => $props] = $this->picker($request, $user, 'results.view');
+        $selected = $this->chosen($request, collect($props['classes'])->pluck('id'), $class?->id);
 
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->input('date')) ? $request->input('date') : '';
         $term = trim((string) $request->input('q'));
@@ -43,7 +44,7 @@ class RoutineController extends Controller
             ->join('classes as c', 'c.id', '=', 'es.class_id')
             ->where('es.exam_id', $exam?->id ?? 0)
             ->whereIn('es.class_id', $allowed)
-            ->when($class, fn ($q) => $q->where('es.class_id', $class->id))
+            ->when($selected, fn ($q) => $q->whereIn('es.class_id', $selected))
             ->when($date !== '', fn ($q) => $q->whereDate('es.date', $date))
             ->when($term !== '', fn ($q) => $q->where('s.name', 'like', "%{$term}%"))
             ->orderBy('es.date')->orderByRaw('es.starts_at IS NULL, es.starts_at')
@@ -71,11 +72,35 @@ class RoutineController extends Controller
         return Inertia::render('Exams/Routine', $props + [
             'rows' => $paged,
             'filters' => ['date' => $date, 'q' => $term],
-            'stats' => $exam ? $this->stats($exam, $class ? collect([$class->id]) : $allowed) : null,
+            'selected' => $selected,
+            'stats' => $exam ? $this->stats($exam, $selected ? collect($selected) : $allowed) : null,
+            // papers that already have a date, so "Add paper" can offer to change them instead of making a second one
+            'scheduled' => $manage && $exam ? $this->scheduled($exam, $allowed) : (object) [],
             // the subjects each class offers, for adding a paper (only for those who may)
             'subjects' => $manage ? $classes->mapWithKeys(fn ($c) => [$c->id => collect($c->subjectPlan())->map(fn ($s) => ['id' => (int) $s['subject_id'], 'name' => $s['name']])->values()->all()]) : (object) [],
             'can' => ['manage' => $manage],
         ]);
+    }
+
+    /** the classes ticked on the screen (classes[]; the old single class= still works), only those the user may see */
+    private function chosen(Request $request, $allowed, ?int $single): array
+    {
+        $ids = collect((array) $request->input('classes', []))->map(fn ($i) => (int) $i)->when($single, fn ($c) => $c->push($single))->unique()->values();
+        $ids->diff($allowed->map(fn ($i) => (int) $i))->isNotEmpty() && abort(403);
+
+        return $ids->all();
+    }
+
+    /** class id => subject id => its schedule row */
+    private function scheduled(Exam $exam, $classIds): array
+    {
+        return DB::table('exam_schedules')->where('exam_id', $exam->id)->whereIn('class_id', $classIds)
+            ->get(['id', 'class_id', 'subject_id', 'date', 'starts_at', 'ends_at'])
+            ->groupBy('class_id')
+            ->map(fn ($rows) => $rows->mapWithKeys(fn ($r) => [$r->subject_id => [
+                'id' => $r->id, 'date' => Carbon::parse($r->date)->toDateString(), 'date_label' => Carbon::parse($r->date)->format('d M Y'),
+                'starts_at' => $r->starts_at ? substr($r->starts_at, 0, 5) : '', 'ends_at' => $r->ends_at ? substr($r->ends_at, 0, 5) : '',
+            ]])->all())->all();
     }
 
     /**
@@ -88,10 +113,8 @@ class RoutineController extends Controller
         $exam = Exam::findOrFail($request->integer('exam'));
         $classes = $this->examClasses($user, $exam, 'results.view');
 
-        if ($request->filled('class')) {
-            $classes = $classes->where('id', $request->integer('class'))->values();
-            abort_if($classes->isEmpty(), 403);
-        }
+        $ids = $this->chosen($request, $classes->pluck('id'), $request->filled('class') ? $request->integer('class') : null);
+        $ids && $classes = $classes->whereIn('id', $ids)->values();
 
         $schedule = DB::table('exam_schedules as es')->join('subjects as s', 's.id', '=', 'es.subject_id')
             ->where('es.exam_id', $exam->id)->whereIn('es.class_id', $classes->pluck('id'))

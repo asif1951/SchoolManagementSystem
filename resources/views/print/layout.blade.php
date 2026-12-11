@@ -127,7 +127,7 @@
     <span class="spacer"></span>
     @if (isset($hasLogo) && ! $hasLogo) <span class="note">No school logo yet: upload it in Website Management → Settings.</span> @endif
     @yield('links')
-    <button type="button" onclick="window.print()">Print</button>
+    <button type="button" onclick="window.print()">Print / Save as PDF</button>
 </form>
 
 <div class="frame"></div>

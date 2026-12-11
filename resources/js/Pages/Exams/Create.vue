@@ -115,7 +115,13 @@ const removeType = (x) => router.delete(route('exam.types.destroy', x.id), keep)
                         <p class="my-1 text-xs text-slate-500">Dates and mark parts are copied for the subjects each class also has.</p>
                         <div class="grid grid-cols-2 gap-1 sm:grid-cols-4"><label v-for="c in others" :key="c.id" class="flex items-center gap-2"><input v-model="copyTo" type="checkbox" :value="c.id">{{ c.label }}</label></div>
                     </details>
-                    <button type="button" class="btn btn-primary mt-3" :disabled="busy" @click="saveConfig">Save dates and marks</button>
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <button type="button" class="btn btn-primary" :disabled="busy" @click="saveConfig">Save dates and marks</button>
+                        <a :href="route('exam.routine.print', { exam: exam.id, classes: [config.class_id, ...copyTo] })" target="_blank" rel="noopener" class="btn" title="Opens the saved routine as a page you can print or save as PDF">
+                            View / Print routine PDF{{ copyTo.length ? ` (${copyTo.length + 1} classes)` : '' }}
+                        </a>
+                        <a :href="route('exam.routine', { exam: exam.id, classes: [config.class_id] })" class="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">Open in Exam Routine</a>
+                    </div>
                 </template>
             </template>
         </section>

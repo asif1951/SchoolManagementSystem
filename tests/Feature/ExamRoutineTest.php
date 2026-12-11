@@ -128,6 +128,28 @@ class ExamRoutineTest extends TestCase
         $this->actingAs($this->teacher)->delete("/exam/routine/{$id}")->assertForbidden();
     }
 
+    public function test_several_classes_can_be_ticked_for_the_list_and_the_print_and_existing_papers_are_offered_for_change(): void
+    {
+        $this->add($this->a, $this->math, '2027-03-07');
+        $this->add($this->b, $this->english, '2027-03-08');
+
+        $both = "classes[]={$this->a->id}&classes[]={$this->b->id}";
+        $this->assertSame(2, $this->rows($both)['total']);
+        $this->assertSame(1, $this->rows("classes[]={$this->b->id}")['total']);
+
+        $html = $this->actingAs($this->admin)->get("/exam/routine/print?exam={$this->exam->id}&{$both}")->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, '<div class="sheet">'));
+        $one = $this->actingAs($this->admin)->get("/exam/routine/print?exam={$this->exam->id}&classes[]={$this->a->id}")->getContent();
+        $this->assertSame(1, substr_count($one, '<div class="sheet">'));
+
+        // the page tells the form which subject already has a date
+        $props = $this->actingAs($this->admin)->get("/exam/routine?exam={$this->exam->id}")->viewData('page')['props'];
+        $this->assertSame('2027-03-07', $props['scheduled'][$this->a->id][$this->math]['date']);
+
+        // a class the teacher may not see is refused
+        $this->actingAs($this->teacher)->get("/exam/routine/print?exam={$this->exam->id}&classes[]={$this->b->id}")->assertForbidden();
+    }
+
     public function test_the_print_is_class_wise_and_lists_subjects_still_without_a_date(): void
     {
         $this->add($this->a, $this->math, "2027-03-07");

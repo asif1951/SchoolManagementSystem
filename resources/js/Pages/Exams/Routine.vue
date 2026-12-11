@@ -6,10 +6,12 @@
 import Shell from '@/Components/Exams/Shell.vue'
 import Pager from '@/Components/Routine/Pager.vue'
 import { router, useForm } from '@inertiajs/vue3'
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
 const props = defineProps({
     years: Array, year: String, exams: Array, examId: Number, classes: Array, classId: Number,
+    selected: { type: Array, default: () => [] },
+    scheduled: { type: Object, default: () => ({}) },
     rows: { type: Object, required: true },
     filters: { type: Object, default: () => ({}) },
     stats: { type: Object, default: null },
@@ -20,20 +22,52 @@ const props = defineProps({
 // ---- filters (the server filters) -------------------------------------------------------------------------------
 const f = reactive({ ...props.filters })
 const load = () => {
-    const query = Object.fromEntries(Object.entries({ year: props.year, exam: props.examId, class: props.classId, ...f }).filter(([, v]) => v !== '' && v != null))
+    const query = Object.fromEntries(Object.entries({ year: props.year, exam: props.examId, classes: picked.value.length ? picked.value : null, ...f }).filter(([, v]) => v !== '' && v != null))
     router.get(route('exam.routine'), query, { preserveState: true, preserveScroll: true, replace: true })
 }
 let timer = null
 watch(() => f.q, () => { clearTimeout(timer); timer = setTimeout(load, 350) })
 onBeforeUnmount(() => clearTimeout(timer))
 
+// ---- classes: tick one, some or all (none ticked = all classes) --------------------------------------------------
+const picked = ref([...props.selected])
+watch(() => props.selected, (v) => { picked.value = [...v] })
+const pickerOpen = ref(false)
+const picker = ref(null)
+const allClasses = computed({
+    get: () => picked.value.length === 0,
+    set: () => { picked.value = []; load() },
+})
+const toggleClass = (id) => {
+    picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : [...picked.value, id]
+    clearTimeout(timer); timer = setTimeout(load, 400)
+}
+const pickedLabel = computed(() => {
+    if (!picked.value.length) return 'All classes'
+    const names = props.classes.filter((c) => picked.value.includes(c.id)).map((c) => c.label)
+    return names.length <= 2 ? names.join(', ') : `${names.length} classes selected`
+})
+const away = (e) => { if (picker.value && !picker.value.contains(e.target)) pickerOpen.value = false }
+onMounted(() => document.addEventListener('mousedown', away))
+onBeforeUnmount(() => document.removeEventListener('mousedown', away))
+const printUrl = computed(() => route('exam.routine.print', { exam: props.examId, classes: picked.value.length ? picked.value : undefined }))
+
 // ---- add a paper ------------------------------------------------------------------------------------------------
 const adding = ref(false)
 const add = useForm({ exam_id: props.examId, class_id: props.classId ?? '', subject_id: '', date: '', starts_at: '', ends_at: '' })
-const addSubjects = computed(() => props.subjects?.[add.class_id] ?? [])
+const addSubjects = computed(() => (props.subjects?.[add.class_id] ?? []).map((s) => ({ ...s, existing: props.scheduled?.[add.class_id]?.[s.id] ?? null })))
+// a subject that already has a date is changed, not created a second time
+const existing = computed(() => addSubjects.value.find((s) => s.id === add.subject_id)?.existing ?? null)
 watch(() => add.class_id, () => { add.subject_id = '' })
-const openAdd = () => { add.reset(); add.exam_id = props.examId; add.class_id = props.classId ?? ''; add.clearErrors(); adding.value = true }
-const saveAdd = () => add.post(route('exam.routine.store'), { preserveScroll: true, onSuccess: () => { adding.value = false } })
+watch(() => add.subject_id, () => {
+    const e = existing.value
+    add.date = e?.date ?? ''; add.starts_at = e?.starts_at ?? ''; add.ends_at = e?.ends_at ?? ''
+})
+const openAdd = () => { add.reset(); add.exam_id = props.examId; add.class_id = picked.value.length === 1 ? picked.value[0] : ''; add.clearErrors(); adding.value = true }
+const saveAdd = () => {
+    const done = { preserveScroll: true, onSuccess: () => { adding.value = false } }
+    existing.value ? add.put(route('exam.routine.update', existing.value.id), done) : add.post(route('exam.routine.store'), done)
+}
 
 // ---- change a paper in its row ----------------------------------------------------------------------------------
 const editing = ref(null)          // row id
@@ -59,15 +93,27 @@ const remove = () => {
 </script>
 
 <template>
-    <Shell title="Exam Routine" subtitle="The date and time of each paper. Choose a class, or leave it empty to see all classes together."
-           route="exam.routine" v-bind="{ years, year, exams, examId, classes, classId }" class-optional>
+    <Shell title="Exam Routine" subtitle="The date and time of each paper. Tick one, some or all classes. Nothing ticked shows every class."
+           route="exam.routine" v-bind="{ years, year, exams, examId, classes, classId }" hide-class>
         <template #actions>
-            <a v-if="examId" :href="route('exam.routine.print', { exam: examId, class: classId || undefined })" target="_blank" rel="noopener" class="btn">
-                Print{{ classId ? '' : ' (each class on its own page)' }}
+            <a v-if="examId" :href="printUrl" target="_blank" rel="noopener" class="btn" title="Opens the routine as a page you can print or save as PDF">
+                View / Print PDF{{ picked.length === 1 ? '' : ' (each class on its own page)' }}
             </a>
             <button v-if="can.manage && examId" type="button" class="btn btn-primary" @click="openAdd">+ Add paper</button>
         </template>
         <template #picker>
+            <div ref="picker" class="relative">
+                <span class="field-label">Classes</span>
+                <button type="button" class="field flex w-full items-center justify-between text-left" :disabled="!examId" :aria-expanded="pickerOpen" @click="pickerOpen = !pickerOpen">
+                    <span class="truncate">{{ pickedLabel }}</span><span aria-hidden="true" class="ml-2 text-xs">▾</span>
+                </button>
+                <div v-if="pickerOpen" class="absolute z-30 mt-1 max-h-72 w-full min-w-[220px] overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                    <label class="flex items-center gap-2 rounded px-2 py-1.5 font-medium hover:bg-slate-100 dark:hover:bg-slate-800"><input v-model="allClasses" type="checkbox"> All classes</label>
+                    <label v-for="c in classes" :key="c.id" class="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <input type="checkbox" :checked="picked.includes(c.id)" @change="toggleClass(c.id)"> {{ c.label }}
+                    </label>
+                </div>
+            </div>
             <label><span class="field-label">Date</span><input v-model="f.date" type="date" class="field" @change="load()" /></label>
         </template>
 
@@ -143,7 +189,7 @@ const remove = () => {
         <div v-if="adding" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4 sm:p-8" @mousedown.self="adding = false">
             <form class="w-full max-w-md rounded-lg bg-white shadow-xl dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="add-title" @submit.prevent="saveAdd">
                 <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3 dark:border-slate-800">
-                    <h2 id="add-title" class="text-base font-semibold text-slate-900 dark:text-white">Add a paper</h2>
+                    <h2 id="add-title" class="text-base font-semibold text-slate-900 dark:text-white">{{ existing ? 'Change a paper' : 'Add a paper' }}</h2>
                     <button type="button" class="text-xl leading-none text-slate-400 hover:text-slate-700" aria-label="Close" @click="adding = false">×</button>
                 </div>
                 <div class="space-y-3 px-5 py-5 text-sm">
@@ -158,8 +204,11 @@ const remove = () => {
                         <label class="field-label" for="a-subject">Subject</label>
                         <select id="a-subject" v-model="add.subject_id" class="field" required :disabled="!add.class_id">
                             <option value="">Choose a subject</option>
-                            <option v-for="s in addSubjects" :key="s.id" :value="s.id">{{ s.name }}</option>
+                            <option v-for="s in addSubjects" :key="s.id" :value="s.id">{{ s.name }}{{ s.existing ? ` ✓ already set (${s.existing.date_label})` : '' }}</option>
                         </select>
+                        <p v-if="existing" class="mt-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                            This subject already has a date in this class. Saving will change it; no second paper is made.
+                        </p>
                         <p v-if="add.errors.subject_id" class="mt-1 text-xs text-red-600">{{ add.errors.subject_id }}</p>
                     </div>
                     <div>
@@ -175,7 +224,7 @@ const remove = () => {
                 </div>
                 <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-slate-800">
                     <button type="button" class="btn" @click="adding = false">Cancel</button>
-                    <button type="submit" class="btn btn-primary" :disabled="add.processing">{{ add.processing ? 'Saving…' : 'Add' }}</button>
+                    <button type="submit" class="btn btn-primary" :disabled="add.processing">{{ add.processing ? 'Saving…' : (existing ? 'Update' : 'Add') }}</button>
                 </div>
             </form>
         </div>
