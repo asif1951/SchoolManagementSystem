@@ -5,6 +5,7 @@
  */
 import Shell from '@/Components/Exams/Shell.vue'
 import Pager from '@/Components/Routine/Pager.vue'
+import { PrinterIcon, PlusIcon } from '@heroicons/vue/24/outline'
 import { router, useForm } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
@@ -37,7 +38,7 @@ const allTicked = computed(() => props.classes.length > 0 && picked.value.length
 const toggleClass = (id) => { picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : [...picked.value, id] }
 const tickAll = () => { picked.value = allTicked.value ? [] : props.classes.map((c) => c.id) }
 const changed = computed(() => [...picked.value].sort().join() !== [...props.selected].sort().join())
-const showLabel = computed(() => (!picked.value.length || allTicked.value ? 'all classes' : `${picked.value.length} class${picked.value.length === 1 ? '' : 'es'}`))
+const countLabel = computed(() => (!picked.value.length || allTicked.value ? 'All classes' : `${picked.value.length} of ${props.classes.length} selected`))
 const printUrl = computed(() => route('exam.routine.print', { exam: props.examId, classes: picked.value.length && !allTicked.value ? picked.value : undefined }))
 
 // ---- add a paper ------------------------------------------------------------------------------------------------
@@ -84,10 +85,10 @@ const remove = () => {
     <Shell title="Exam Routine" subtitle="The date and time of each paper. Tick one, some or all classes. Nothing ticked shows every class."
            route="exam.routine" v-bind="{ years, year, exams, examId, classes, classId }" hide-class>
         <template #actions>
-            <a v-if="examId" :href="printUrl" target="_blank" rel="noopener" class="btn" title="Opens the routine as a page you can print or save as PDF">
-                View / Print PDF{{ picked.length === 1 ? '' : ' (each class on its own page)' }}
+            <a v-if="examId" :href="printUrl" target="_blank" rel="noopener" class="btn shrink-0 gap-1.5 whitespace-nowrap" title="Opens each selected class on its own page, to print or save as PDF">
+                <PrinterIcon class="h-4 w-4" aria-hidden="true" />View / Print PDF
             </a>
-            <button v-if="can.manage && examId" type="button" class="btn btn-primary" @click="openAdd">+ Add paper</button>
+            <button v-if="can.manage && examId" type="button" class="btn btn-primary shrink-0 gap-1.5 whitespace-nowrap" @click="openAdd"><PlusIcon class="h-4 w-4" aria-hidden="true" />Add paper</button>
         </template>
         <template #picker>
             <label><span class="field-label">Date</span><input v-model="f.date" type="date" class="field" @change="load()" /></label>
@@ -105,8 +106,8 @@ const remove = () => {
                     </button>
                     <button v-if="picked.length" type="button" class="text-xs font-medium text-slate-500 hover:underline" @click="picked = []">Clear</button>
                     <span class="ml-auto flex items-center gap-2">
-                        <span v-if="changed" class="text-xs text-amber-700 dark:text-amber-400">Not shown yet</span>
-                        <button type="button" class="btn btn-primary !h-8" :disabled="!changed" @click="load()">Show routine ({{ showLabel }})</button>
+                        <span class="hidden text-xs text-slate-500 sm:inline">{{ countLabel }}</span>
+                        <button type="button" class="btn btn-primary !h-8 shrink-0 whitespace-nowrap" :disabled="!changed" @click="load()">Show routine</button>
                     </span>
                 </div>
                 <div class="flex flex-wrap gap-2">
