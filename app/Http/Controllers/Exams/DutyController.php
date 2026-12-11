@@ -76,22 +76,14 @@ class DutyController extends Controller
         return $from && $to ? $clock($from) . ' – ' . $clock($to) : '';
     }
 
-    public function add(Request $request)
+    /** save the teachers of one room on one day (also used to take them all off) */
+    public function save(Request $request)
     {
         $user = $this->need($request, 'exams.manage');
-        $d = $request->validate(['exam' => ['required', 'integer', 'exists:exams,id'], 'date' => ['required', 'date_format:Y-m-d'], 'room' => ['required', 'integer'], 'teacher' => ['required', 'integer']]);
-        $message = $this->duty->add(Exam::findOrFail($d['exam']), $d['date'], $d['room'], $d['teacher'], $user);
+        $d = $request->validate(['exam' => ['required', 'integer', 'exists:exams,id'], 'date' => ['required', 'date_format:Y-m-d'], 'room' => ['required', 'integer'],
+            'teachers' => ['present', 'array', 'max:20'], 'teachers.*' => ['integer']]);
 
-        return back()->with('success', $message);
-    }
-
-    public function remove(Request $request, int $duty)
-    {
-        $user = $this->need($request, 'exams.manage');
-        $row = DB::table('exam_invigilators')->where('id', $duty)->first() ?? abort(404);
-        $message = $this->duty->remove(Exam::findOrFail($row->exam_id), $duty, $user);
-
-        return back()->with('success', $message);
+        return back()->with('success', $this->duty->sync(Exam::findOrFail($d['exam']), $d['date'], $d['room'], $d['teachers'], $user));
     }
 
     /** one page for each exam day (or the day asked for): room, classes, hours and teachers, with a place to sign */

@@ -29,8 +29,7 @@ Route::prefix('exam')->name('exam.')->group(function () {
     Route::controller(DutyController::class)->prefix('duty')->name('duty')->group(function () {
         Route::get('/', 'index');
         Route::get('/print', 'print')->middleware('throttle:30,1')->name('.print');
-        Route::post('/', 'add')->name('.add');
-        Route::delete('/{duty}', 'remove')->whereNumber('duty')->name('.remove');
+        Route::put('/', 'save')->name('.save');
     });
 
     // Exam Setup

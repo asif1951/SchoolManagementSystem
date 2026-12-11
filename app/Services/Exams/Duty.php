@@ -106,36 +106,38 @@ class Duty
         return $busy;
     }
 
-    public function add(Exam $exam, string $date, int $roomId, int $teacherId, User $by): string
+    /**
+     * Make the teachers of one room on one day exactly this list (an empty list takes everybody off).
+     * Nobody may be chosen who is watching another room at the same time. Nothing is saved when one choice is refused.
+     */
+    public function sync(Exam $exam, string $date, int $roomId, array $teacherIds, User $by): string
     {
-        $teacher = Employee::teachers()->whereKey($teacherId)->first(['id', 'name_en']) ?? $this->fail('This person is not a current teacher.');
+        $ids = collect($teacherIds)->map(fn ($i) => (int) $i)->unique()->values();
         $room = DB::table('exam_rooms')->where('id', $roomId)->first(['id', 'name']) ?? $this->fail('This room does not exist.');
-        $days = $this->days($exam);
-        $days->has($date) || $this->fail('No paper of this exam is on that day.');
+        $this->days($exam)->has($date) || $this->fail('No paper of this exam is on that day.');
+        $teachers = Employee::teachers()->whereIn('id', $ids)->pluck('name_en', 'id');
+        $ids->diff($teachers->keys())->isNotEmpty() && $this->fail('Only current teachers can be given a room.');
 
         [$from, $to] = $this->window($exam->id, $roomId, $date);
 
         foreach ($this->onDay($date) as $d) {
-            if ($d->teacher_id === $teacherId && $d->room_id !== $roomId && $this->overlap($from, $to, $d->from, $d->to)) {
+            if ($d->room_id !== $roomId && $ids->contains($d->teacher_id) && $this->overlap($from, $to, $d->from, $d->to)) {
                 $other = DB::table('exam_rooms')->where('id', $d->room_id)->value('name');
-                $this->fail("{$teacher->name_en} is already on duty in {$other} at the same time. A teacher cannot watch two rooms together.");
+                $this->fail("{$teachers[$d->teacher_id]} is already on duty in {$other} at the same time. A teacher cannot watch two rooms together.");
             }
         }
 
-        $id = DB::table('exam_invigilators')->insertOrIgnore(['exam_id' => $exam->id, 'room_id' => $roomId, 'teacher_id' => $teacherId, 'date' => $date, 'created_at' => now(), 'updated_at' => now()]);
-        $id && AuditLog::record($exam, 'exam.duty.added', ['room' => $room->name, 'teacher' => $teacher->name_en, 'date' => $date], $by->id);
+        DB::transaction(function () use ($exam, $date, $roomId, $ids) {
+            DB::table('exam_invigilators')->where('exam_id', $exam->id)->where('room_id', $roomId)->whereDate('date', $date)->whereNotIn('teacher_id', $ids)->delete();
 
-        return "{$teacher->name_en} will watch {$room->name}.";
-    }
+            foreach ($ids as $id) {
+                DB::table('exam_invigilators')->insertOrIgnore(['exam_id' => $exam->id, 'room_id' => $roomId, 'teacher_id' => $id, 'date' => $date, 'created_at' => now(), 'updated_at' => now()]);
+            }
+        });
 
-    public function remove(Exam $exam, int $dutyId, User $by): string
-    {
-        $duty = DB::table('exam_invigilators')->where('id', $dutyId)->where('exam_id', $exam->id)->first() ?? abort(404);
-        $name = DB::table('employees')->where('id', $duty->teacher_id)->value('name_en');
-        DB::table('exam_invigilators')->where('id', $dutyId)->delete();
-        AuditLog::record($exam, 'exam.duty.removed', ['room_id' => $duty->room_id, 'teacher_id' => $duty->teacher_id, 'date' => substr((string) $duty->date, 0, 10)], $by->id);
+        AuditLog::record($exam, 'exam.duty.saved', ['room' => $room->name, 'date' => $date, 'teachers' => $teachers->values()->all()], $by->id);
 
-        return $name . ' was taken off the room.';
+        return $ids->isEmpty() ? "{$room->name}: everybody was taken off." : "{$room->name}: " . $ids->count() . ($ids->count() === 1 ? ' teacher' : ' teachers') . ' saved (' . $teachers->values()->implode(', ') . ').';
     }
 
     private function fail(string $message): never
