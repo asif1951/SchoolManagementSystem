@@ -53,5 +53,7 @@ createInertiaApp({
     },
     progress: {
         color: '#4B5563',
+        delay: 300,          // a quick click shows no loading bar at all; only a slow one does
+        showSpinner: false,
     },
 });
