@@ -28,8 +28,8 @@
     .token .tag { align-self: center; margin: 1mm 0; padding: .4mm 4mm; border-radius: 3mm; border: .6pt solid #000; font-size: 7.5pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
     .token .mid { display: flex; align-items: flex-start; gap: 2mm; margin-bottom: 1.5mm; }
     .token .info { flex: 1; min-width: 0; }
-    .token .pic { flex: 0 0 auto; width: 17mm; height: 21mm; object-fit: cover; border: .6pt solid #000; display: block; }
-    .token .pic.empty { display: flex; align-items: center; justify-content: center; font-size: 6.5pt; color: #555; border: .6pt dashed #666; }
+    .token .pic { flex: 0 0 auto; width: 17mm; height: 21mm; object-fit: cover; display: block; }
+    .token .pic.empty { display: flex; align-items: center; justify-content: center; font-size: 6.5pt; color: #777; background: #eee; }
     .token .name { font-size: 10pt; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .token .line { font-size: 8pt; margin-top: .6mm; }
     .token .roll { font-size: 11pt; font-weight: 700; margin-top: .8mm; }

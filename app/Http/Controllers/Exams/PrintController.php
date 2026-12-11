@@ -111,7 +111,7 @@ class PrintController extends Controller
         // handed out class by class, in roll order
         $tokens = $seats->sort(fn ($a, $b) => ($order[$a->class_id] <=> $order[$b->class_id]) ?: strnatcmp((string) $a->roll, (string) $b->roll))->values();
 
-        return view('print.exam-tokens', $this->paper($request, 'portrait', $school, $exam) + ['watermark' => true] + ['tokens' => $tokens, 'headings' => $headings]);
+        return view('print.exam-tokens', $this->paper($request, 'portrait', $school, $exam) + ['tokens' => $tokens, 'headings' => $headings]);
     }
 
     public function blank(Request $request, TabulationBuilder $school, Marks $marks)
