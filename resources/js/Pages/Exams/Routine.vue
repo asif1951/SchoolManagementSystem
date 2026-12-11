@@ -6,7 +6,7 @@
 import Shell from '@/Components/Exams/Shell.vue'
 import Pager from '@/Components/Routine/Pager.vue'
 import { router, useForm } from '@inertiajs/vue3'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 const props = defineProps({
     years: Array, year: String, exams: Array, examId: Number, classes: Array, classId: Number,
@@ -32,25 +32,13 @@ onBeforeUnmount(() => clearTimeout(timer))
 // ---- classes: tick one, some or all (none ticked = all classes) --------------------------------------------------
 const picked = ref([...props.selected])
 watch(() => props.selected, (v) => { picked.value = [...v] })
-const pickerOpen = ref(false)
-const picker = ref(null)
-const allClasses = computed({
-    get: () => picked.value.length === 0,
-    set: () => { picked.value = []; load() },
-})
-const toggleClass = (id) => {
-    picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : [...picked.value, id]
-    clearTimeout(timer); timer = setTimeout(load, 400)
-}
-const pickedLabel = computed(() => {
-    if (!picked.value.length) return 'All classes'
-    const names = props.classes.filter((c) => picked.value.includes(c.id)).map((c) => c.label)
-    return names.length <= 2 ? names.join(', ') : `${names.length} classes selected`
-})
-const away = (e) => { if (picker.value && !picker.value.contains(e.target)) pickerOpen.value = false }
-onMounted(() => document.addEventListener('mousedown', away))
-onBeforeUnmount(() => document.removeEventListener('mousedown', away))
-const printUrl = computed(() => route('exam.routine.print', { exam: props.examId, classes: picked.value.length ? picked.value : undefined }))
+// ticking only changes the choice on screen; the list is loaded once, when "Show routine" is pressed
+const allTicked = computed(() => props.classes.length > 0 && picked.value.length === props.classes.length)
+const toggleClass = (id) => { picked.value = picked.value.includes(id) ? picked.value.filter((x) => x !== id) : [...picked.value, id] }
+const tickAll = () => { picked.value = allTicked.value ? [] : props.classes.map((c) => c.id) }
+const changed = computed(() => [...picked.value].sort().join() !== [...props.selected].sort().join())
+const showLabel = computed(() => (!picked.value.length || allTicked.value ? 'all classes' : `${picked.value.length} class${picked.value.length === 1 ? '' : 'es'}`))
+const printUrl = computed(() => route('exam.routine.print', { exam: props.examId, classes: picked.value.length && !allTicked.value ? picked.value : undefined }))
 
 // ---- add a paper ------------------------------------------------------------------------------------------------
 const adding = ref(false)
@@ -102,24 +90,37 @@ const remove = () => {
             <button v-if="can.manage && examId" type="button" class="btn btn-primary" @click="openAdd">+ Add paper</button>
         </template>
         <template #picker>
-            <div ref="picker" class="relative">
-                <span class="field-label">Classes</span>
-                <button type="button" class="field flex w-full items-center justify-between text-left" :disabled="!examId" :aria-expanded="pickerOpen" @click="pickerOpen = !pickerOpen">
-                    <span class="truncate">{{ pickedLabel }}</span><span aria-hidden="true" class="ml-2 text-xs">▾</span>
-                </button>
-                <div v-if="pickerOpen" class="absolute z-30 mt-1 max-h-72 w-full min-w-[220px] overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900">
-                    <label class="flex items-center gap-2 rounded px-2 py-1.5 font-medium hover:bg-slate-100 dark:hover:bg-slate-800"><input v-model="allClasses" type="checkbox"> All classes</label>
-                    <label v-for="c in classes" :key="c.id" class="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
-                        <input type="checkbox" :checked="picked.includes(c.id)" @change="toggleClass(c.id)"> {{ c.label }}
-                    </label>
-                </div>
-            </div>
             <label><span class="field-label">Date</span><input v-model="f.date" type="date" class="field" @change="load()" /></label>
         </template>
 
         <div v-if="!examId" class="panel px-4 py-14 text-center text-sm text-slate-500">There is no exam in this year yet.</div>
 
         <template v-else>
+            <section v-if="classes.length" class="mb-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900" aria-label="Choose classes">
+                <div class="mb-2 flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-100">Classes</span>
+                    <button type="button" class="rounded-md border px-2.5 py-1 text-xs font-medium"
+                            :class="allTicked ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'" @click="tickAll">
+                        {{ allTicked ? '✓ ' : '' }}Select all
+                    </button>
+                    <button v-if="picked.length" type="button" class="text-xs font-medium text-slate-500 hover:underline" @click="picked = []">Clear</button>
+                    <span class="ml-auto flex items-center gap-2">
+                        <span v-if="changed" class="text-xs text-amber-700 dark:text-amber-400">Not shown yet</span>
+                        <button type="button" class="btn btn-primary !h-8" :disabled="!changed" @click="load()">Show routine ({{ showLabel }})</button>
+                    </span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button v-for="c in classes" :key="c.id" type="button" role="checkbox" :aria-checked="picked.includes(c.id)"
+                            class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors"
+                            :class="picked.includes(c.id) ? 'border-blue-600 bg-blue-50 font-medium text-blue-800 dark:border-blue-500 dark:bg-blue-950/50 dark:text-blue-200' : 'border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'"
+                            @click="toggleClass(c.id)">
+                        <span class="inline-flex h-4 w-4 items-center justify-center rounded border text-[10px] leading-none" :class="picked.includes(c.id) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-400'">{{ picked.includes(c.id) ? '✓' : '' }}</span>
+                        {{ c.label }}
+                    </button>
+                </div>
+                <p class="mt-2 text-xs text-slate-500">Tick as many classes as you like, then press “Show routine”. None ticked means all classes.</p>
+            </section>
+
             <div class="mb-3 flex flex-wrap items-center gap-3">
                 <input v-model="f.q" type="search" class="field max-w-xs" placeholder="Find a subject" aria-label="Find a subject" />
                 <button v-if="f.q || f.date" type="button" class="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400" @click="f.q = ''; f.date = ''; load()">Clear filters</button>
