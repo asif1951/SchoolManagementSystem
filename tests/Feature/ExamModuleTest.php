@@ -434,7 +434,7 @@ class ExamModuleTest extends TestCase
         // class-wise and door prints, for all classes or the ticked ones
         $door = $this->actingAs($this->admin)->get("/exam/print/seat-plan?exam={$exam->id}&mode=door")->assertOk()->assertSee('Room 1')->assertSee('Room 2')->getContent();
         $this->assertSame(2, substr_count($door, '<div class="sheet">'));
-        $one = $this->actingAs($this->admin)->get("/exam/print/seat-plan?exam={$exam->id}&mode=class&classes[]={$b->id}")->assertOk()->assertSee('Seven 1')->assertDontSee('Kid A')->getContent();
+        $one = $this->actingAs($this->admin)->get("/exam/print/seat-plan?exam={$exam->id}&mode=class&classes[]={$b->id}")->assertOk()->assertSee('Seven 1')->assertSee('01 – 05')->assertDontSee('Kid A')->getContent();
         $this->assertSame(1, substr_count($one, '<div class="sheet">'));
         $this->actingAs($this->admin)->get("/exam/print/seat-plan?exam={$exam->id}&mode=class")->assertOk()->assertSee('Kid A');
         $this->actingAs($this->admin)->get("/exam/seat-plan?exam={$exam->id}&classes[]={$b->id}")->assertOk()

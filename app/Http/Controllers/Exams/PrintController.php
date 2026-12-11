@@ -68,11 +68,16 @@ class PrintController extends Controller
         $labels = $classes->mapWithKeys(fn (SchoolClass $c) => [$c->id => $this->label($c)]);
         $seats = $seats->each(function ($s) use ($labels) {
             $s->class_label = $labels[$s->class_id] ?? trim($s->class_name . ' ' . $s->section);
-            $s->seat_no = ($s->bench_row - 1) * $s->bench_columns * $s->per_bench + ($s->bench_column - 1) * $s->per_bench + $s->place;
         });
+        // the lowest and highest roll of a class, as 01 – 30
+        $range = function ($g) {
+            $r = $g->pluck('roll')->filter(fn ($x) => ctype_digit((string) $x))->map(fn ($x) => (int) $x);
+
+            return $r->isEmpty() ? '' : sprintf('%02d – %02d', $r->min(), $r->max());
+        };
         // class by class, in roll order, wherever it is read
         $byRoll = fn ($a, $b) => ($order[$a->class_id] <=> $order[$b->class_id]) ?: strnatcmp((string) $a->roll, (string) $b->roll);
-        $paper = $this->paper($request, 'portrait', $school, $exam);
+        $paper = $this->paper($request, 'portrait', $school, $exam) + ['watermark' => true];
         $mode = in_array($request->input('mode'), ['door', 'class', 'map'], true) ? $request->input('mode') : 'door';
 
         if ($mode === 'map') {
@@ -81,13 +86,13 @@ class PrintController extends Controller
 
         if ($mode === 'class') {
             $sheets = $seats->sort($byRoll)->groupBy('class_id')->map(fn ($g) => ['class' => $g->first()->class_label, 'seats' => $g->values(),
-                'rooms' => $g->groupBy('room')->map->count()])->values();
+                'rooms' => $g->groupBy('room')->map->count(), 'range' => $range($g)])->values();
 
             return view('print.exam-seat-classes', $paper + ['sheets' => $sheets]);
         }
 
         $rooms = $seats->groupBy('room')->sortKeys(SORT_NATURAL | SORT_FLAG_CASE)->map(fn ($g, $name) => ['name' => $name, 'total' => $g->count(), 'seats' => $g->sort($byRoll)->values(),
-            'classes' => $g->sort($byRoll)->groupBy('class_label')->map->count()])->values();
+            'classes' => $g->sort($byRoll)->groupBy('class_label')->map->count(), 'ranges' => $g->groupBy('class_label')->map($range)])->values();
 
         return view('print.exam-door', $paper + ['rooms' => $rooms]);
     }
@@ -106,7 +111,7 @@ class PrintController extends Controller
         // handed out class by class, in roll order
         $tokens = $seats->sort(fn ($a, $b) => ($order[$a->class_id] <=> $order[$b->class_id]) ?: strnatcmp((string) $a->roll, (string) $b->roll))->values();
 
-        return view('print.exam-tokens', $this->paper($request, 'portrait', $school, $exam) + ['tokens' => $tokens, 'headings' => $headings]);
+        return view('print.exam-tokens', $this->paper($request, 'portrait', $school, $exam) + ['watermark' => true] + ['tokens' => $tokens, 'headings' => $headings]);
     }
 
     public function blank(Request $request, TabulationBuilder $school, Marks $marks)

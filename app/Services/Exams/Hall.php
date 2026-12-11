@@ -239,7 +239,10 @@ class Hall
         return DB::table('exam_seats as x')->join('exam_rooms as r', 'r.id', '=', 'x.room_id')->join('students as s', 's.id', '=', 'x.student_id')->join('classes as c', 'c.id', '=', 'x.class_id')
             ->where('x.exam_id', $exam->id)->when($roomId, fn ($q) => $q->where('x.room_id', $roomId))->when($classId, fn ($q) => $q->whereIn('x.class_id', (array) $classId))
             ->orderBy('r.name')->orderBy('x.bench_row')->orderBy('x.bench_column')->orderBy('x.place')
-            ->get(['x.room_id', 'r.name as room', 'x.bench_row', 'x.bench_column', 'x.place', 's.student_name as name', 's.student_id as code', 's.roll_number as roll', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title', 'x.class_id', 'r.bench_columns', 'r.per_bench']);
+            ->get(['x.room_id', 'r.name as room', 'x.bench_row', 'x.bench_column', 'x.place', 's.student_name as name', 's.student_id as code', 's.roll_number as roll', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title', 'x.class_id', 'r.bench_columns', 'r.per_bench', 's.student_photo as photo'])
+            ->each(function ($s) {
+                $s->seat_no = ($s->bench_row - 1) * $s->bench_columns * $s->per_bench + ($s->bench_column - 1) * $s->per_bench + $s->place;
+            });
     }
 
     // ---- attendance -----------------------------------------------------------------------------------------------

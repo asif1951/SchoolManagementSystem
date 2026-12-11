@@ -22,7 +22,7 @@
 @foreach ($sheets as $s)
     <div class="sheet">
         @include('print._head', ['title' => 'Examination seat list'])
-        <div class="classbox"><small>Class</small><b>{{ $s['class'] }}</b></div>
+        <div class="classbox"><small>Class</small><b>{{ $s['class'] }}</b>@if ($s['range'])<small style="margin-top:1mm;letter-spacing:.1em">Roll {{ $s['range'] }}</small>@endif</div>
         <div class="chips">
             @foreach ($s['rooms'] as $room => $n) <span>{{ $room }}: {{ $n }}</span> @endforeach
             <span>Total: {{ $s['seats']->count() }}</span>

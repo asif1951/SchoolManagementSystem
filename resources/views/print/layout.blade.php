@@ -52,6 +52,9 @@
     /* the page frame: a double line in the school's chosen colour, repeated on every printed page */
     .frame { display: none; }
 
+    /* the school's logo, faint behind the page (only where a print asks for it); fixed, so it repeats on every printed page */
+    img.wm { position: fixed; top: 50%; left: 50%; width: 110mm; max-width: 70%; max-height: 60vh; object-fit: contain; transform: translate(-50%, -50%); opacity: .07; pointer-events: none; z-index: 1; }
+
     table { border-collapse: collapse; }
     table.meta { width: 100%; margin-bottom: 4mm; font-size: 8.5pt; }
     table.meta td { padding: .8mm 1.8mm; border: .4pt solid #000; width: 25%; }
@@ -138,6 +141,10 @@
     </div>
 </div>
 
+
+@if (! empty($watermark) && ! empty($school['logo']))
+    <img class="wm" src="{{ asset('storage/' . ltrim($school['logo'], '/')) }}" alt="">
+@endif
 <div class="runfoot">
     <span>@yield('runleft')</span>
     <span>@yield('runright')</span>

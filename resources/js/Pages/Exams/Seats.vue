@@ -67,17 +67,16 @@ const clear = () => { if (window.confirm('Clear the seat plan of this exam?')) r
 
 // ---- 3. the plan: filter by class, search, print --------------------------------------------------------------------
 const picked = ref([...props.selected])
-watch(() => props.selected, (v) => { picked.value = [...v] })
 const q = ref(props.filters.q ?? '')
 const allSeated = computed(() => props.seated.length > 0 && picked.value.length === props.seated.length)
 const tickAll = () => { picked.value = allSeated.value ? [] : props.seated.map((c) => c.id) }
-const changed = computed(() => [...picked.value].sort().join() !== [...props.selected].sort().join())
 const load = () => {
     const query = Object.fromEntries(Object.entries({ year: props.year, exam: props.examId, classes: picked.value.length ? picked.value : null, q: q.value }).filter(([, v]) => v !== '' && v != null))
-    router.get(route('exam.seats'), query, { preserveState: true, preserveScroll: true, replace: true })
+    router.get(route('exam.seats'), query, { preserveState: true, preserveScroll: true, replace: true, only: ['rows', 'selected', 'filters'] })
 }
 let timer = null
 watch(q, () => { clearTimeout(timer); timer = setTimeout(load, 350) })
+watch(picked, () => { clearTimeout(timer); timer = setTimeout(load, 500) })
 onBeforeUnmount(() => clearTimeout(timer))
 const printing = computed(() => (picked.value.length && !allSeated.value ? picked.value : undefined))
 const printUrl = (mode, extra = {}) => route('exam.print.seats', { exam: props.examId, mode, classes: printing.value, ...extra })
@@ -124,11 +123,11 @@ const chip = (on) => on ? 'border-blue-600 bg-blue-50 font-medium text-blue-800 
                 <h2 class="mb-3 font-semibold"><span class="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-xs text-white">2</span>Arrange seats</h2>
 
                 <p class="field-label">Which classes sit together? <span class="font-normal text-slate-500">(students in each class)</span></p>
-                <div class="mb-1 flex flex-wrap gap-2">
-                    <button v-for="c in classes" :key="c.id" type="button" role="checkbox" :aria-checked="pickClasses.includes(c.id)" :disabled="!count(c.id)"
-                            class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50" :class="chip(pickClasses.includes(c.id))" @click="toggleClass(c.id)">
-                        <span class="inline-flex h-4 w-4 items-center justify-center rounded border text-[10px] leading-none" :class="pickClasses.includes(c.id) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-400'">{{ pickClasses.includes(c.id) ? '✓' : '' }}</span>
-                        {{ c.label }} <span class="text-xs text-slate-500">· {{ count(c.id) }}</span>
+                <div class="mb-1 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                    <button v-for="c in classes" :key="c.id" type="button" role="checkbox" :aria-checked="pickClasses.includes(c.id)" :disabled="!count(c.id)" :title="c.label"
+                            class="flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50" :class="chip(pickClasses.includes(c.id))" @click="toggleClass(c.id)">
+                        <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] leading-none" :class="pickClasses.includes(c.id) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-400'">{{ pickClasses.includes(c.id) ? '✓' : '' }}</span>
+                        <span class="min-w-0 flex-1 truncate">{{ c.label }}</span><span class="shrink-0 text-xs text-slate-500">{{ count(c.id) }}</span>
                     </button>
                 </div>
                 <p class="mb-4 text-xs text-slate-500">
@@ -137,11 +136,11 @@ const chip = (on) => on ? 'border-blue-600 bg-blue-50 font-medium text-blue-800 
                 </p>
 
                 <p class="field-label">Which rooms? <span class="font-normal text-slate-500">Click in the order you want them filled: ① first, then ②…</span></p>
-                <div class="mb-4 flex flex-wrap gap-2">
-                    <button v-for="r in activeRooms" :key="r.id" type="button" role="checkbox" :aria-checked="pickRooms.includes(r.id)"
-                            class="inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 transition-colors" :class="chip(pickRooms.includes(r.id))" @click="toggleRoom(r.id)">
-                        <span class="inline-flex h-5 w-5 items-center justify-center rounded-full border text-[11px] leading-none" :class="pickRooms.includes(r.id) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-400'">{{ pickRooms.includes(r.id) ? pickRooms.indexOf(r.id) + 1 : '' }}</span>
-                        {{ r.name }} <span class="text-xs text-slate-500">· {{ cap(r) }} seats</span>
+                <div class="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <button v-for="r in activeRooms" :key="r.id" type="button" role="checkbox" :aria-checked="pickRooms.includes(r.id)" :title="r.name"
+                            class="flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left transition-colors" :class="chip(pickRooms.includes(r.id))" @click="toggleRoom(r.id)">
+                        <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] leading-none" :class="pickRooms.includes(r.id) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-400'">{{ pickRooms.includes(r.id) ? pickRooms.indexOf(r.id) + 1 : '' }}</span>
+                        <span class="min-w-0 flex-1 truncate">{{ r.name }}</span><span class="shrink-0 text-xs text-slate-500">{{ cap(r) }} seats</span>
                     </button>
                     <p v-if="!activeRooms.length" class="text-slate-500">Add a room first (step 1).</p>
                 </div>
@@ -188,18 +187,17 @@ const chip = (on) => on ? 'border-blue-600 bg-blue-50 font-medium text-blue-800 
                         <a class="mt-2 inline-block text-xs font-medium text-blue-700 hover:underline dark:text-blue-400" target="_blank" rel="noopener" :href="route('exam.print.seats', { exam: examId, mode: 'door', room: r.room_id })">Print door sheet</a>
                     </div>
                 </div>
-
                 <p class="field-label">Show and print these classes</p>
-                <div class="mb-2 flex flex-wrap items-center gap-2">
-                    <button type="button" class="rounded-md border px-2.5 py-1 text-xs font-medium" :class="allSeated ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'" @click="tickAll">{{ allSeated ? '✓ ' : '' }}Select all</button>
-                    <button v-for="c in seated" :key="c.id" type="button" role="checkbox" :aria-checked="picked.includes(c.id)" class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors" :class="chip(picked.includes(c.id))" @click="picked = picked.includes(c.id) ? picked.filter((x) => x !== c.id) : [...picked, c.id]">
-                        <span class="inline-flex h-4 w-4 items-center justify-center rounded border text-[10px] leading-none" :class="picked.includes(c.id) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-400'">{{ picked.includes(c.id) ? '✓' : '' }}</span>
-                        {{ c.label }} <span class="text-xs text-slate-500">· {{ c.count }}</span>
+                <div class="mb-1 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                    <button v-for="c in seated" :key="c.id" type="button" role="checkbox" :aria-checked="picked.includes(c.id)" :title="c.label" class="flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left transition-colors" :class="chip(picked.includes(c.id))" @click="picked = picked.includes(c.id) ? picked.filter((x) => x !== c.id) : [...picked, c.id]">
+                        <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] leading-none" :class="picked.includes(c.id) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-400'">{{ picked.includes(c.id) ? '✓' : '' }}</span>
+                        <span class="min-w-0 flex-1 truncate">{{ c.label }}</span><span class="shrink-0 text-xs text-slate-500">{{ c.count }}</span>
                     </button>
-                    <button v-if="picked.length" type="button" class="text-xs font-medium text-slate-500 hover:underline" @click="picked = []">Clear</button>
-                    <button type="button" class="btn btn-primary !h-8 shrink-0 whitespace-nowrap" :disabled="!changed" @click="load()">Show seat plan</button>
                 </div>
-                <p class="mb-3 text-xs text-slate-500">Nothing ticked means all classes. The buttons below print {{ printScope }}.</p>
+                <p class="mb-3 text-xs text-slate-500">
+                    <button type="button" class="font-medium text-blue-700 hover:underline dark:text-blue-400" @click="tickAll">{{ allSeated ? 'Clear' : 'Select all' }}</button><template v-if="picked.length && !allSeated"> · <button type="button" class="font-medium text-blue-700 hover:underline dark:text-blue-400" @click="picked = []">Clear</button></template>
+                    · Nothing ticked means all classes. The list and the print buttons below use {{ printScope }}.
+                </p>
 
                 <div class="mb-4 flex flex-wrap gap-2">
                     <a class="btn shrink-0" target="_blank" rel="noopener" :href="printUrl('door')" title="One page for each room, to stick on the room's door">Room door sheets</a>

@@ -33,7 +33,7 @@
         // class headings and students as one list, split into two columns when long
         $lines = [];
         foreach ($room['seats']->groupBy('class_id') as $group) {
-            $lines[] = ['head' => $group->first()->class_label . ' · ' . $group->count()];
+            $lines[] = ['head' => $group->first()->class_label . ($room['ranges'][$group->first()->class_label] ?? '' ? ' · Roll ' . $room['ranges'][$group->first()->class_label] : '') . ' · ' . $group->count() . ' students'];
             foreach ($group as $s) { $lines[] = ['s' => $s]; }
         }
         $parts = count($lines) > 24 ? array_chunk($lines, (int) ceil(count($lines) / 2)) : [$lines];
@@ -43,7 +43,7 @@
         @include('print._head', ['title' => 'Examination seat list'])
         <div class="roombox"><small>Room</small><b>{{ $room['name'] }}</b></div>
         <div class="chips">
-            @foreach ($room['classes'] as $label => $n) <span>{{ $label }}: {{ $n }}</span> @endforeach
+            @foreach ($room['classes'] as $label => $n) <span>{{ $label }}@if ($room['ranges'][$label] ?? '') (Roll {{ $room['ranges'][$label] }})@endif: {{ $n }}</span> @endforeach
             <span>Total: {{ $room['total'] }}</span>
         </div>
         <div class="cols">
