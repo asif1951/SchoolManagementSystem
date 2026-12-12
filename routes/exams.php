@@ -22,6 +22,7 @@ Route::prefix('exam')->name('exam.')->group(function () {
         Route::get('/print', 'print')->middleware('throttle:30,1')->name('.print');
         Route::get('/create', 'create')->name('.create');
         Route::get('/days', 'days')->middleware('throttle:120,1')->name('.days');
+        Route::get('/source', 'source')->middleware('throttle:120,1')->name('.source');
         Route::post('/bulk', 'bulk')->name('.bulk');
         Route::delete('/class/{class}', 'destroyClass')->whereNumber('class')->name('.class.destroy');
         Route::post('/', 'store')->name('.store');

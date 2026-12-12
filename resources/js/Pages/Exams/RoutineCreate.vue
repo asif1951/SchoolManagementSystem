@@ -5,8 +5,9 @@
  * after another on the working days. Saving adds or changes all the papers at once.
  */
 import Shell from '@/Components/Exams/Shell.vue'
-import { ArrowLeftIcon, BoltIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import { ArrowLeftIcon, BoltIcon, DocumentDuplicateIcon, UserGroupIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { Link, useForm } from '@inertiajs/vue3'
+import { toast } from '@/toast'
 import { computed, reactive, ref, watch } from 'vue'
 
 const props = defineProps({
@@ -14,6 +15,8 @@ const props = defineProps({
     papers: { type: Array, default: () => [] },
     window: { type: Object, default: null },
     off: { type: Object, default: () => ({}) },
+    busy: { type: Object, default: () => ({}) },
+    sources: { type: Array, default: () => [] },
     examDates: { type: Object, default: null },
 })
 
@@ -29,6 +32,9 @@ const today = new Date().toISOString().slice(0, 10)
 
 // ---- off days: the ones the server sent, and any it is asked about later -----------------------------------------------
 const offMap = reactive({ ...props.off })
+const busyMap = reactive({ ...props.busy })      // date => what other classes of the exam have that day
+const busyOn = (s) => (s ? busyMap[s] ?? null : null)
+const opened = reactive({})                       // subject id => its list of other classes is open
 const known = ref(props.window ? [[props.window.from, props.window.to]] : [])
 const isKnown = (s) => known.value.some(([a, b]) => s >= a && s <= b)
 const offReason = (s) => (s ? offMap[s] ?? null : null)
@@ -40,8 +46,8 @@ const ensure = async (dates) => {
     const from = miss[0]
     const to = miss[miss.length - 1] < plus(from, 400) ? miss[miss.length - 1] : plus(from, 400)
     try {
-        const { data } = await window.axios.get(route('exam.routine.days'), { params: { class_id: props.classId, from, to } })
-        Object.assign(offMap, data)
+        const { data } = await window.axios.get(route('exam.routine.days'), { params: { exam_id: props.examId, class_id: props.classId, from, to } })
+        Object.assign(offMap, data.off); Object.assign(busyMap, data.busy)
         known.value = [...known.value, [from, to]]
     } catch { /* the page still works; the server marks off days again when it shows the saved routine */ }
 }
@@ -53,6 +59,8 @@ const active = ref(0)
 watch(() => [props.examId, props.classId], () => {
     form.exam_id = props.examId; form.class_id = props.classId; form.papers = fresh(); form.clearErrors(); active.value = 0
     Object.keys(offMap).forEach((k) => delete offMap[k]); Object.assign(offMap, props.off)
+    Object.keys(busyMap).forEach((k) => delete busyMap[k]); Object.assign(busyMap, props.busy)
+    Object.keys(opened).forEach((k) => delete opened[k]); copyFrom.value = ''
     known.value = props.window ? [[props.window.from, props.window.to]] : []
 })
 watch(() => form.papers.map((p) => p.date).join(), () => ensure(form.papers.map((p) => p.date)))
@@ -85,6 +93,32 @@ const autoFill = async () => {
 const clearAll = () => form.papers.forEach((p) => { p.date = ''; p.starts_at = ''; p.ends_at = '' })
 const clearRow = (p) => { p.date = ''; p.starts_at = ''; p.ends_at = '' }
 const sameTime = () => form.papers.forEach((p) => { if (p.date) { p.starts_at = fill.from; p.ends_at = fill.to } })
+
+// ---- copy the routine of another class (same subjects get the same date and time) -------------------------------------
+const copyFrom = ref('')
+const copying = ref(false)
+const copyName = computed(() => props.sources.find((s) => s.id === Number(copyFrom.value))?.label ?? '')
+const copyRoutine = async (andSave) => {
+    if (!copyFrom.value) return
+    copying.value = true
+    try {
+        const { data } = await window.axios.get(route('exam.routine.source'), { params: { exam_id: props.examId, class_id: copyFrom.value } })
+        const by = new Map(data.map((r) => [r.subject_id, r]))
+        let n = 0
+        form.papers.forEach((p) => {
+            const r = by.get(p.subject_id)
+            if (r) { p.date = r.date; p.starts_at = r.starts_at; p.ends_at = r.ends_at; n++ }
+        })
+        if (!n) toast('None of its subjects match this class.', 'warning')
+        else if (andSave) save()
+        else toast(`Copied ${n} subject${n === 1 ? '' : 's'} from ${copyName.value}${data.length > n ? `; ${data.length - n} not in this class` : ''}. Check, then press Save routine.`)
+    } catch {
+        toast('Could not copy that routine. Try again.', 'error')
+    } finally {
+        copying.value = false
+    }
+}
+const toggleOpen = (id) => { opened[id] = !opened[id] }
 
 // ---- calendar ---------------------------------------------------------------------------------------------------
 const months = computed(() => {
@@ -123,6 +157,24 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
 
         <div v-if="classId" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div class="min-w-0 space-y-4">
+                <!-- copy another class's routine -->
+                <section v-if="sources.length" class="panel p-4" aria-label="Copy the routine of another class">
+                    <h2 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"><DocumentDuplicateIcon class="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />Copy the routine of another class</h2>
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                        <label class="min-w-0 flex-1"><span class="field-label">Copy from</span>
+                            <select v-model="copyFrom" class="field">
+                                <option value="">Choose a class that already has a routine</option>
+                                <option v-for="s in sources" :key="s.id" :value="s.id">{{ s.label }} · {{ s.count }} paper{{ s.count === 1 ? '' : 's' }}</option>
+                            </select>
+                        </label>
+                        <div class="flex gap-2">
+                            <button type="button" class="btn whitespace-nowrap" :disabled="!copyFrom || copying" @click="copyRoutine(false)">{{ copying ? 'Copying…' : 'Copy to form' }}</button>
+                            <button type="button" class="btn btn-primary whitespace-nowrap" :disabled="!copyFrom || copying || form.processing" @click="copyRoutine(true)">Copy &amp; save</button>
+                        </div>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500">Subjects that both classes have get the same date and time. Subjects only this class has are left as they are. “Copy to form” lets you check and change first.</p>
+                </section>
+
                 <!-- quick fill -->
                 <section class="panel p-4" aria-label="Fill dates automatically">
                     <h2 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"><BoltIcon class="h-4 w-4 text-amber-500" aria-hidden="true" />Fill dates automatically</h2>
@@ -195,6 +247,20 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
                                 <XMarkIcon class="h-4 w-4" aria-hidden="true" /><span class="sr-only">Clear</span>
                             </button>
                             <span v-else class="hidden md:block" />
+                            <div v-if="p.date && busyOn(p.date)" class="col-span-2 md:col-span-5">
+                                <button type="button" class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/70"
+                                        :aria-expanded="!!opened[p.subject_id]" @click="toggleOpen(p.subject_id)">
+                                    <UserGroupIcon class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                    <span class="truncate">{{ busyOn(p.date).length }} other {{ busyOn(p.date).length === 1 ? 'class has' : 'classes have' }} an exam this day</span>
+                                    <span aria-hidden="true">{{ opened[p.subject_id] ? '▴' : '▾' }}</span>
+                                </button>
+                                <ul v-if="opened[p.subject_id]" class="mt-2 grid gap-1.5 text-xs sm:grid-cols-2 xl:grid-cols-3">
+                                    <li v-for="c in busyOn(p.date)" :key="c.class" class="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-900">
+                                        <span class="font-semibold text-slate-800 dark:text-slate-100">{{ c.class }}</span>
+                                        <span class="block text-slate-600 dark:text-slate-400">{{ c.papers.join(' · ') }}</span>
+                                    </li>
+                                </ul>
+                            </div>
                         </li>
                     </ul>
 
@@ -215,6 +281,7 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
                         <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded bg-red-200 dark:bg-red-900"></i>Off day</span>
                         <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded bg-blue-600"></i>Has a paper</span>
                         <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded border border-slate-300 bg-amber-50 dark:border-slate-600 dark:bg-amber-950/40"></i>Exam dates</span>
+                        <span class="inline-flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-full bg-amber-500"></i>Other classes have exams</span>
                     </div>
                     <div class="mt-3 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
                         <div v-for="m in months" :key="m.key">
@@ -231,9 +298,9 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
                                                 : 'text-slate-700 hover:bg-blue-100 dark:text-slate-300 dark:hover:bg-blue-900/50',
                                             day === today ? 'ring-1 ring-slate-400' : '',
                                         ]"
-                                        :title="offReason(day) ? `Off day: ${offReason(day)}` : used[day] ? used[day].join(', ') : nice(day)"
+                                        :title="(offReason(day) ? `Off day: ${offReason(day)}` : used[day] ? used[day].join(', ') : nice(day)) + (busyOn(day) ? ' · Other classes: ' + busyOn(day).map((c) => c.class).join(', ') : '')"
                                         :aria-label="`${nice(day)}${offReason(day) ? ', off day: ' + offReason(day) : ''}`"
-                                        :aria-disabled="!!offReason(day)" @click="pick(day)">{{ Number(day.slice(8)) }}</button>
+                                        :aria-disabled="!!offReason(day)" @click="pick(day)"><span class="relative inline-block">{{ Number(day.slice(8)) }}<i v-if="busyOn(day)" class="absolute -right-1.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500"></i></span></button>
                             </div>
                         </div>
                     </div>

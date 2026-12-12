@@ -155,6 +155,8 @@ class RoutineController extends Controller
         $papers = [];
         $window = null;
         $off = [];
+        $busy = [];
+        $sources = [];
 
         if ($exam && $class) {
             $saved = DB::table('exam_schedules')->where('exam_id', $exam->id)->where('class_id', $class->id)->get()->keyBy('subject_id');
@@ -179,10 +181,12 @@ class RoutineController extends Controller
 
             $window = ['from' => $from->toDateString(), 'to' => $to->toDateString()];
             $off = $this->offDaysOf($window['from'], $window['to'], $class->id);
+            $busy = $this->busyOf($exam, $class->id, $window['from'], $window['to']);
+            $sources = $this->sourcesOf($user, $exam, $class->id);
         }
 
         return Inertia::render('Exams/RoutineCreate', $props + [
-            'papers' => $papers, 'window' => $window, 'off' => (object) $off,
+            'papers' => $papers, 'window' => $window, 'off' => (object) $off, 'busy' => (object) $busy, 'sources' => $sources,
             'examDates' => $exam ? ['from' => $exam->starts_on?->toDateString(), 'to' => $exam->ends_on?->toDateString()] : null,
         ]);
     }
@@ -193,13 +197,68 @@ class RoutineController extends Controller
         return collect($this->calendar->daysFor($from, $to, $classId))->reject(fn ($d) => $d['working'])->map(fn ($d) => $d['reason'] ?: 'Off day')->all();
     }
 
-    /** asked by the page for dates outside the days it already knows: which are off for the class? */
+    /**
+     * date => the papers other classes of the same exam have that day: [{class, papers: ["Bangla 10:00–12:00", …]}].
+     * One query for the whole range, so the page can show at once who else sits an exam on a day.
+     */
+    private function busyOf(Exam $exam, int $classId, string $from, string $to): array
+    {
+        $rows = DB::table('exam_schedules as es')->join('subjects as s', 's.id', '=', 'es.subject_id')
+            ->where('es.exam_id', $exam->id)->where('es.class_id', '!=', $classId)->whereBetween('es.date', [$from, $to])
+            ->orderBy('es.date')->orderByRaw('es.starts_at IS NULL, es.starts_at')
+            ->get(['es.class_id', 'es.date', 'es.starts_at', 'es.ends_at', 's.name']);
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $labels = SchoolClass::query()->whereIn('id', $rows->pluck('class_id')->unique())->get()->sort([SchoolClass::class, 'compare'])
+            ->mapWithKeys(fn ($c) => [$c->id => $this->label($c)]);
+        $clock = fn ($r) => $r->starts_at ? ' ' . substr($r->starts_at, 0, 5) . ($r->ends_at ? '–' . substr($r->ends_at, 0, 5) : '') : '';
+
+        return $rows->groupBy(fn ($r) => Carbon::parse($r->date)->toDateString())->map(function ($day) use ($labels, $clock) {
+            $byClass = $day->groupBy('class_id');
+
+            return $labels->keys()->filter(fn ($id) => $byClass->has($id))->map(fn ($id) => [
+                'class' => $labels[$id], 'papers' => $byClass[$id]->map(fn ($r) => $r->name . $clock($r))->values()->all(),
+            ])->values()->all();
+        })->all();
+    }
+
+    /** the other classes of the exam that already have a routine, to copy from: [{id, label, count}] in school order */
+    private function sourcesOf($user, Exam $exam, int $classId): array
+    {
+        $counts = DB::table('exam_schedules')->where('exam_id', $exam->id)->where('class_id', '!=', $classId)->groupBy('class_id')->selectRaw('class_id, COUNT(*) n')->pluck('n', 'class_id');
+
+        return $this->examClasses($user, $exam)->filter(fn ($c) => $counts->has($c->id))
+            ->map(fn ($c) => ['id' => $c->id, 'label' => $this->label($c), 'count' => (int) $counts[$c->id]])->values()->all();
+    }
+
+    /** the papers of one class, for copying them into another class's form */
+    public function source(Request $request)
+    {
+        $user = $this->need($request, 'exams.manage');
+        $d = $request->validate(['exam_id' => ['required', 'integer'], 'class_id' => ['required', 'integer']]);
+        $exam = Exam::findOrFail($d['exam_id']);
+        $this->examClasses($user, $exam)->firstWhere('id', (int) $d['class_id']) ?? abort(403);
+
+        return response()->json(DB::table('exam_schedules')->where('exam_id', $exam->id)->where('class_id', $d['class_id'])
+            ->get(['subject_id', 'date', 'starts_at', 'ends_at'])
+            ->map(fn ($r) => ['subject_id' => (int) $r->subject_id, 'date' => Carbon::parse($r->date)->toDateString(),
+                'starts_at' => $r->starts_at ? substr($r->starts_at, 0, 5) : '', 'ends_at' => $r->ends_at ? substr($r->ends_at, 0, 5) : ''])->values());
+    }
+
+    /** asked by the page for dates outside the days it already knows: which are off for the class, and who else has an exam */
     public function days(Request $request)
     {
-        $this->need($request, 'exams.manage');
-        $d = $request->validate(['class_id' => ['required', 'integer', 'exists:classes,id'], 'from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+        $user = $this->need($request, 'exams.manage');
+        $d = $request->validate(['exam_id' => ['required', 'integer'], 'class_id' => ['required', 'integer', 'exists:classes,id'], 'from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+        $exam = Exam::findOrFail($d['exam_id']);
+        $this->examClasses($user, $exam)->firstWhere('id', (int) $d['class_id']) ?? abort(403);
 
-        return response()->json((object) $this->offDaysOf($d['from'], $d['to'], (int) $d['class_id']));
+        return response()->json([
+            'off' => (object) $this->offDaysOf($d['from'], $d['to'], (int) $d['class_id']),
+            'busy' => (object) $this->busyOf($exam, (int) $d['class_id'], $d['from'], $d['to']),
+        ]);
     }
 
     /** save the papers of one class together: every subject that has a date is added or changed, the rest is left as it is */

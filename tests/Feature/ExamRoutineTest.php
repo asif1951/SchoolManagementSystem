@@ -207,9 +207,21 @@ class ExamRoutineTest extends TestCase
         $this->assertSame('2027-03-07', collect($props['papers'])->firstWhere('name', 'Math')['date']);
         $this->assertSame('Weekly off day', ((array) $props['off'])['2027-03-05'] ?? null);
 
-        $days = $this->actingAs($this->admin)->getJson("/exam/routine/days?class_id={$this->a->id}&from=2027-03-01&to=2027-03-10")->assertOk()->json();
+        $days = $this->actingAs($this->admin)->getJson("/exam/routine/days?exam_id={$this->exam->id}&class_id={$this->a->id}&from=2027-03-01&to=2027-03-10")->assertOk()->json('off');
         $this->assertArrayHasKey('2027-03-05', $days);
         $this->assertArrayNotHasKey('2027-03-07', $days);
+
+        // who else sits an exam that day, and a class to copy from
+        $this->add($this->b, $this->math, '2027-03-07', '10:00', '12:00');
+        $props = $this->actingAs($this->admin)->get("/exam/routine/create?exam={$this->exam->id}&class={$this->a->id}")->viewData('page')['props'];
+        $busy = ((array) $props['busy'])['2027-03-07'];
+        $this->assertSame(1, count($busy));
+        $this->assertStringContainsString('Class 7', $busy[0]['class']);
+        $this->assertSame(['Math 10:00–12:00'], $busy[0]['papers']);
+        $this->assertSame([$this->b->id], array_column($props['sources'], 'id'));
+        $copy = $this->actingAs($this->admin)->getJson("/exam/routine/source?exam_id={$this->exam->id}&class_id={$this->b->id}")->assertOk()->json();
+        $this->assertSame([['subject_id' => $this->math, 'date' => '2027-03-07', 'starts_at' => '10:00', 'ends_at' => '12:00']], $copy);
+        $this->actingAs($this->teacher)->getJson("/exam/routine/source?exam_id={$this->exam->id}&class_id={$this->b->id}")->assertForbidden();
 
         $this->actingAs($this->teacher)->get("/exam/routine/create?exam={$this->exam->id}&class={$this->a->id}")->assertForbidden();
         $this->actingAs($this->teacher)->post('/exam/routine/bulk', ['exam_id' => $this->exam->id, 'class_id' => $this->a->id, 'papers' => [['subject_id' => $this->math, 'date' => '2027-03-07']]])->assertForbidden();
