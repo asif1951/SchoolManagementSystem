@@ -33,6 +33,26 @@ class DuesService
         return round($this->fees($enrollment)['due'], 2);
     }
 
+    /**
+     * The same figure as raised() for many students with one query: student id => what is owed.
+     *
+     * @param  iterable<Student>  $students
+     * @return array<int,float>
+     */
+    public function raisedFor(iterable $students): array
+    {
+        $profiles = [];
+
+        foreach ($students as $s) {
+            $profiles[$s->id] = Accounts::profile($s);
+        }
+
+        $sum = $profiles ? \Illuminate\Support\Facades\DB::table('fee_dues')->whereIn('profile_id', array_unique(array_values($profiles)))->whereNull('cancelled_at')
+            ->groupBy('profile_id')->selectRaw('profile_id, COALESCE(SUM(balance), 0) AS due')->pluck('due', 'profile_id') : collect();
+
+        return array_map(fn ($p) => round((float) ($sum[$p] ?? 0), 2), $profiles);
+    }
+
     public function admissionExpected(Student $enrollment): float
     {
         return Admission::amountOf($enrollment->id) / 100;

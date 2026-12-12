@@ -45,7 +45,7 @@ class Papers
         $marked = DB::table('exam_marks')->where('exam_id', $exam->id)->where('class_id', $class->id)->distinct()->pluck('student_id');
 
         return Student::query()->where('class_id', $class->id)->where(fn ($q) => $q->where('status', 'active')->orWhereIn('id', $marked))
-            ->get(['id', 'student_id', 'student_name', 'roll_number', 'study_group_id', 'student_photo', 'class_id', 'status', 'father_name', 'mother_name', 'academic_year'])
+            ->get(['id', 'student_id', 'student_name', 'roll_number', 'study_group_id', 'student_photo', 'class_id', 'status', 'father_name', 'mother_name', 'academic_year', 'profile_id'])
             ->sortBy(fn ($s) => [blank($s->roll_number) ? 1 : 0, (int) preg_replace('/\D/', '', (string) $s->roll_number), $s->student_name])->values();
     }
 

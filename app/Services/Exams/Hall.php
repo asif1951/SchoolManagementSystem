@@ -35,10 +35,13 @@ class Hall
     {
         $cards = DB::table('exam_admit_cards')->where('exam_id', $exam->id)->where('class_id', $class->id)->get()->keyBy('student_id');
 
-        return $this->papers->students($exam, $class)->where('status', 'active')->values()->map(function (Student $s) use ($cards) {
+        $students = $this->papers->students($exam, $class)->where('status', 'active')->values();
+        $owed = $this->dues->raisedFor($students);
+
+        return $students->map(function (Student $s) use ($cards, $owed) {
             $card = $cards[$s->id] ?? null;
 
-            return ['id' => $s->id, 'roll' => $s->roll_number, 'name' => $s->student_name, 'code' => $s->student_id, 'dues' => $this->dues->raised($s),
+            return ['id' => $s->id, 'roll' => $s->roll_number, 'name' => $s->student_name, 'code' => $s->student_id, 'dues' => $owed[$s->id] ?? 0.0,
                 'serial' => $card?->serial, 'issued_at' => $card?->issued_at, 'dues_note' => $card?->dues_note];
         })->all();
     }
@@ -54,7 +57,9 @@ class Hall
         $students = $this->papers->students($exam, $class)->where('status', 'active')->whereIn('id', $studentIds);
         $students->isNotEmpty() || $this->fail('students', 'Choose students of this class.');
 
-        return DB::transaction(function () use ($exam, $class, $students, $by, $duesNote) {
+        $owed = $this->dues->raisedFor($students);
+
+        return DB::transaction(function () use ($exam, $class, $students, $by, $duesNote, $owed) {
             $have = DB::table('exam_admit_cards')->where('exam_id', $exam->id)->whereIn('student_id', $students->pluck('id'))->pluck('student_id')->flip();
             $rows = [];
             $held = 0;
@@ -64,7 +69,7 @@ class Hall
                     continue;
                 }
 
-                $due = $this->dues->raised($s);
+                $due = $owed[$s->id] ?? 0.0;
 
                 if ($due > 0 && ! $duesNote) {
                     $held++;
