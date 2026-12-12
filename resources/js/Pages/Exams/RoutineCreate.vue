@@ -121,7 +121,7 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
             <Link :href="back" class="btn shrink-0 gap-1.5 whitespace-nowrap"><ArrowLeftIcon class="h-4 w-4" aria-hidden="true" />Back to routine</Link>
         </template>
 
-        <div v-if="classId" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div v-if="classId" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
             <div class="min-w-0 space-y-4">
                 <!-- quick fill -->
                 <section class="panel p-4" aria-label="Fill dates automatically">
@@ -163,31 +163,38 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
 
                     <div v-if="!form.papers.length" class="px-4 py-12 text-center text-sm text-slate-500">This class has no subjects yet.</div>
                     <ul v-else class="divide-y divide-slate-100 dark:divide-slate-800">
-                        <li v-for="(p, i) in form.papers" :key="p.subject_id" class="grid grid-cols-2 items-start gap-x-3 gap-y-2 px-4 py-3 transition-colors sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.3fr)_minmax(0,1.3fr)_auto]"
+                        <li v-for="(p, i) in form.papers" :key="p.subject_id" class="grid grid-cols-2 items-start gap-x-3 gap-y-2 px-4 py-3 transition-colors md:grid-cols-[minmax(120px,1fr)_160px_136px_136px_36px]"
                             :class="[active === i ? 'bg-blue-50/70 dark:bg-blue-950/30' : '', p.date && offReason(p.date) ? 'bg-red-50/70 dark:bg-red-950/30' : '']">
-                            <div class="col-span-2 min-w-0 sm:col-span-1">
-                                <p class="truncate font-medium text-slate-900 dark:text-white">{{ p.name }}</p>
-                                <p v-if="p.optional" class="text-xs text-slate-500">Optional subject</p>
+                            <div class="col-span-2 flex min-w-0 items-center justify-between gap-2 md:col-span-1 md:block md:pt-1.5">
+                                <div class="min-w-0">
+                                    <p class="truncate font-medium text-slate-900 dark:text-white">{{ p.name }}</p>
+                                    <p v-if="p.optional" class="text-xs text-slate-500">Optional subject</p>
+                                </div>
+                                <button v-if="p.date" type="button" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:hidden dark:border-slate-700 dark:hover:bg-slate-800" :title="`Clear ${p.name}`" @click="clearRow(p)">
+                                    <XMarkIcon class="h-4 w-4" aria-hidden="true" /><span class="sr-only">Clear</span>
+                                </button>
                             </div>
-                            <div class="col-span-2 sm:col-span-1">
-                                <input v-model="p.date" type="date" class="field !h-9" :aria-label="`Date of ${p.name}`" @focus="active = i" />
+                            <div class="col-span-2 min-w-0 md:col-span-1">
+                                <input v-model="p.date" type="date" class="field !h-9 w-full min-w-0" :aria-label="`Date of ${p.name}`" @focus="active = i" />
                                 <p v-if="p.date" class="mt-1 text-xs" :class="offReason(p.date) ? 'font-semibold text-red-700 dark:text-red-400' : 'text-slate-500'">
                                     {{ weekday(p.date) }}<template v-if="offReason(p.date)"> · ⚠ Off day: {{ offReason(p.date) }}</template>
                                 </p>
                                 <p v-if="err(i, 'date')" class="mt-1 text-xs text-red-600">{{ err(i, 'date') }}</p>
                             </div>
-                            <div class="col-span-2 sm:col-span-1">
-                                <div class="flex items-center gap-1">
-                                    <input v-model="p.starts_at" type="time" class="field !h-9" :aria-label="`Start of ${p.name}`" @focus="active = i" />
-                                    <span class="text-slate-400">–</span>
-                                    <input v-model="p.ends_at" type="time" class="field !h-9" :aria-label="`End of ${p.name}`" @focus="active = i" />
-                                </div>
-                                <p v-if="err(i, 'starts_at') || err(i, 'ends_at')" class="mt-1 text-xs text-red-600">{{ err(i, 'starts_at') || err(i, 'ends_at') }}</p>
+                            <div class="min-w-0">
+                                <label class="mb-0.5 block text-[11px] text-slate-500 md:hidden" :for="`s-${i}`">Starts</label>
+                                <input :id="`s-${i}`" v-model="p.starts_at" type="time" class="field !h-9 w-full min-w-0" :aria-label="`Start of ${p.name}`" @focus="active = i" />
+                                <p v-if="err(i, 'starts_at')" class="mt-1 text-xs text-red-600">{{ err(i, 'starts_at') }}</p>
                             </div>
-                            <button v-if="p.date" type="button" class="hidden h-9 w-9 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 sm:inline-flex dark:hover:bg-slate-800" :title="`Clear ${p.name}`" @click="clearRow(p)">
+                            <div class="min-w-0">
+                                <label class="mb-0.5 block text-[11px] text-slate-500 md:hidden" :for="`e-${i}`">Ends</label>
+                                <input :id="`e-${i}`" v-model="p.ends_at" type="time" class="field !h-9 w-full min-w-0" :aria-label="`End of ${p.name}`" @focus="active = i" />
+                                <p v-if="err(i, 'ends_at')" class="mt-1 text-xs text-red-600">{{ err(i, 'ends_at') }}</p>
+                            </div>
+                            <button v-if="p.date" type="button" class="hidden h-9 w-9 items-center justify-center rounded-md border border-slate-300 text-slate-500 hover:bg-slate-100 hover:text-slate-800 md:inline-flex dark:border-slate-700 dark:hover:bg-slate-800" :title="`Clear ${p.name}`" @click="clearRow(p)">
                                 <XMarkIcon class="h-4 w-4" aria-hidden="true" /><span class="sr-only">Clear</span>
                             </button>
-                            <span v-else class="hidden w-9 sm:block" />
+                            <span v-else class="hidden md:block" />
                         </li>
                     </ul>
 
@@ -200,7 +207,7 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
             </div>
 
             <!-- calendar with the off days -->
-            <aside class="space-y-3 lg:sticky lg:top-4 lg:self-start" aria-label="Calendar">
+            <aside class="space-y-3 xl:sticky xl:top-4 xl:self-start" aria-label="Calendar">
                 <section class="panel p-3">
                     <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Pick from the calendar</h2>
                     <p v-if="form.papers[active]" class="mt-0.5 text-xs text-slate-500">Choosing a day sets the date of <b class="text-slate-800 dark:text-slate-200">{{ form.papers[active].name }}</b>.</p>
