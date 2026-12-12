@@ -5,7 +5,7 @@
  * after another on the working days. Saving adds or changes all the papers at once.
  */
 import Shell from '@/Components/Exams/Shell.vue'
-import { ArrowLeftIcon, BoltIcon, DocumentDuplicateIcon, UserGroupIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import { ArrowLeftIcon, BoltIcon, CalendarDaysIcon, DocumentDuplicateIcon, UserGroupIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { Link, useForm } from '@inertiajs/vue3'
 import { toast } from '@/toast'
 import { computed, reactive, ref, watch } from 'vue'
@@ -67,11 +67,6 @@ watch(() => form.papers.map((p) => p.date).join(), () => ensure(form.papers.map(
 
 const dated = computed(() => form.papers.filter((p) => p.date).length)
 const offCount = computed(() => form.papers.filter((p) => p.date && offReason(p.date)).length)
-const used = computed(() => {
-    const m = {}
-    form.papers.forEach((p) => { if (p.date) (m[p.date] ??= []).push(p.name) })
-    return m
-})
 const err = (i, k) => form.errors[`papers.${i}.${k}`] || ''
 
 // ---- quick fill -------------------------------------------------------------------------------------------------
@@ -134,12 +129,51 @@ const months = computed(() => {
     }
     return out
 })
-const offList = computed(() => Object.entries(offMap).filter(([d]) => props.window && d >= props.window.from && d <= props.window.to).sort(([a], [b]) => (a < b ? -1 : 1)))
-const pick = (day) => {
-    if (offReason(day) || !form.papers.length) return
-    form.papers[active.value].date = day
-    const next = form.papers.findIndex((p, i) => i > active.value && !p.date)
-    active.value = next >= 0 ? next : Math.min(active.value + 1, form.papers.length - 1)
+const monthIdx = ref(0)
+const month = computed(() => months.value[Math.min(monthIdx.value, months.value.length - 1)] ?? null)
+const firstDated = computed(() => form.papers.map((p) => p.date).filter(Boolean).sort()[0] ?? '')
+const goMonth = (day) => {
+    const i = months.value.findIndex((m) => m.days.includes(day))
+    if (i >= 0) monthIdx.value = i
+}
+// open on the month that matters: the first paper, else the exam's first day, else this month
+goMonth(firstDated.value || props.examDates?.from || today)
+watch(() => [props.examId, props.classId], () => goMonth(firstDated.value || props.examDates?.from || today), { flush: 'post' })
+
+// papers by day, and the subjects still without a date (with their place in the list)
+const onDay = computed(() => {
+    const m = {}
+    form.papers.forEach((p, i) => { if (p.date) (m[p.date] ??= []).push({ ...p, i }) })
+    return m
+})
+const undated = computed(() => form.papers.map((p, i) => ({ ...p, i })).filter((p) => !p.date))
+
+/** put a paper on a day: a day that is off is refused; a paper without a time gets the default time */
+const moveTo = (day, idx) => {
+    const p = form.papers[idx]
+    if (!p) return
+    if (offReason(day)) { toast(`${nice(day)} is off: ${offReason(day)}.`, 'warning'); return }
+    const was = !!p.date
+    p.date = day
+    if (!p.starts_at && !p.ends_at) { p.starts_at = fill.from; p.ends_at = fill.to }
+    if (!was) {
+        const next = form.papers.findIndex((q, i) => i !== idx && !q.date)
+        if (next >= 0) active.value = next
+    }
+}
+const dragging = ref(-1)
+const over = ref('')
+const dragStart = (e, i) => { dragging.value = i; active.value = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)) }
+const dragEnd = () => { dragging.value = -1; over.value = '' }
+const dragOver = (e, day) => {
+    if (dragging.value < 0) return
+    if (offReason(day)) { e.dataTransfer.dropEffect = 'none'; return }
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move'; over.value = day
+}
+const drop = (e, day) => {
+    const i = dragging.value >= 0 ? dragging.value : Number(e.dataTransfer.getData('text/plain'))
+    dragEnd()
+    moveTo(day, i)
 }
 const inExam = (d) => props.examDates?.from && props.examDates?.to && d >= props.examDates.from && d <= props.examDates.to
 
@@ -155,7 +189,7 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
             <Link :href="back" class="btn shrink-0 gap-1.5 whitespace-nowrap"><ArrowLeftIcon class="h-4 w-4" aria-hidden="true" />Back to routine</Link>
         </template>
 
-        <div v-if="classId" class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div v-if="classId">
             <div class="min-w-0 space-y-4">
                 <!-- copy another class's routine -->
                 <section v-if="sources.length" class="panel p-4" aria-label="Copy the routine of another class">
@@ -195,6 +229,73 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
                         </div>
                     </div>
                     <p class="mt-2 text-xs text-slate-500">Subjects are placed one after another in the order below. Off days are skipped. You can change any date afterwards.</p>
+                </section>
+
+                <!-- planner: drag a subject to a day, or tap a subject and then a day -->
+                <section class="panel overflow-hidden" aria-label="Plan the papers on the calendar">
+                    <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+                        <h2 class="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"><CalendarDaysIcon class="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />Plan on the calendar</h2>
+                        <p class="text-xs text-slate-500"><span class="hidden sm:inline">Drag a subject onto a day to set or change its date. </span>Or tap a subject, then tap a day. Red days are off.</p>
+                    </div>
+
+                    <div class="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+                        <p class="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400">Subjects without a date</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button v-for="p in undated" :key="p.subject_id" type="button" draggable="true"
+                                    class="cursor-grab rounded-full border px-3 py-1 text-sm font-medium transition-colors active:cursor-grabbing"
+                                    :class="active === p.i ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-blue-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'"
+                                    :aria-pressed="active === p.i" @click="active = p.i" @dragstart="dragStart($event, p.i)" @dragend="dragEnd">{{ p.name }}</button>
+                            <span v-if="!undated.length" class="text-sm text-emerald-700 dark:text-emerald-400">✓ Every subject has a date.</span>
+                        </div>
+                    </div>
+
+                    <div v-if="month" class="px-2 pb-3 pt-2 sm:px-4">
+                        <div class="mb-2 flex items-center gap-2">
+                            <button type="button" class="btn !h-9 !px-3" :disabled="monthIdx <= 0" aria-label="Previous month" @click="monthIdx--">‹</button>
+                            <p class="min-w-0 flex-1 text-center text-base font-semibold text-slate-900 dark:text-white">{{ month.title }}</p>
+                            <button type="button" class="btn !h-9 !px-3" :disabled="monthIdx >= months.length - 1" aria-label="Next month" @click="monthIdx++">›</button>
+                        </div>
+                        <div class="grid grid-cols-7 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 dark:border-slate-700 dark:bg-slate-700">
+                            <div v-for="w in WEEK" :key="w" class="bg-slate-50 py-1.5 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">{{ w.slice(0, 3) }}</div>
+                            <div v-for="b in month.blanks" :key="'b' + b" class="min-h-[64px] bg-slate-50/60 sm:min-h-[96px] dark:bg-slate-900/60"></div>
+                            <div v-for="day in month.days" :key="day" role="button" tabindex="0"
+                                 class="min-h-[64px] min-w-0 cursor-pointer p-1 transition-colors sm:min-h-[96px] sm:p-1.5"
+                                 :class="[
+                                     offReason(day) ? 'cursor-not-allowed bg-red-50 dark:bg-red-950/40'
+                                         : over === day ? 'bg-blue-100 ring-2 ring-inset ring-blue-500 dark:bg-blue-950/60'
+                                         : inExam(day) ? 'bg-amber-50/60 hover:bg-blue-50 dark:bg-amber-950/20 dark:hover:bg-blue-950/30'
+                                         : 'bg-white hover:bg-blue-50 dark:bg-slate-900 dark:hover:bg-blue-950/30',
+                                 ]"
+                                 :aria-label="`${nice(day)}${offReason(day) ? ', off day: ' + offReason(day) : ''}`"
+                                 @click="moveTo(day, active)" @keydown.enter.prevent="moveTo(day, active)"
+                                 @dragover="dragOver($event, day)" @dragleave="over === day && (over = '')" @drop.prevent="drop($event, day)">
+                                <div class="flex items-start justify-between gap-1">
+                                    <span class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-xs font-semibold"
+                                          :class="day === today ? 'bg-blue-600 text-white' : offReason(day) ? 'text-red-700 dark:text-red-300' : 'text-slate-700 dark:text-slate-300'">{{ Number(day.slice(8)) }}</span>
+                                    <span v-if="busyOn(day)" class="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200"
+                                          :title="'Other classes with an exam: ' + busyOn(day).map((c) => c.class + ' (' + c.papers.join(', ') + ')').join('; ')">
+                                        <UserGroupIcon class="h-3 w-3" aria-hidden="true" />{{ busyOn(day).length }}
+                                    </span>
+                                </div>
+                                <p v-if="offReason(day)" class="mt-0.5 hidden truncate text-[10px] font-medium text-red-700 sm:block dark:text-red-300" :title="offReason(day)">{{ offReason(day) }}</p>
+                                <div class="mt-1 space-y-1">
+                                    <button v-for="p in onDay[day] || []" :key="p.subject_id" type="button" draggable="true"
+                                            class="hidden w-full cursor-grab truncate rounded px-1.5 py-0.5 text-left text-[11px] font-medium active:cursor-grabbing sm:block"
+                                            :class="active === p.i ? 'bg-blue-700 text-white ring-2 ring-blue-300 dark:ring-blue-500' : 'bg-blue-600 text-white hover:bg-blue-700'"
+                                            :title="`${p.name}${p.starts_at ? ' · ' + p.starts_at + (p.ends_at ? '–' + p.ends_at : '') : ''}`"
+                                            @click.stop="active = p.i" @dragstart.stop="dragStart($event, p.i)" @dragend="dragEnd">{{ p.name }}</button>
+                                    <span v-if="onDay[day]" class="flex gap-0.5 sm:hidden"><i v-for="p in onDay[day]" :key="p.subject_id" class="h-1.5 w-1.5 rounded-full bg-blue-600"></i></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-slate-400">
+                            <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded bg-red-100 ring-1 ring-red-300 dark:bg-red-950 dark:ring-red-800"></i>Off day</span>
+                            <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded bg-blue-600"></i>Paper of this class</span>
+                            <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded bg-amber-100 ring-1 ring-amber-300 dark:bg-amber-950 dark:ring-amber-800"></i>Exam dates</span>
+                            <span class="inline-flex items-center gap-1"><UserGroupIcon class="h-3 w-3 text-amber-600" aria-hidden="true" />Other classes have exams (hover for who)</span>
+                            <button v-if="firstDated" type="button" class="ml-auto font-medium text-blue-700 hover:underline dark:text-blue-400" @click="goMonth(firstDated)">Go to first paper</button>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- the subjects -->
@@ -272,50 +373,6 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
                 </section>
             </div>
 
-            <!-- calendar with the off days -->
-            <aside class="space-y-3 xl:sticky xl:top-4 xl:self-start" aria-label="Calendar">
-                <section class="panel p-3">
-                    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Pick from the calendar</h2>
-                    <p v-if="form.papers[active]" class="mt-0.5 text-xs text-slate-500">Choosing a day sets the date of <b class="text-slate-800 dark:text-slate-200">{{ form.papers[active].name }}</b>.</p>
-                    <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-400">
-                        <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded bg-red-200 dark:bg-red-900"></i>Off day</span>
-                        <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded bg-blue-600"></i>Has a paper</span>
-                        <span class="inline-flex items-center gap-1"><i class="inline-block h-3 w-3 rounded border border-slate-300 bg-amber-50 dark:border-slate-600 dark:bg-amber-950/40"></i>Exam dates</span>
-                        <span class="inline-flex items-center gap-1"><i class="inline-block h-2 w-2 rounded-full bg-amber-500"></i>Other classes have exams</span>
-                    </div>
-                    <div class="mt-3 max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-                        <div v-for="m in months" :key="m.key">
-                            <p class="mb-1 text-xs font-semibold text-slate-700 dark:text-slate-300">{{ m.title }}</p>
-                            <div class="grid grid-cols-7 gap-1 text-center text-[11px]">
-                                <span v-for="(w, i) in ['S', 'M', 'T', 'W', 'T', 'F', 'S']" :key="w + i" class="py-0.5 font-medium text-slate-400">{{ w }}</span>
-                                <span v-for="b in m.blanks" :key="'b' + b" />
-                                <button v-for="day in m.days" :key="day" type="button"
-                                        class="aspect-square rounded text-xs transition-colors"
-                                        :class="[
-                                            offReason(day) ? 'cursor-not-allowed bg-red-100 text-red-700 line-through decoration-red-400/60 dark:bg-red-950/60 dark:text-red-300'
-                                                : used[day] ? 'bg-blue-600 font-semibold text-white'
-                                                : inExam(day) ? 'bg-amber-50 text-slate-800 hover:bg-blue-100 dark:bg-amber-950/30 dark:text-slate-200 dark:hover:bg-blue-900/50'
-                                                : 'text-slate-700 hover:bg-blue-100 dark:text-slate-300 dark:hover:bg-blue-900/50',
-                                            day === today ? 'ring-1 ring-slate-400' : '',
-                                        ]"
-                                        :title="(offReason(day) ? `Off day: ${offReason(day)}` : used[day] ? used[day].join(', ') : nice(day)) + (busyOn(day) ? ' · Other classes: ' + busyOn(day).map((c) => c.class).join(', ') : '')"
-                                        :aria-label="`${nice(day)}${offReason(day) ? ', off day: ' + offReason(day) : ''}`"
-                                        :aria-disabled="!!offReason(day)" @click="pick(day)"><span class="relative inline-block">{{ Number(day.slice(8)) }}<i v-if="busyOn(day)" class="absolute -right-1.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500"></i></span></button>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section v-if="offList.length" class="panel p-3">
-                    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Off days shown</h2>
-                    <ul class="mt-2 max-h-48 space-y-1 overflow-y-auto pr-1 text-xs">
-                        <li v-for="[d, why] in offList" :key="d" class="flex items-center justify-between gap-2">
-                            <span class="font-medium text-slate-700 dark:text-slate-300">{{ nice(d) }} <span class="text-slate-400">{{ weekday(d).slice(0, 3) }}</span></span>
-                            <span class="truncate text-red-700 dark:text-red-400">{{ why }}</span>
-                        </li>
-                    </ul>
-                </section>
-            </aside>
         </div>
     </Shell>
 </template>
