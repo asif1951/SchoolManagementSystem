@@ -354,8 +354,8 @@ class ExamModuleTest extends TestCase
         $issue = fn (array $over = []) => $this->actingAs($this->admin)->post('/exam/admit-cards', $over + ['exam' => $exam->id, 'class' => $this->class->id, 'students' => [$this->kids[0]->id]]);
 
         $this->assertEquals(500, $due);
-        $this->actingAs($this->admin)->get("/exam/admit-cards?exam={$exam->id}&class={$this->class->id}")
-            ->assertInertia(fn ($page) => $page->where('students.0.dues', fn ($d) => (float) $d === 500.0));
+        $list = $this->actingAs($this->admin)->get("/exam/admit-cards?exam={$exam->id}&class={$this->class->id}")->viewData('page')['props']['students'];
+        $this->assertEquals(500, collect($list)->firstWhere('id', $this->kids[0]->id)['dues']);        // only the student whose due was raised owes
         $issue()->assertSessionHas('error');
         $this->assertSame(0, DB::table('exam_admit_cards')->count());
 
