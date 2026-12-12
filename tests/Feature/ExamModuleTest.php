@@ -397,6 +397,46 @@ class ExamModuleTest extends TestCase
         $this->actingAs($this->makeUser(\App\Models\User::ROLE_CASHIER))->get("/exam/print/seat-tokens?exam={$exam->id}")->assertForbidden();
     }
 
+    public function test_the_user_chooses_which_class_sits_on_the_left_middle_and_right_of_every_bench(): void
+    {
+        $exam = $this->exam();
+        $b = $this->makeClass('Class 7', 'A');
+        foreach (range(1, 2) as $i) {
+            $this->makeStudent($b, "Seven {$i}", ['roll_number' => (string) $i]);
+        }
+        $this->actingAs($this->admin)->put("/exam/{$exam->id}", $this->payload(['class_ids' => [$this->class->id, $b->id]]));
+        $room = DB::table('exam_rooms')->insertGetId(['name' => 'Room 1', 'bench_rows' => 2, 'bench_columns' => 2, 'per_bench' => 3, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);   // 4 benches, 3 seats each
+        $post = fn (array $columns, ?array $classes = null) => $this->actingAs($this->admin)->post('/exam/seat-plan', ['exam' => $exam->id, 'classes' => $classes ?? [$this->class->id, $b->id], 'rooms' => [$room], 'mode' => 'bench', 'columns' => $columns]);
+        $places = fn (int $class) => DB::table('exam_seats')->where('class_id', $class)->pluck('place')->unique()->values()->all();
+
+        $post([[$this->class->id]])->assertSessionHasErrors('columns');                            // class B has no place on the bench
+        $post([[$this->class->id, $b->id], [$b->id]])->assertSessionHasErrors('columns');          // one class on two places
+        $this->assertSame(0, DB::table('exam_seats')->count());
+
+        // class A (3 students) on the left, class B (2 students) on the right
+        $post([[$this->class->id], [], [$b->id]])->assertSessionHasNoErrors();
+        $this->assertSame([1], $places($this->class->id));
+        $this->assertSame([3], $places($b->id));
+        $this->assertSame(0, DB::table('exam_seats')->where('place', 2)->count());                 // the middle stays empty
+        $this->assertSame([[1, 1], [1, 2], [2, 1]], DB::table('exam_seats')->where('class_id', $this->class->id)->orderBy('bench_row')->orderBy('bench_column')->get(['bench_row', 'bench_column'])->map(fn ($s) => [$s->bench_row, $s->bench_column])->all());
+
+        // class B again, now in the middle: class A stays on the left of the same benches
+        $post([[], [$b->id]], [$b->id])->assertSessionHasNoErrors();
+        $this->assertSame([1], $places($this->class->id));
+        $this->assertSame([2], $places($b->id));
+        $this->assertSame(5, DB::table('exam_seats')->count());
+
+        // five students on the left need five benches; the room has four: refused, and nothing is changed
+        $post([[$this->class->id, $b->id]])->assertSessionHasErrors('rooms');
+        $this->assertSame(5, DB::table('exam_seats')->count());
+        $this->assertSame([2], $places($b->id));
+
+        // the page tells which classes are seated, and where
+        $props = $this->actingAs($this->admin)->get("/exam/seat-plan?exam={$exam->id}")->assertOk()->viewData('page')['props'];
+        $this->assertSame(3, ((array) $props['done'])[$this->class->id]['n']);
+        $this->assertSame(['Room 1'], ((array) $props['done'])[$b->id]['rooms']);
+    }
+
     public function test_a_room_is_filled_then_the_rest_move_on_and_classmates_are_kept_apart(): void
     {
         $exam = $this->exam();
@@ -416,11 +456,13 @@ class ExamModuleTest extends TestCase
         $inRoom = fn (int $id) => DB::table('exam_seats')->where('room_id', $id)->count();
         $this->assertSame([6, 2], [$inRoom($big), $inRoom($small)]);
 
-        // 5 students do not fit in the two small rooms (4 seats); one big room holds them
-        $arrange([$b->id], [$small, $last])->assertSessionHasErrors('rooms');
-        $arrange([$b->id], [$big])->assertSessionHasNoErrors();
-        $this->assertSame(5, DB::table('exam_seats')->where('room_id', $big)->count());
-        $this->assertSame(0, DB::table('exam_seats')->where('class_id', $this->class->id)->count());   // the earlier plan was replaced
+        // arranging one class again keeps the seats of the other classes: class A still holds 3 seats of the big room
+        $arrange([$b->id], [$small, $last])->assertSessionHasErrors('rooms');                      // 4 free seats for 5 students
+        $arrange([$b->id], [$big])->assertSessionHasErrors('rooms');                               // 3 free seats for 5 students
+        $this->assertSame(8, DB::table('exam_seats')->count());                                    // a refused plan changes nothing
+        $arrange([$b->id], [$big, $small])->assertSessionHasNoErrors();
+        $this->assertSame(3, DB::table('exam_seats')->where('class_id', $this->class->id)->count());   // class A was left as it was
+        $this->assertSame(5, DB::table('exam_seats')->where('class_id', $b->id)->count());
 
         // rooms are filled in the order given; the smaller class is never beside a classmate
         $arrange([$this->class->id, $b->id], [$small, $big], 'mix')->assertSessionHasNoErrors();

@@ -11,6 +11,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 const props = defineProps({
     years: Array, year: String, exams: Array, examId: Number, classes: Array, classId: Number,
     rooms: Array, plan: Array, seated: Array, counts: { type: Object, default: () => ({}) },
+    done: { type: Object, default: () => ({}) }, used: { type: Array, default: () => [] },
     rows: { type: Object, required: true }, selected: { type: Array, default: () => [] }, filters: { type: Object, default: () => ({}) },
 })
 const keep = { preserveScroll: true, preserveState: true }
@@ -26,19 +27,59 @@ const roomSeats = computed(() => room.bench_rows * room.bench_columns * room.per
 
 // ---- 2. arrange -----------------------------------------------------------------------------------------------------
 const count = (id) => Number(props.counts?.[id] ?? 0)
-const pickClasses = ref([])
+const doneOf = (id) => props.done?.[id] ?? null
+const pickClasses = ref([])             // nothing is ticked at first: the user chooses the classes
 const pickRooms = ref([])               // in the order they are clicked: that is the order they are filled
-const mode = ref('together')
-watch(() => props.examId, () => { pickClasses.value = props.classes.filter((c) => count(c.id) > 0).map((c) => c.id); pickRooms.value = [] }, { immediate: true })
+const mode = ref('bench')
+watch(() => props.examId, () => { pickClasses.value = []; pickRooms.value = [] }, { immediate: true })
 const toggleClass = (id) => { pickClasses.value = pickClasses.value.includes(id) ? pickClasses.value.filter((x) => x !== id) : [...pickClasses.value, id] }
 const toggleRoom = (id) => { pickRooms.value = pickRooms.value.includes(id) ? pickRooms.value.filter((x) => x !== id) : [...pickRooms.value, id] }
+const withStudents = computed(() => props.classes.filter((c) => count(c.id) > 0))
+const notSeated = computed(() => withStudents.value.filter((c) => !doneOf(c.id) || doneOf(c.id).n < count(c.id)))
+const seatNote = (c) => {
+    const d = doneOf(c.id)
+    if (!count(c.id)) return { text: 'No students', tone: 'text-slate-400' }
+    if (!d) return { text: 'Not seated yet', tone: 'text-slate-400 dark:text-slate-500' }
+    return d.n >= count(c.id) ? { text: `✓ Seated · ${d.rooms.join(', ')}`, tone: 'text-emerald-700 dark:text-emerald-400' } : { text: `Partly seated (${d.n} of ${count(c.id)})`, tone: 'text-amber-700 dark:text-amber-400' }
+}
 const activeRooms = computed(() => props.rooms.filter((r) => r.is_active))
 const chosenClasses = computed(() => props.classes.filter((c) => pickClasses.value.includes(c.id)))
 const chosenRooms = computed(() => pickRooms.value.map((id) => activeRooms.value.find((r) => r.id === id)).filter(Boolean))
 const total = computed(() => chosenClasses.value.reduce((n, c) => n + count(c.id), 0))
-const capacity = computed(() => chosenRooms.value.reduce((n, r) => n + cap(r), 0))
-const short = computed(() => Math.max(0, total.value - capacity.value))
+// classes that are not chosen keep their seats: the chosen ones are placed in what is still free
+const usedBy = (roomId, place = null) => props.used.filter(([r, c, p]) => r === roomId && !pickClasses.value.includes(c) && (place == null || p === place)).reduce((n, u) => n + u[3], 0)
+const free = (r) => cap(r) - usedBy(r.id)
+const capacity = computed(() => chosenRooms.value.reduce((n, r) => n + free(r), 0))
 const hue = (id) => `hsl(${(props.classes.findIndex((c) => c.id === id) * 67 + 210) % 360} 62% 42%)`
+
+// bench mode: which class sits on the left, in the middle, on the right of every bench
+const maxPerBench = computed(() => Math.max(1, ...chosenRooms.value.map((r) => r.per_bench)))
+const benchSeats = ref(3)
+const where = reactive({})              // class id => place of the bench (1 = left)
+const placeName = (p, n = benchSeats.value) => (n === 1 ? 'Seat' : n === 2 ? ['Left', 'Right'][p - 1] : n === 3 ? ['Left', 'Middle', 'Right'][p - 1] : ['Far left', 'Middle left', 'Middle right', 'Far right'][p - 1])
+const settle = () => {                  // every chosen class gets a place; new ones go where the fewest students sit
+    const n = benchSeats.value
+    const load = Array(n + 1).fill(0)
+    const ok = (c) => where[c.id] >= 1 && where[c.id] <= n
+    chosenClasses.value.filter(ok).forEach((c) => { load[where[c.id]] += count(c.id) })
+    chosenClasses.value.filter((c) => !ok(c)).forEach((c) => {
+        let best = 1
+        for (let p = 2; p <= n; p++) if (load[p] < load[best]) best = p
+        where[c.id] = best; load[best] += count(c.id)
+    })
+}
+const spread = () => { Object.keys(where).forEach((k) => delete where[k]); settle() }
+watch(maxPerBench, (v) => { benchSeats.value = v; spread() })
+watch([pickClasses, benchSeats], settle, { deep: true })
+const placeStats = computed(() => Array.from({ length: benchSeats.value }, (_, i) => {
+    const p = i + 1
+    const classes = chosenClasses.value.filter((c) => where[c.id] === p && count(c.id) > 0)
+    const n = classes.reduce((s, c) => s + count(c.id), 0)
+    const seats = chosenRooms.value.filter((r) => r.per_bench >= p).reduce((s, r) => s + r.bench_rows * r.bench_columns - usedBy(r.id, p), 0)
+    return { p, name: placeName(p), classes, n, seats, short: Math.max(0, n - seats) }
+}))
+const benchShort = computed(() => placeStats.value.reduce((s, x) => s + x.short, 0))
+const short = computed(() => (mode.value === 'bench' ? benchShort.value : Math.max(0, total.value - capacity.value)))
 
 // who goes to which room, as counts (the server does the same with the real students)
 const preview = computed(() => {
@@ -52,18 +93,21 @@ const preview = computed(() => {
     }
     let at = 0
     return chosenRooms.value.map((r) => {
-        const part = order.slice(at, at + cap(r)); at += part.length
+        const part = order.slice(at, at + free(r)); at += part.length
         const by = []
         for (const id of part) { const last = by.find((x) => x.id === id); last ? last.n++ : by.push({ id, n: 1, label: props.classes.find((c) => c.id === id)?.label }) }
-        return { room: r, n: part.length, free: cap(r) - part.length, by }
+        return { room: r, n: part.length, free: free(r) - part.length, by }
     })
 })
 const busy = ref(false)
+const canArrange = computed(() => !busy.value && total.value > 0 && chosenRooms.value.length > 0 && short.value === 0)
 const arrange = () => {
-    if (props.plan.length && !window.confirm('This replaces the present seat plan of this exam. Continue?')) return
-    router.post(route('exam.seats.arrange'), { exam: props.examId, classes: pickClasses.value, rooms: pickRooms.value, mode: mode.value }, { ...keep, onStart: () => { busy.value = true }, onFinish: () => { busy.value = false } })
+    const again = chosenClasses.value.filter((c) => doneOf(c.id)).length
+    if (again && !window.confirm(`${again} of these classes already have seats. They will be arranged again; classes you did not choose keep their seats. Continue?`)) return
+    const columns = mode.value === 'bench' ? placeStats.value.map((s) => s.classes.map((c) => c.id)) : undefined
+    router.post(route('exam.seats.arrange'), { exam: props.examId, classes: chosenClasses.value.filter((c) => count(c.id) > 0).map((c) => c.id), rooms: pickRooms.value, mode: mode.value, columns }, { ...keep, onStart: () => { busy.value = true }, onFinish: () => { busy.value = false } })
 }
-const clear = () => { if (window.confirm('Clear the seat plan of this exam?')) router.post(route('exam.seats.clear'), { exam: props.examId }, keep) }
+const clear = () => { if (window.confirm('Clear the seat plan of this exam? Every class will have no seat.')) router.post(route('exam.seats.clear'), { exam: props.examId }, keep) }
 
 // ---- 3. the plan: filter by class, search, print --------------------------------------------------------------------
 const picked = ref([...props.selected])
@@ -87,7 +131,7 @@ const chip = (on) => on ? 'border-blue-600 bg-blue-50 font-medium text-blue-800 
 </script>
 
 <template>
-    <Shell title="Exam Seat Plan" subtitle="Rooms, then seats: a room is filled to the last seat, the rest go to the next room, and classmates are kept apart."
+    <Shell title="Exam Seat Plan" subtitle="Choose the classes and the rooms, then say who sits where. Classes already seated are marked, and keep their seats."
            route="exam.seats" v-bind="{ years, year, exams, examId, classes, classId }" hide-class>
         <template v-if="examId">
             <!-- 1. rooms -->
@@ -122,17 +166,20 @@ const chip = (on) => on ? 'border-blue-600 bg-blue-50 font-medium text-blue-800 
             <section class="mb-4 rounded-lg border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
                 <h2 class="mb-3 font-semibold"><span class="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-xs text-white">2</span>Arrange seats</h2>
 
-                <p class="field-label">Which classes sit together? <span class="font-normal text-slate-500">(students in each class)</span></p>
+                <p class="field-label">Which classes? <span class="font-normal text-slate-500">Tick the classes to seat now. Classes already seated are marked, and keep their seats unless you tick them again.</span></p>
                 <div class="mb-1 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                    <button v-for="c in classes" :key="c.id" type="button" role="checkbox" :aria-checked="pickClasses.includes(c.id)" :disabled="!count(c.id)" :title="c.label"
+                    <button v-for="c in classes" :key="c.id" type="button" role="checkbox" :aria-checked="pickClasses.includes(c.id)" :disabled="!count(c.id)" :title="`${c.label}: ${seatNote(c).text}`"
                             class="flex min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50" :class="chip(pickClasses.includes(c.id))" @click="toggleClass(c.id)">
                         <span class="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] leading-none" :class="pickClasses.includes(c.id) ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-400'">{{ pickClasses.includes(c.id) ? '✓' : '' }}</span>
-                        <span class="min-w-0 flex-1 truncate">{{ c.label }}</span><span class="shrink-0 text-xs text-slate-500">{{ count(c.id) }}</span>
+                        <span class="min-w-0 flex-1"><span class="block truncate">{{ c.label }}</span><span class="block truncate text-[11px] font-medium" :class="seatNote(c).tone">{{ seatNote(c).text }}</span></span>
+                        <span class="shrink-0 text-xs text-slate-500">{{ count(c.id) }}</span>
                     </button>
                 </div>
                 <p class="mb-4 text-xs text-slate-500">
-                    <button type="button" class="font-medium text-blue-700 hover:underline dark:text-blue-400" @click="pickClasses = classes.filter((c) => count(c.id)).map((c) => c.id)">Select all</button> ·
+                    <button type="button" class="font-medium text-blue-700 hover:underline dark:text-blue-400" :disabled="!notSeated.length" @click="pickClasses = notSeated.map((c) => c.id)">Select classes not seated yet ({{ notSeated.length }})</button> ·
+                    <button type="button" class="font-medium text-blue-700 hover:underline dark:text-blue-400" @click="pickClasses = withStudents.map((c) => c.id)">Select all</button> ·
                     <button type="button" class="font-medium text-blue-700 hover:underline dark:text-blue-400" @click="pickClasses = []">Clear</button>
+                    <span v-if="pickClasses.length"> · {{ pickClasses.length }} chosen, {{ total }} students</span>
                 </p>
 
                 <p class="field-label">Which rooms? <span class="font-normal text-slate-500">Click in the order you want them filled: ① first, then ②…</span></p>
@@ -145,23 +192,63 @@ const chip = (on) => on ? 'border-blue-600 bg-blue-50 font-medium text-blue-800 
                     <p v-if="!activeRooms.length" class="text-slate-500">Add a room first (step 1).</p>
                 </div>
 
-                <p class="field-label">How should classes be placed?</p>
-                <div class="mb-4 grid gap-2 sm:grid-cols-2">
-                    <label class="flex cursor-pointer items-start gap-2 rounded-lg border p-3" :class="chip(mode === 'together')"><input v-model="mode" type="radio" value="together" class="mt-1"><span><b>Class by class</b><span class="block text-xs font-normal text-slate-500">Class 1 fills the first room, the rest move to the next room, then Class 2 follows. Where two classes share a room, they are mixed.</span></span></label>
+                <p class="field-label">How should the classes sit?</p>
+                <div class="mb-4 grid gap-2 sm:grid-cols-3">
+                    <label class="flex cursor-pointer items-start gap-2 rounded-lg border p-3" :class="chip(mode === 'bench')"><input v-model="mode" type="radio" value="bench" class="mt-1"><span><b>I choose the place on the bench</b><span class="block text-xs font-normal text-slate-500">Say which class sits on the left, in the middle and on the right of every bench.</span></span></label>
+                    <label class="flex cursor-pointer items-start gap-2 rounded-lg border p-3" :class="chip(mode === 'together')"><input v-model="mode" type="radio" value="together" class="mt-1"><span><b>Class by class</b><span class="block text-xs font-normal text-slate-500">Class 1 fills the first room, the rest move to the next room, then Class 2 follows. Classmates are kept apart.</span></span></label>
                     <label class="flex cursor-pointer items-start gap-2 rounded-lg border p-3" :class="chip(mode === 'mix')"><input v-model="mode" type="radio" value="mix" class="mt-1"><span><b>Mix every class in every room</b><span class="block text-xs font-normal text-slate-500">A few students of each class in each room. Best against copying.</span></span></label>
+                </div>
+
+                <!-- bench mode: the left, middle and right of every bench -->
+                <div v-if="mode === 'bench'" class="mb-4 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                    <p v-if="!chosenClasses.length || !chosenRooms.length" class="text-slate-500">Choose the classes and the rooms above, then place each class on the bench here.</p>
+                    <template v-else>
+                        <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                            <label class="flex items-center gap-2"><span class="font-medium">Students on one bench</span>
+                                <select v-model.number="benchSeats" class="field !h-9 !w-20"><option v-for="n in maxPerBench" :key="n" :value="n">{{ n }}</option></select>
+                            </label>
+                            <button type="button" class="text-xs font-medium text-blue-700 hover:underline dark:text-blue-400" @click="spread">Spread the classes evenly</button>
+                        </div>
+
+                        <!-- the bench: one box for each place -->
+                        <div class="grid gap-2" :style="{ gridTemplateColumns: `repeat(${benchSeats}, minmax(0, 1fr))` }">
+                            <div v-for="s in placeStats" :key="s.p" class="min-w-0 rounded-lg border-2 border-dashed p-2" :class="s.short ? 'border-red-400 bg-red-50 dark:border-red-800 dark:bg-red-950/30' : 'border-slate-300 dark:border-slate-600'">
+                                <p class="text-center text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">{{ s.name }}</p>
+                                <div class="mt-1.5 space-y-1">
+                                    <span v-for="c in s.classes" :key="c.id" class="block truncate rounded px-1.5 py-0.5 text-center text-xs font-medium text-white" :style="{ background: hue(c.id) }" :title="`${c.label}: ${count(c.id)}`">{{ c.label }} · {{ count(c.id) }}</span>
+                                    <span v-if="!s.classes.length" class="block text-center text-xs text-slate-400">empty</span>
+                                </div>
+                                <p class="mt-1.5 text-center text-[11px]" :class="s.short ? 'font-semibold text-red-700 dark:text-red-400' : 'text-slate-500'">{{ s.n }} student{{ s.n === 1 ? '' : 's' }} · {{ s.seats }} bench{{ s.seats === 1 ? '' : 'es' }}<template v-if="s.short"> · {{ s.short }} short</template></p>
+                            </div>
+                        </div>
+
+                        <!-- the place of each class -->
+                        <ul class="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+                            <li v-for="c in chosenClasses" :key="c.id" class="flex flex-wrap items-center gap-2 py-1.5">
+                                <span class="min-w-0 flex-1 truncate font-medium">{{ c.label }} <span class="text-xs font-normal text-slate-500">{{ count(c.id) }} students</span></span>
+                                <span class="inline-flex rounded-lg border border-slate-300 p-0.5 dark:border-slate-700" role="radiogroup" :aria-label="`Place of ${c.label} on the bench`">
+                                    <button v-for="p in benchSeats" :key="p" type="button" role="radio" :aria-checked="where[c.id] === p"
+                                            class="rounded-md px-3 py-1 text-xs font-medium transition-colors"
+                                            :class="where[c.id] === p ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'" @click="where[c.id] = p">{{ placeName(p) }}</button>
+                                </span>
+                            </li>
+                        </ul>
+                        <p class="mt-2 text-xs text-slate-500">Every bench gets one student of the class on each place, row by row, room after room. A place with no class stays empty.</p>
+                    </template>
                 </div>
 
                 <!-- the live preview -->
                 <div class="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950/40">
                     <p class="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <span>Students: <b>{{ total }}</b></span><span>Seats in chosen rooms: <b>{{ capacity }}</b></span>
-                        <span v-if="!chosenRooms.length" class="text-slate-500">Choose rooms to see who goes where.</span>
-                        <span v-else-if="short" class="font-medium text-red-700 dark:text-red-400">{{ short }} student{{ short === 1 ? '' : 's' }} still without a seat: choose another room.</span>
+                        <span>Students: <b>{{ total }}</b></span><span v-if="mode !== 'bench'">Free seats in chosen rooms: <b>{{ capacity }}</b></span>
+                        <span v-if="!chosenClasses.length" class="text-slate-500">Choose the classes first.</span>
+                        <span v-else-if="!chosenRooms.length" class="text-slate-500">Choose rooms to see who goes where.</span>
+                        <span v-else-if="short" class="font-medium text-red-700 dark:text-red-400">{{ short }} student{{ short === 1 ? '' : 's' }} still without a seat: choose another room{{ mode === 'bench' ? ' or move a class to another place' : '' }}.</span>
                         <span v-else-if="total" class="font-medium text-emerald-700 dark:text-emerald-400">✓ Everyone has a seat</span>
                     </p>
-                    <ul v-if="preview.length" class="space-y-2">
+                    <ul v-if="mode !== 'bench' && preview.length" class="space-y-2">
                         <li v-for="(p, i) in preview" :key="p.room.id">
-                            <div class="mb-1 flex items-center justify-between text-xs"><span class="font-semibold">{{ i + 1 }}. {{ p.room.name }}</span><span class="text-slate-500">{{ p.n }} of {{ cap(p.room) }} seats<template v-if="p.free"> · {{ p.free }} empty</template></span></div>
+                            <div class="mb-1 flex items-center justify-between text-xs"><span class="font-semibold">{{ i + 1 }}. {{ p.room.name }}</span><span class="text-slate-500">{{ p.n }} of {{ free(p.room) }} free seats<template v-if="p.free"> · {{ p.free }} empty</template></span></div>
                             <div class="flex h-7 overflow-hidden rounded-md bg-slate-200 dark:bg-slate-800">
                                 <div v-for="b in p.by" :key="b.id" class="flex items-center justify-center overflow-hidden whitespace-nowrap px-1 text-[11px] font-medium text-white" :style="{ width: (b.n / cap(p.room)) * 100 + '%', background: hue(b.id) }" :title="`${b.label}: ${b.n}`">{{ b.label }}: {{ b.n }}</div>
                             </div>
@@ -170,8 +257,8 @@ const chip = (on) => on ? 'border-blue-600 bg-blue-50 font-medium text-blue-800 
                 </div>
 
                 <div class="mt-3 flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-primary" :disabled="busy || !total || !chosenRooms.length || short > 0" @click="arrange">{{ busy ? 'Arranging…' : (plan.length ? 'Arrange again' : 'Arrange seats') }}</button>
-                    <button v-if="plan.length" type="button" class="btn btn-danger" @click="clear">Clear plan</button>
+                    <button type="button" class="btn btn-primary" :disabled="!canArrange" @click="arrange">{{ busy ? 'Arranging…' : 'Arrange seats' }}</button>
+                    <button v-if="plan.length" type="button" class="btn btn-danger" @click="clear">Clear whole plan</button>
                 </div>
             </section>
 

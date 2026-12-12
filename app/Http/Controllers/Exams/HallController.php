@@ -68,6 +68,12 @@ class HallController extends Controller
         ])->values();
 
         $seatedByClass = $perRoom->flatten(1)->groupBy('class_id')->map(fn ($g) => (int) $g->sum('n'));
+        // for each class that has seats: how many, and in which rooms; and who holds which place of the bench in each room
+        $roomName = $rooms->pluck('name', 'id');
+        $done = $exam ? $perRoom->flatten(1)->groupBy('class_id')->map(fn ($g) => ['n' => (int) $g->sum('n'), 'rooms' => $g->map(fn ($x) => $roomName[$x->room_id] ?? '')->filter()->values()->all()]) : collect();
+        $used = $exam ? DB::table('exam_seats')->where('exam_id', $exam->id)->groupBy('room_id', 'class_id', 'place')->selectRaw('room_id, class_id, place, COUNT(*) n')->get()
+            ->map(fn ($u) => [(int) $u->room_id, (int) $u->class_id, (int) $u->place, (int) $u->n])->values() : collect();
+
 
         $rows = $exam
             ? DB::table('exam_seats as x')->join('exam_rooms as r', 'r.id', '=', 'x.room_id')->join('students as s', 's.id', '=', 'x.student_id')->join('classes as c', 'c.id', '=', 'x.class_id')
@@ -88,6 +94,8 @@ class HallController extends Controller
             'rooms' => $rooms,
             'counts' => (object) $counts->all(),
             'plan' => $plan,
+            'done' => (object) $done->all(),
+            'used' => $used,
             // the classes that have seats, for printing their seat tokens
             'seated' => $labels->filter(fn ($l, $id) => $seatedByClass->has($id))->map(fn ($l, $id) => ['id' => (int) $id, 'label' => $l, 'count' => $seatedByClass[$id]])->values(),
             'rows' => $rows,
@@ -136,8 +144,8 @@ class HallController extends Controller
     public function arrange(Request $request)
     {
         $user = $this->need($request, 'exams.manage');
-        $d = $request->validate(['exam' => ['required', 'integer', 'exists:exams,id'], 'classes' => ['required', 'array', 'min:1', 'max:300'], 'classes.*' => ['integer'], 'rooms' => ['required', 'array', 'min:1', 'max:200'], 'rooms.*' => ['integer'], 'mode' => ['nullable', 'in:together,mix']]);
-        $n = $this->hall->arrange(\App\Models\Exam::findOrFail($d['exam']), $d['classes'], $d['rooms'], $user, $d['mode'] ?? 'together');
+        $d = $request->validate(['exam' => ['required', 'integer', 'exists:exams,id'], 'classes' => ['required', 'array', 'min:1', 'max:300'], 'classes.*' => ['integer'], 'rooms' => ['required', 'array', 'min:1', 'max:200'], 'rooms.*' => ['integer'], 'mode' => ['nullable', 'in:together,mix,bench'], 'columns' => ['nullable', 'array', 'max:4'], 'columns.*' => ['array', 'max:300'], 'columns.*.*' => ['integer']]);
+        $n = $this->hall->arrange(\App\Models\Exam::findOrFail($d['exam']), $d['classes'], $d['rooms'], $user, $d['mode'] ?? 'together', $d['columns'] ?? []);
 
         return back()->with('success', "{$n} students were seated.");
     }

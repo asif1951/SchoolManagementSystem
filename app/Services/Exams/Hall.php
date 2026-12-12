@@ -95,16 +95,20 @@ class Hall
     // ---- seat plan ------------------------------------------------------------------------------------------------
 
     /**
-     * Seat the students of the chosen classes in the chosen rooms, in the order the rooms were given. A room is filled
-     * to its last seat, then the rest go to the next room, and so on. Two ways to decide who comes first:
+     * Seat the students of the chosen classes in the chosen rooms, in the order the rooms were given. The classes already
+     * seated that are not chosen keep their seats; only the chosen classes are placed (again), in the seats still free.
+     * Three ways to decide who sits where:
      *  - together: class by class (a class fills a room, the rest of it moves on to the next room);
-     *  - mix: one student of each class in turn, so every room holds a little of every class.
-     * Inside a room, students of one class are kept apart: nobody has a classmate beside or in front of them
-     * while another class still has students in that room. The exam's earlier plan is replaced.
+     *  - mix: one student of each class in turn, so every room holds a little of every class;
+     *  - bench: the user says which class sits on which place of the bench (left, middle, right ...): every bench gets
+     *    one student of the class of each place, row by row, room after room.
+     * With together and mix, students of one class are kept apart: nobody has a classmate beside or in front of them
+     * while another class still has students in that room.
      *
+     * @param  list<list<int>>  $columns  bench mode: for each place of the bench, the classes sitting there
      * @return int students seated
      */
-    public function arrange(Exam $exam, array $classIds, array $roomIds, User $by, string $mode = 'together'): int
+    public function arrange(Exam $exam, array $classIds, array $roomIds, User $by, string $mode = 'together', array $columns = []): int
     {
         $classes = SchoolClass::whereIn('id', $classIds)->whereIn('id', DB::table('exam_classes')->where('exam_id', $exam->id)->pluck('class_id'))->orderByClass()->orderBy('section')->get();
         $classes->isNotEmpty() || $this->fail('classes', 'Choose classes that sit this exam.');
@@ -120,22 +124,43 @@ class Hall
         }
 
         $total = array_sum(array_map(fn ($q) => count($q['ids']), $queues));
-        $capacity = $rooms->sum(fn ($r) => $r->bench_rows * $r->bench_columns * $r->per_bench);
         $total || $this->fail('classes', 'These classes have no active students.');
-        $total <= $capacity || $this->fail('rooms', "{$total} students need seats but the chosen rooms hold {$capacity} (" . ($total - $capacity) . ' short). Choose another room.');
 
-        $order = $mode === 'mix' ? $this->roundRobin($queues) : $this->oneAfterAnother($queues);
-
-        return DB::transaction(function () use ($exam, $rooms, $order, $by, $total) {
+        return DB::transaction(function () use ($exam, $classes, $rooms, $queues, $columns, $mode, $by, $total) {
             Exam::whereKey($exam->id)->lockForUpdate()->first();
-            DB::table('exam_seats')->where('exam_id', $exam->id)->delete();
+
+            // the chosen classes give back their old seats; the seats of the other classes stay taken
+            DB::table('exam_seats')->where('exam_id', $exam->id)->whereIn('class_id', $classes->pluck('id'))->delete();
+            $taken = [];
+
+            foreach (DB::table('exam_seats')->where('exam_id', $exam->id)->whereIn('room_id', $rooms->pluck('id'))->get(['room_id', 'bench_row', 'bench_column', 'place', 'class_id']) as $s) {
+                $taken[$s->room_id]["{$s->bench_row}.{$s->bench_column}.{$s->place}"] = (int) $s->class_id;
+            }
+
+            $cap = fn ($r) => $r->bench_rows * $r->bench_columns * $r->per_bench;
             $rows = [];
 
-            foreach ($rooms as $room) {
-                $take = array_splice($order, 0, $room->bench_rows * $room->bench_columns * $room->per_bench);
+            if ($mode === 'bench') {
+                $places = $this->placeQueues($classes, $queues, $columns, $rooms);
+                $this->fitPlaces($places, $rooms, $taken);
 
-                foreach ($this->layout($room, $take) as $seat) {
-                    $rows[] = ['exam_id' => $exam->id, 'room_id' => $room->id] + $seat;
+                foreach ($rooms as $room) {
+                    foreach ($this->benchLayout($room, $places, $taken[$room->id] ?? []) as $seat) {
+                        $rows[] = ['exam_id' => $exam->id, 'room_id' => $room->id] + $seat;
+                    }
+                }
+            } else {
+                $free = $rooms->sum(fn ($r) => $cap($r) - count($taken[$r->id] ?? []));
+                $total <= $free || $this->fail('rooms', "{$total} students need seats but the chosen rooms have {$free} free (" . ($total - $free) . ' short). Choose another room.');
+
+                $order = $mode === 'mix' ? $this->roundRobin($queues) : $this->oneAfterAnother($queues);
+
+                foreach ($rooms as $room) {
+                    $take = array_splice($order, 0, $cap($room) - count($taken[$room->id] ?? []));
+
+                    foreach ($this->layout($room, $take, $taken[$room->id] ?? []) as $seat) {
+                        $rows[] = ['exam_id' => $exam->id, 'room_id' => $room->id] + $seat;
+                    }
                 }
             }
 
@@ -143,10 +168,108 @@ class Hall
                 DB::table('exam_seats')->insert($chunk);
             }
 
-            AuditLog::record($exam, 'exam.seats', ['students' => $total, 'rooms' => $rooms->pluck('name')->all()], $by->id);
+            AuditLog::record($exam, 'exam.seats', ['students' => count($rows), 'mode' => $mode, 'classes' => $classes->pluck('id')->all(), 'rooms' => $rooms->pluck('name')->all()], $by->id);
 
-            return $total;
+            return count($rows);
         });
+    }
+
+    /** the name of a place on the bench: left, middle, right … */
+    public static function placeName(int $place, int $of): string
+    {
+        return match (true) {
+            $of === 1 => 'the seat',
+            $of === 2 => ['left', 'right'][$place - 1],
+            $of === 3 => ['left', 'middle', 'right'][$place - 1],
+            default => ['far left', 'middle left', 'middle right', 'far right'][$place - 1] ?? "seat {$place}",
+        };
+    }
+
+    /**
+     * Bench mode: the students waiting for each place of the bench, class after class in school order.
+     *
+     * @return array<int,list<array{int,int}>> place (1…) => [class id, student id]
+     */
+    private function placeQueues($classes, array $queues, array $columns, $rooms): array
+    {
+        ksort($columns);                    // the check on the request may hand the places back in another order
+        $columns = array_values($columns);
+        $of = count($columns);
+        $max = (int) $rooms->max('per_bench');
+        ($of >= 1 && $of <= $max) || $this->fail('columns', "Choose seats on the bench: the chosen rooms have up to {$max} seats on a bench.");
+
+        $where = [];
+
+        foreach ($columns as $i => $ids) {
+            foreach ((array) $ids as $id) {
+                isset($where[(int) $id]) && $this->fail('columns', 'A class can sit on one place of the bench only.');
+                $where[(int) $id] = $i + 1;
+            }
+        }
+
+        $byClass = collect($queues)->keyBy('class');
+        $places = array_fill(1, $of, []);
+
+        foreach ($classes as $class) {
+            if (! $byClass->has($class->id)) {
+                continue;
+            }
+
+            isset($where[$class->id]) || $this->fail('columns', 'Choose the place on the bench for every class.');
+
+            foreach ($byClass[$class->id]['ids'] as $student) {
+                $places[$where[$class->id]][] = [$class->id, $student];
+            }
+        }
+
+        return $places;
+    }
+
+    /** every place of the bench must have enough free seats for the students waiting for it */
+    private function fitPlaces(array $places, $rooms, array $taken): void
+    {
+        $of = count($places);
+
+        foreach ($places as $p => $queue) {
+            $free = 0;
+
+            foreach ($rooms as $room) {
+                if ($room->per_bench >= $p) {
+                    $mine = collect($taken[$room->id] ?? [])->keys()->filter(fn ($k) => (int) substr($k, strrpos($k, '.') + 1) === $p)->count();
+                    $free += $room->bench_rows * $room->bench_columns - $mine;
+                }
+            }
+
+            count($queue) <= $free || $this->fail('rooms', 'The ' . self::placeName($p, $of) . ' seat has ' . count($queue) . " students but the chosen rooms have only {$free} benches free for it (" . (count($queue) - $free) . ' short). Choose another room or move a class to another place.');
+        }
+    }
+
+    /**
+     * Bench mode, one room: bench by bench (row by row), each place of the bench takes the next student waiting for it.
+     *
+     * @param  array<int,list<array{int,int}>>  $places  taken from as the room fills
+     * @return list<array{class_id:int,student_id:int,bench_row:int,bench_column:int,place:int}>
+     */
+    private function benchLayout(object $room, array &$places, array $taken): array
+    {
+        $out = [];
+
+        for ($r = 1; $r <= $room->bench_rows; $r++) {
+            for ($c = 1; $c <= $room->bench_columns; $c++) {
+                foreach ($places as $p => &$queue) {
+                    if ($p > $room->per_bench || ! $queue || isset($taken["{$r}.{$c}.{$p}"])) {
+                        continue;
+                    }
+
+                    [$class, $student] = array_shift($queue);
+                    $out[] = ['class_id' => $class, 'student_id' => $student, 'bench_row' => $r, 'bench_column' => $c, 'place' => $p];
+                }
+
+                unset($queue);
+            }
+        }
+
+        return $out;
     }
 
     /** @return list<array{int,int}> [class id, student id], one class after the other */
@@ -184,13 +307,15 @@ class Hall
     }
 
     /**
-     * Put the students of one room on its seats, left to right, row by row. For each seat the class with most students
+     * Put the students of one room on its free seats, left to right, row by row. For each seat the class with most students
      * left is taken, but never the class of the seat on the left or the seat in front while another class is left.
+     * Seats already taken by other classes are skipped, and count as neighbours.
      *
      * @param  list<array{int,int}>  $items  [class id, student id]
+     * @param  array<string,int>  $taken  "row.bench.place" => class id of a seat already in use
      * @return list<array{class_id:int,student_id:int,bench_row:int,bench_column:int,place:int}>
      */
-    private function layout(object $room, array $items): array
+    private function layout(object $room, array $items, array $taken = []): array
     {
         $queue = [];
 
@@ -204,8 +329,15 @@ class Hall
 
         for ($r = 1; $r <= $room->bench_rows && $left; $r++) {
             for ($c = 1; $c <= $room->bench_columns && $left; $c++) {
-                for ($p = 1; $p <= $room->per_bench && $left; $p++, $left--) {
+                for ($p = 1; $p <= $room->per_bench && $left; $p++) {
                     $x = ($c - 1) * $room->per_bench + $p;
+
+                    if (isset($taken["{$r}.{$c}.{$p}"])) {
+                        $grid[$r][$x] = $taken["{$r}.{$c}.{$p}"];
+
+                        continue;
+                    }
+
                     $near = [$grid[$r][$x - 1] ?? null, $grid[$r - 1][$x] ?? null];
                     $pick = null;
                     $best = 0;
@@ -226,6 +358,7 @@ class Hall
 
                     $grid[$r][$x] = $pick;
                     $out[] = ['class_id' => $pick, 'student_id' => array_shift($queue[$pick]), 'bench_row' => $r, 'bench_column' => $c, 'place' => $p];
+                    $left--;
                 }
             }
         }
