@@ -9,6 +9,7 @@ use App\Services\AcademicCalendar;
 use App\Services\RoutineService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -69,7 +70,11 @@ class RoutineController extends Controller
         $manage = $user->canDo('exams.manage');
         $classes = $exam ? $this->examClasses($user, $exam, 'results.view') : collect();
 
+        $view = $request->input('view') === 'list' ? 'list' : 'class';
+
         return Inertia::render('Exams/Routine', $props + [
+            'view' => $view,
+            'sheets' => $view === 'class' && $exam ? $this->sheets($request, $exam, $classes, $selected, $date, $term) : null,
             'rows' => $paged,
             'filters' => ['date' => $date, 'q' => $term],
             'selected' => $selected,
@@ -80,6 +85,191 @@ class RoutineController extends Controller
             'subjects' => $manage ? $classes->mapWithKeys(fn ($c) => [$c->id => collect($c->subjectPlan())->map(fn ($s) => ['id' => (int) $s['subject_id'], 'name' => $s['name']])->values()->all()]) : (object) [],
             'can' => ['manage' => $manage],
         ]);
+    }
+
+    /**
+     * The class-wise routine: one sheet per class (classes paged on the server, 4 a page) with every paper of the class in
+     * date order, the subjects still without a date, and the off days flagged.
+     */
+    private function sheets(Request $request, Exam $exam, $classes, array $selected, string $date, string $term): LengthAwarePaginator
+    {
+        $ordered = $selected ? $classes->whereIn('id', $selected)->values() : $classes->values();
+        $per = 4;
+        $page = max(1, $request->integer('cpage', 1));
+        $slice = $ordered->slice(($page - 1) * $per, $per)->values();
+
+        $papers = DB::table('exam_schedules as es')->join('subjects as s', 's.id', '=', 'es.subject_id')
+            ->where('es.exam_id', $exam->id)->whereIn('es.class_id', $slice->pluck('id'))
+            ->when($date !== '', fn ($q) => $q->whereDate('es.date', $date))
+            ->when($term !== '', fn ($q) => $q->where('s.name', 'like', "%{$term}%"))
+            ->orderBy('es.date')->orderByRaw('es.starts_at IS NULL, es.starts_at')->orderBy('s.name')
+            ->get(['es.id', 'es.class_id', 'es.subject_id', 'es.date', 'es.starts_at', 'es.ends_at', 's.name'])
+            ->groupBy('class_id');
+        $dated = DB::table('exam_schedules')->where('exam_id', $exam->id)->whereIn('class_id', $slice->pluck('id'))->get(['class_id', 'subject_id'])->groupBy('class_id');
+
+        $items = $slice->map(function (SchoolClass $class) use ($papers, $dated) {
+            $rows = collect($papers->get($class->id, []))->map(function ($r) use ($class) {
+                $d = Carbon::parse($r->date);
+                $day = $this->calendar->day($d->toDateString(), $class->id);
+
+                return [
+                    'id' => $r->id, 'subject_id' => (int) $r->subject_id, 'subject' => $r->name, 'date' => $d->toDateString(), 'date_label' => $d->format('d M Y'),
+                    'weekday' => RoutineService::DAYS[$d->dayOfWeek]['en'], 'starts_at' => $r->starts_at, 'ends_at' => $r->ends_at,
+                    'time' => $this->time($r->starts_at, $r->ends_at), 'off' => $day['working'] ? null : $day['reason'],
+                ];
+            })->values()->all();
+
+            $have = collect($dated->get($class->id, []))->pluck('subject_id')->map(fn ($i) => (int) $i)->all();
+            $plan = collect($class->subjectPlan());
+
+            return [
+                'class_id' => $class->id, 'class' => $this->label($class), 'shift' => $class->shift_name, 'rows' => $rows,
+                'total' => $plan->count(), 'dated' => count($have),
+                'missing' => $plan->reject(fn ($s) => in_array((int) $s['subject_id'], $have, true))->pluck('name')->values()->all(),
+                'first' => $rows ? $rows[0]['date_label'] : null, 'last' => $rows ? end($rows)['date_label'] : null,
+            ];
+        })->all();
+
+        return (new LengthAwarePaginator($items, $ordered->count(), $per, $page, ['path' => $request->url(), 'pageName' => 'cpage']))->withQueryString()->onEachSide(1);
+    }
+
+    // ------------------------------------------------------------------
+    // create the whole routine of one class on one page
+    // ------------------------------------------------------------------
+
+    public function create(Request $request)
+    {
+        $user = $this->need($request, 'exams.manage');
+        ['exam' => $exam, 'class' => $class, 'props' => $props] = $this->picker($request, $user);
+
+        $papers = [];
+        $window = null;
+        $off = [];
+
+        if ($exam && $class) {
+            $saved = DB::table('exam_schedules')->where('exam_id', $exam->id)->where('class_id', $class->id)->get()->keyBy('subject_id');
+            $papers = collect($class->subjectPlan())->map(function ($s) use ($saved) {
+                $r = $saved->get($s['subject_id']);
+
+                return [
+                    'subject_id' => (int) $s['subject_id'], 'name' => $s['name'], 'optional' => (bool) ($s['is_optional'] ?? false),
+                    'date' => $r ? Carbon::parse($r->date)->toDateString() : '',
+                    'starts_at' => $r && $r->starts_at ? substr($r->starts_at, 0, 5) : '', 'ends_at' => $r && $r->ends_at ? substr($r->ends_at, 0, 5) : '',
+                ];
+            })->values()->all();
+
+            // the days the calendar on screen covers: the exam's own dates (or the next weeks), widened to any date already set
+            $dates = $saved->pluck('date')->map(fn ($d) => Carbon::parse($d)->toDateString());
+            $from = Carbon::parse($exam->starts_on ?? $dates->min() ?? now('Asia/Dhaka'))->subDays(7);
+            $to = Carbon::parse($exam->ends_on ?? $dates->max() ?? $from->copy()->addDays(40))->addDays(14);
+            $dates->isNotEmpty() && $dates->min() < $from->toDateString() && $from = Carbon::parse($dates->min())->subDays(3);
+            $dates->isNotEmpty() && $dates->max() > $to->toDateString() && $to = Carbon::parse($dates->max())->addDays(3);
+            $from->diffInDays($to) < 35 && $to = $from->copy()->addDays(35);
+            $from->diffInDays($to) > 150 && $to = $from->copy()->addDays(150);
+
+            $window = ['from' => $from->toDateString(), 'to' => $to->toDateString()];
+            $off = $this->offDaysOf($window['from'], $window['to'], $class->id);
+        }
+
+        return Inertia::render('Exams/RoutineCreate', $props + [
+            'papers' => $papers, 'window' => $window, 'off' => (object) $off,
+            'examDates' => $exam ? ['from' => $exam->starts_on?->toDateString(), 'to' => $exam->ends_on?->toDateString()] : null,
+        ]);
+    }
+
+    /** date => reason, for the days of a range with no school for the class */
+    private function offDaysOf(string $from, string $to, int $classId): array
+    {
+        return collect($this->calendar->daysFor($from, $to, $classId))->reject(fn ($d) => $d['working'])->map(fn ($d) => $d['reason'] ?: 'Off day')->all();
+    }
+
+    /** asked by the page for dates outside the days it already knows: which are off for the class? */
+    public function days(Request $request)
+    {
+        $this->need($request, 'exams.manage');
+        $d = $request->validate(['class_id' => ['required', 'integer', 'exists:classes,id'], 'from' => ['required', 'date_format:Y-m-d'], 'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from']]);
+
+        return response()->json((object) $this->offDaysOf($d['from'], $d['to'], (int) $d['class_id']));
+    }
+
+    /** save the papers of one class together: every subject that has a date is added or changed, the rest is left as it is */
+    public function bulk(Request $request)
+    {
+        $user = $this->need($request, 'exams.manage');
+        $d = $request->validate([
+            'exam_id' => ['required', 'integer'], 'class_id' => ['required', 'integer'],
+            'papers' => ['required', 'array', 'min:1', 'max:80'],
+            'papers.*.subject_id' => ['required', 'integer', 'distinct'],
+            'papers.*.date' => ['nullable', 'date_format:Y-m-d'],
+            'papers.*.starts_at' => ['nullable', 'date_format:H:i'],
+            'papers.*.ends_at' => ['nullable', 'date_format:H:i'],
+        ]);
+
+        $exam = Exam::findOrFail($d['exam_id']);
+        $class = $this->examClasses($user, $exam)->firstWhere('id', (int) $d['class_id']) ?? abort(403);
+        $plan = collect($class->subjectPlan())->keyBy('subject_id');
+        $names = $plan->map(fn ($s) => $s['name']);
+
+        $rows = [];                                   // position in the request => a paper that has a date
+        foreach ($d['papers'] as $i => $p) {
+            $plan->has((int) $p['subject_id']) || $this->fail('This class does not offer that subject.', "papers.{$i}.date");
+            if (empty($p['date'])) {
+                continue;
+            }
+            $from = $p['starts_at'] ?? null;
+            $to = $p['ends_at'] ?? null;
+            $from && $to && $to <= $from && $this->fail("{$names[$p['subject_id']]}: a paper must end after it starts.", "papers.{$i}.ends_at");
+            $rows[$i] = ['subject_id' => (int) $p['subject_id'], 'date' => $p['date'], 'starts_at' => $from ?: null, 'ends_at' => $to ?: null];
+        }
+        $rows || $this->fail('Give at least one subject a date.', 'papers');
+
+        // papers already saved for subjects this request does not touch also count when looking for two at the same time
+        $others = DB::table('exam_schedules')->where('exam_id', $exam->id)->where('class_id', $class->id)
+            ->whereNotIn('subject_id', collect($rows)->pluck('subject_id'))->get(['subject_id', 'date', 'starts_at', 'ends_at'])
+            ->map(fn ($k) => ['subject_id' => (int) $k->subject_id, 'date' => Carbon::parse($k->date)->toDateString(), 'starts_at' => substr((string) $k->starts_at, 0, 5), 'ends_at' => substr((string) $k->ends_at, 0, 5)])
+            ->all();
+
+        foreach ($rows as $i => $r) {
+            if ($r['starts_at'] && $r['ends_at']) {
+                foreach ($others as $o) {
+                    if ($o['date'] === $r['date'] && $o['starts_at'] && $o['ends_at'] && $r['starts_at'] < $o['ends_at'] && $o['starts_at'] < $r['ends_at']
+                        && ! $this->differentGroups($class, $r['subject_id'], $o['subject_id'])) {
+                        $this->fail("{$names[$r['subject_id']]} overlaps {$names[$o['subject_id']]} on " . Carbon::parse($r['date'])->format('d M') . '.', "papers.{$i}.starts_at");
+                    }
+                }
+            }
+            $others[] = $r;
+        }
+
+        $offDays = 0;
+        DB::transaction(function () use ($rows, $exam, $class, &$offDays) {
+            foreach ($rows as $r) {
+                DB::table('exam_schedules')->updateOrInsert(
+                    ['exam_id' => $exam->id, 'class_id' => $class->id, 'subject_id' => $r['subject_id']],
+                    ['date' => $r['date'], 'starts_at' => $r['starts_at'], 'ends_at' => $r['ends_at'], 'updated_at' => now()],
+                );
+                $this->calendar->day($r['date'], $class->id)['working'] || $offDays++;
+            }
+        });
+        AuditLog::record($exam, 'exam.routine.bulk', ['class' => $class->id, 'papers' => count($rows)], $user->id);
+
+        $msg = 'Routine of ' . $this->label($class) . ' saved: ' . count($rows) . ' subject' . (count($rows) === 1 ? '' : 's') . '.';
+        $offDays && $msg .= " Note: {$offDays} " . ($offDays === 1 ? 'paper falls' : 'papers fall') . ' on an off day.';
+
+        return redirect()->route('exam.routine', ['exam' => $exam->id, 'classes' => [$class->id], 'view' => 'class'])->with('success', $msg);
+    }
+
+    /** take every paper of one class off the routine */
+    public function destroyClass(Request $request, int $class)
+    {
+        $user = $this->need($request, 'exams.manage');
+        $exam = Exam::findOrFail((int) $request->validate(['exam_id' => ['required', 'integer']])['exam_id']);
+        $school = $this->examClasses($user, $exam)->firstWhere('id', $class) ?? abort(403);
+
+        $n = DB::table('exam_schedules')->where('exam_id', $exam->id)->where('class_id', $class)->delete();
+        AuditLog::record($exam, 'exam.routine.cleared', ['class' => $class, 'papers' => $n], $user->id);
+
+        return back()->with('success', "The routine of {$this->label($school)} was cleared ({$n} paper" . ($n === 1 ? '' : 's') . ').');
     }
 
     /** the classes ticked on the screen (classes[]; the old single class= still works), only those the user may see */

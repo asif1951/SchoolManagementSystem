@@ -166,4 +166,73 @@ class ExamRoutineTest extends TestCase
         $this->actingAs($this->teacher)->get("/exam/routine/print?exam={$this->exam->id}&class={$this->b->id}")->assertForbidden();
         $this->assertSame(1, substr_count($this->actingAs($this->teacher)->get("/exam/routine/print?exam={$this->exam->id}")->getContent(), "<div class=\"sheet\">"));
     }
+
+    public function test_the_whole_class_routine_is_saved_at_once_with_off_days_noted_and_blank_subjects_left_alone(): void
+    {
+        $this->actingAs($this->admin)->post('/exam/routine/bulk', ['exam_id' => $this->exam->id, 'class_id' => $this->a->id, 'papers' => [
+            ['subject_id' => $this->math, 'date' => '2027-03-07', 'starts_at' => '10:00', 'ends_at' => '12:00'],
+            ['subject_id' => $this->english, 'date' => '2027-03-05', 'starts_at' => '10:00', 'ends_at' => '12:00'],   // a Friday: off
+        ]])->assertRedirect()->assertSessionHasNoErrors()->assertSessionHas('success', fn ($m) => str_contains($m, '2 subjects') && str_contains($m, 'off day'));
+        $this->assertSame(2, DB::table('exam_schedules')->count());
+
+        // saving again changes, never doubles; a subject sent without a date keeps its paper
+        $this->actingAs($this->admin)->post('/exam/routine/bulk', ['exam_id' => $this->exam->id, 'class_id' => $this->a->id, 'papers' => [
+            ['subject_id' => $this->math, 'date' => '2027-03-08', 'starts_at' => '09:00', 'ends_at' => '11:00'],
+            ['subject_id' => $this->english, 'date' => ''],
+        ]])->assertSessionHasNoErrors();
+        $this->assertSame(2, DB::table('exam_schedules')->count());
+        $this->assertDatabaseHas('exam_schedules', ['subject_id' => $this->math, 'date' => '2027-03-08', 'starts_at' => '09:00']);
+        $this->assertDatabaseHas('exam_schedules', ['subject_id' => $this->english, 'date' => '2027-03-05']);
+    }
+
+    public function test_the_class_routine_refuses_two_papers_at_one_time_and_an_unknown_subject(): void
+    {
+        $post = fn (array $papers) => $this->actingAs($this->admin)->post('/exam/routine/bulk', ['exam_id' => $this->exam->id, 'class_id' => $this->a->id, 'papers' => $papers]);
+
+        $post([
+            ['subject_id' => $this->math, 'date' => '2027-03-07', 'starts_at' => '10:00', 'ends_at' => '12:00'],
+            ['subject_id' => $this->english, 'date' => '2027-03-07', 'starts_at' => '11:00', 'ends_at' => '13:00'],
+        ])->assertSessionHasErrors('papers.1.starts_at');
+        $post([['subject_id' => $this->math, 'date' => '']])->assertSessionHasErrors('papers');
+        $post([['subject_id' => Subject::findOrCreateByName('Art')->id, 'date' => '2027-03-07']])->assertSessionHasErrors('papers.0.date');
+        $this->assertSame(0, DB::table('exam_schedules')->count());
+    }
+
+    public function test_the_create_page_lists_the_subjects_and_the_off_days_and_only_a_manager_may_use_it(): void
+    {
+        $this->add($this->a, $this->math, '2027-03-07');
+        $props = $this->actingAs($this->admin)->get("/exam/routine/create?exam={$this->exam->id}&class={$this->a->id}")->assertOk()->viewData('page')['props'];
+
+        $this->assertEqualsCanonicalizing(['Math', 'English'], array_column($props['papers'], 'name'));
+        $this->assertSame('2027-03-07', collect($props['papers'])->firstWhere('name', 'Math')['date']);
+        $this->assertSame('Weekly off day', ((array) $props['off'])['2027-03-05'] ?? null);
+
+        $days = $this->actingAs($this->admin)->getJson("/exam/routine/days?class_id={$this->a->id}&from=2027-03-01&to=2027-03-10")->assertOk()->json();
+        $this->assertArrayHasKey('2027-03-05', $days);
+        $this->assertArrayNotHasKey('2027-03-07', $days);
+
+        $this->actingAs($this->teacher)->get("/exam/routine/create?exam={$this->exam->id}&class={$this->a->id}")->assertForbidden();
+        $this->actingAs($this->teacher)->post('/exam/routine/bulk', ['exam_id' => $this->exam->id, 'class_id' => $this->a->id, 'papers' => [['subject_id' => $this->math, 'date' => '2027-03-07']]])->assertForbidden();
+    }
+
+    public function test_the_class_wise_view_gives_one_sheet_per_class_and_a_class_can_be_cleared(): void
+    {
+        $this->add($this->a, $this->math, '2027-03-08');
+        $this->add($this->a, $this->english, '2027-03-07');
+        $this->add($this->b, $this->math, '2027-03-09');
+
+        $sheets = $this->actingAs($this->admin)->get("/exam/routine?exam={$this->exam->id}&view=class")->assertOk()->viewData('page')['props']['sheets'];
+        $this->assertSame(2, $sheets['total']);
+        $first = $sheets['data'][0];
+        $this->assertSame(['English', 'Math'], array_column($first['rows'], 'subject'));       // in date order
+        $this->assertSame(2, $first['dated']);
+
+        $only = $this->actingAs($this->admin)->get("/exam/routine?exam={$this->exam->id}&classes[]={$this->b->id}")->viewData('page')['props']['sheets'];
+        $this->assertSame([$this->b->id], array_column($only['data'], 'class_id'));
+
+        $this->actingAs($this->teacher)->delete("/exam/routine/class/{$this->a->id}", ['exam_id' => $this->exam->id])->assertForbidden();
+        $this->actingAs($this->admin)->delete("/exam/routine/class/{$this->a->id}", ['exam_id' => $this->exam->id])->assertRedirect()->assertSessionHas('success');
+        $this->assertSame(0, DB::table('exam_schedules')->where('class_id', $this->a->id)->count());
+        $this->assertSame(1, DB::table('exam_schedules')->where('class_id', $this->b->id)->count());
+    }
 }

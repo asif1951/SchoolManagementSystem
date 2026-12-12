@@ -5,13 +5,15 @@
  */
 import Shell from '@/Components/Exams/Shell.vue'
 import Pager from '@/Components/Routine/Pager.vue'
-import { PrinterIcon, PlusIcon } from '@heroicons/vue/24/outline'
-import { router, useForm } from '@inertiajs/vue3'
+import { CalendarDaysIcon, PrinterIcon, PlusIcon } from '@heroicons/vue/24/outline'
+import { Link, router, useForm } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 
 const props = defineProps({
     years: Array, year: String, exams: Array, examId: Number, classes: Array, classId: Number,
     selected: { type: Array, default: () => [] },
+    view: { type: String, default: 'class' },
+    sheets: { type: Object, default: null },
     scheduled: { type: Object, default: () => ({}) },
     rows: { type: Object, required: true },
     filters: { type: Object, default: () => ({}) },
@@ -23,7 +25,7 @@ const props = defineProps({
 // ---- filters (the server filters) -------------------------------------------------------------------------------
 const f = reactive({ ...props.filters })
 const load = () => {
-    const query = Object.fromEntries(Object.entries({ year: props.year, exam: props.examId, classes: picked.value.length ? picked.value : null, ...f }).filter(([, v]) => v !== '' && v != null))
+    const query = Object.fromEntries(Object.entries({ year: props.year, exam: props.examId, view: props.view, classes: picked.value.length ? picked.value : null, ...f }).filter(([, v]) => v !== '' && v != null))
     router.get(route('exam.routine'), query, { preserveState: true, preserveScroll: true, replace: true })
 }
 let timer = null
@@ -40,6 +42,24 @@ const tickAll = () => { picked.value = allTicked.value ? [] : props.classes.map(
 const changed = computed(() => [...picked.value].sort().join() !== [...props.selected].sort().join())
 const countLabel = computed(() => (!picked.value.length || allTicked.value ? 'All classes' : `${picked.value.length} of ${props.classes.length} selected`))
 const printUrl = computed(() => route('exam.routine.print', { exam: props.examId, classes: picked.value.length && !allTicked.value ? picked.value : undefined }))
+
+// ---- the two ways to look: class-wise sheets, or every paper in one list ---------------------------------------------
+const setView = (v) => {
+    const query = Object.fromEntries(Object.entries({ year: props.year, exam: props.examId, view: v, classes: picked.value.length ? picked.value : null, ...f }).filter(([, val]) => val !== '' && val != null))
+    router.get(route('exam.routine'), query, { preserveScroll: true, replace: true })
+}
+const createUrl = (classId) => route('exam.routine.create', { exam: props.examId, class: classId ?? (picked.value.length === 1 ? picked.value[0] : undefined) })
+const printOne = (classId) => route('exam.routine.print', { exam: props.examId, classes: [classId] })
+const clearing = ref(null)          // the class sheet whose whole routine is being deleted
+const clearBusy = ref(false)
+const clearClass = () => {
+    clearBusy.value = true
+    router.delete(route('exam.routine.class.destroy', clearing.value.class_id), {
+        data: { exam_id: props.examId }, preserveScroll: true,
+        onSuccess: () => { clearing.value = null },
+        onFinish: () => { clearBusy.value = false },
+    })
+}
 
 // ---- add a paper ------------------------------------------------------------------------------------------------
 const adding = ref(false)
@@ -88,7 +108,8 @@ const remove = () => {
             <a v-if="examId" :href="printUrl" target="_blank" rel="noopener" class="btn shrink-0 gap-1.5 whitespace-nowrap" title="Opens each selected class on its own page, to print or save as PDF">
                 <PrinterIcon class="h-4 w-4" aria-hidden="true" />View / Print PDF
             </a>
-            <button v-if="can.manage && examId" type="button" class="btn btn-primary shrink-0 gap-1.5 whitespace-nowrap" @click="openAdd"><PlusIcon class="h-4 w-4" aria-hidden="true" />Add paper</button>
+            <button v-if="can.manage && examId" type="button" class="btn shrink-0 gap-1.5 whitespace-nowrap" @click="openAdd"><PlusIcon class="h-4 w-4" aria-hidden="true" />Add one paper</button>
+            <Link v-if="can.manage && examId" :href="createUrl()" class="btn btn-primary shrink-0 gap-1.5 whitespace-nowrap"><CalendarDaysIcon class="h-4 w-4" aria-hidden="true" />Create class routine</Link>
         </template>
         <template #picker>
             <label><span class="field-label">Date</span><input v-model="f.date" type="date" class="field" @change="load()" /></label>
@@ -122,6 +143,12 @@ const remove = () => {
                 <p class="mt-2 text-xs text-slate-500">Tick as many classes as you like, then press “Show routine”. None ticked means all classes.</p>
             </section>
 
+            <div class="mb-3 inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-sm dark:border-slate-800 dark:bg-slate-900" role="tablist" aria-label="How to show the routine">
+                <button v-for="t in [{ k: 'class', n: 'Class-wise routine' }, { k: 'list', n: 'All papers list' }]" :key="t.k" type="button" role="tab" :aria-selected="view === t.k"
+                        class="rounded-md px-3 py-1.5 font-medium transition-colors"
+                        :class="view === t.k ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'" @click="view !== t.k && setView(t.k)">{{ t.n }}</button>
+            </div>
+
             <div class="mb-3 flex flex-wrap items-center gap-3">
                 <input v-model="f.q" type="search" class="field max-w-xs" placeholder="Find a subject" aria-label="Find a subject" />
                 <button v-if="f.q || f.date" type="button" class="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400" @click="f.q = ''; f.date = ''; load()">Clear filters</button>
@@ -131,7 +158,70 @@ const remove = () => {
                 </p>
             </div>
 
-            <section class="panel overflow-hidden">
+            <!-- class-wise: one sheet per class, in date order -->
+            <template v-if="view === 'class' && sheets">
+                <div v-if="!sheets.data.length" class="panel px-4 py-14 text-center text-sm text-slate-500">No class to show.</div>
+                <div class="grid gap-4 xl:grid-cols-2">
+                    <article v-for="s in sheets.data" :key="s.class_id" class="panel overflow-hidden">
+                        <header class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+                            <div class="min-w-0">
+                                <h2 class="truncate text-base font-semibold text-slate-900 dark:text-white">{{ s.class }}<span v-if="s.shift" class="ml-2 text-xs font-normal text-slate-500">{{ s.shift }}</span></h2>
+                                <p class="text-xs text-slate-500">
+                                    {{ s.dated }} of {{ s.total }} subject{{ s.total === 1 ? '' : 's' }} have a date<template v-if="s.first"> · {{ s.first }} to {{ s.last }}</template>
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <a v-if="s.rows.length" :href="printOne(s.class_id)" target="_blank" rel="noopener" class="btn !h-8 gap-1"><PrinterIcon class="h-4 w-4" aria-hidden="true" />Print</a>
+                                <Link v-if="can.manage" :href="createUrl(s.class_id)" class="btn !h-8">{{ s.dated ? 'Edit routine' : 'Create routine' }}</Link>
+                                <button v-if="can.manage && s.dated" type="button" class="btn btn-danger !h-8" @click="clearing = s">Clear</button>
+                            </div>
+                        </header>
+
+                        <div v-if="!s.rows.length" class="px-4 py-10 text-center text-sm text-slate-500">
+                            No paper of this class has a date{{ f.q || f.date ? ' for these filters' : ' yet' }}.
+                            <Link v-if="can.manage && !f.q && !f.date" :href="createUrl(s.class_id)" class="ml-1 font-medium text-blue-700 hover:underline dark:text-blue-400">Create the routine</Link>
+                        </div>
+                        <div v-else class="overflow-x-auto">
+                            <table class="data-table w-full min-w-[460px]">
+                                <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Subject</th><th v-if="can.manage" scope="col" class="text-right"><span class="sr-only">Actions</span></th></tr></thead>
+                                <tbody>
+                                    <tr v-for="r in s.rows" :key="r.id" :class="r.off ? 'bg-red-50/60 dark:bg-red-950/20' : ''">
+                                        <template v-if="editing === r.id">
+                                            <td><input v-model="edit.date" type="date" class="field !h-8" aria-label="Date" required /><p v-if="edit.errors.date" class="mt-1 text-xs text-red-600">{{ edit.errors.date }}</p></td>
+                                            <td>
+                                                <div class="flex items-center gap-1"><input v-model="edit.starts_at" type="time" class="field !h-8" aria-label="Starts" /><span>–</span><input v-model="edit.ends_at" type="time" class="field !h-8" aria-label="Ends" /></div>
+                                                <p v-if="edit.errors.starts_at || edit.errors.ends_at" class="mt-1 text-xs text-red-600">{{ edit.errors.starts_at || edit.errors.ends_at }}</p>
+                                            </td>
+                                            <td class="font-medium">{{ r.subject }}</td>
+                                            <td class="whitespace-nowrap text-right">
+                                                <button type="button" class="btn btn-primary !h-8" :disabled="edit.processing" @click="saveEdit(r)">Save</button>
+                                                <button type="button" class="btn !h-8 ml-1" @click="editing = null">Cancel</button>
+                                            </td>
+                                        </template>
+                                        <template v-else>
+                                            <td class="whitespace-nowrap">
+                                                <span class="font-medium">{{ r.date_label }}</span>
+                                                <span class="block text-xs text-slate-500">{{ r.weekday }}</span>
+                                                <span v-if="r.off" class="badge mt-1 border border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300" :title="`This day is off for the class: ${r.off}`">⚠ Off day: {{ r.off }}</span>
+                                            </td>
+                                            <td class="whitespace-nowrap">{{ r.time }}</td>
+                                            <td class="font-medium text-slate-900 dark:text-white">{{ r.subject }}</td>
+                                            <td v-if="can.manage" class="whitespace-nowrap text-right">
+                                                <button type="button" class="btn !h-8" @click="startEdit(r)">Edit</button>
+                                                <button type="button" class="btn btn-danger !h-8 ml-1" @click="confirming = { ...r, class: s.class }">Delete</button>
+                                            </td>
+                                        </template>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p v-if="s.missing.length" class="border-t border-slate-200 px-4 py-2 text-xs text-amber-700 dark:border-slate-800 dark:text-amber-400">Without a date: {{ s.missing.join(', ') }}</p>
+                    </article>
+                </div>
+                <div class="panel mt-4 overflow-hidden"><Pager :page="sheets" /></div>
+            </template>
+
+            <section v-else class="panel overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="data-table w-full min-w-[820px]">
                         <thead>
@@ -229,6 +319,18 @@ const remove = () => {
                     <button type="submit" class="btn btn-primary" :disabled="add.processing">{{ add.processing ? 'Saving…' : (existing ? 'Update' : 'Add') }}</button>
                 </div>
             </form>
+        </div>
+
+        <!-- clear the whole routine of a class -->
+        <div v-if="clearing" class="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4 sm:p-8" @mousedown.self="clearing = null">
+            <div class="w-full max-w-md rounded-lg bg-white shadow-xl dark:bg-slate-900" role="alertdialog" aria-modal="true" aria-labelledby="clr-title">
+                <div class="border-b border-slate-200 px-5 py-3 dark:border-slate-800"><h2 id="clr-title" class="text-base font-semibold text-slate-900 dark:text-white">Clear the routine of {{ clearing.class }}?</h2></div>
+                <p class="px-5 py-4 text-sm text-slate-700 dark:text-slate-300">All {{ clearing.dated }} dated paper{{ clearing.dated === 1 ? '' : 's' }} of this class are taken off the routine. The subjects stay in the exam.</p>
+                <div class="flex justify-end gap-2 border-t border-slate-200 px-5 py-3 dark:border-slate-800">
+                    <button type="button" class="btn" @click="clearing = null">Cancel</button>
+                    <button type="button" class="btn btn-danger" :disabled="clearBusy" @click="clearClass">{{ clearBusy ? 'Clearing…' : 'Clear routine' }}</button>
+                </div>
+            </div>
         </div>
 
         <!-- delete -->

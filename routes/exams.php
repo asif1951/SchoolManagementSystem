@@ -20,6 +20,10 @@ Route::prefix('exam')->name('exam.')->group(function () {
     Route::controller(RoutineController::class)->prefix('routine')->name('routine')->group(function () {
         Route::get('/', 'index');
         Route::get('/print', 'print')->middleware('throttle:30,1')->name('.print');
+        Route::get('/create', 'create')->name('.create');
+        Route::get('/days', 'days')->middleware('throttle:120,1')->name('.days');
+        Route::post('/bulk', 'bulk')->name('.bulk');
+        Route::delete('/class/{class}', 'destroyClass')->whereNumber('class')->name('.class.destroy');
         Route::post('/', 'store')->name('.store');
         Route::put('/{schedule}', 'update')->whereNumber('schedule')->name('.update');
         Route::delete('/{schedule}', 'destroy')->whereNumber('schedule')->name('.destroy');
