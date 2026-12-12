@@ -349,11 +349,11 @@ class ExamModuleTest extends TestCase
         $this->actingAs($this->admin)->get("/exam/admit-cards?exam={$exam->id}&class={$this->class->id}")
             ->assertInertia(fn ($page) => $page->where('students.0.dues', fn ($d) => (float) $d === 0.0));
         // a due raised in the fee module (500 unpaid)
-        $kid = $this->kids[0];
+        $kid = $this->kids[0]->fresh();     // with its profile id, as the screen sees the student
         DB::table('fee_dues')->insert(['student_id' => $kid->id, 'profile_id' => $kid->profile_id ?: $kid->id, 'fee_head_id' => DB::table('fee_heads')->value('id'), 'class_id' => $this->class->id,
             'academic_year' => $this->class->academic_year, 'period_key' => 'a', 'period_label' => 'a', 'period_start' => "{$this->class->academic_year}-01-01", 'due_date' => "{$this->class->academic_year}-01-10",
             'amount' => 500, 'waiver' => 0, 'paid' => 0, 'created_at' => now(), 'updated_at' => now()]);
-        $due = app(\App\Services\DuesService::class)->raised($this->kids[0]);
+        $due = app(\App\Services\DuesService::class)->raised($kid);
         $issue = fn (array $over = []) => $this->actingAs($this->admin)->post('/exam/admit-cards', $over + ['exam' => $exam->id, 'class' => $this->class->id, 'students' => [$this->kids[0]->id]]);
 
         $this->assertEquals(500, $due);
