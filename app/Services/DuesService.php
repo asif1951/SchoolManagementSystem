@@ -24,6 +24,15 @@ class DuesService
         return ['total' => round(array_sum(array_column($items, 'due')), 2), 'items' => $items];
     }
 
+    /**
+     * What the student owes in the fee module: every due raised for them and not yet paid, the same figure Fee Collection and
+     * the Student Due List show. An admission fee that has been set but not raised as a due is not counted here.
+     */
+    public function raised(Student $enrollment): float
+    {
+        return round($this->fees($enrollment)['due'], 2);
+    }
+
     public function admissionExpected(Student $enrollment): float
     {
         return Admission::amountOf($enrollment->id) / 100;

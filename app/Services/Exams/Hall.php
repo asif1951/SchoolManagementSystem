@@ -38,7 +38,7 @@ class Hall
         return $this->papers->students($exam, $class)->where('status', 'active')->values()->map(function (Student $s) use ($cards) {
             $card = $cards[$s->id] ?? null;
 
-            return ['id' => $s->id, 'roll' => $s->roll_number, 'name' => $s->student_name, 'code' => $s->student_id, 'dues' => $this->dues->for($s)['total'],
+            return ['id' => $s->id, 'roll' => $s->roll_number, 'name' => $s->student_name, 'code' => $s->student_id, 'dues' => $this->dues->raised($s),
                 'serial' => $card?->serial, 'issued_at' => $card?->issued_at, 'dues_note' => $card?->dues_note];
         })->all();
     }
@@ -64,7 +64,7 @@ class Hall
                     continue;
                 }
 
-                $due = $this->dues->for($s)['total'];
+                $due = $this->dues->raised($s);
 
                 if ($due > 0 && ! $duesNote) {
                     $held++;

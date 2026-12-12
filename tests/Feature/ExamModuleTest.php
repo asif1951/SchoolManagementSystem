@@ -345,7 +345,12 @@ class ExamModuleTest extends TestCase
     {
         $exam = $this->exam();
         app(\App\Services\AdmissionPayments::class)->setFees((string) $this->class->academic_year, [$this->class->class_name => 500]);
-        $due = app(\App\Services\DuesService::class)->for($this->kids[0])['total'];
+        // an admission fee that is set but not raised as a due is not owed yet: the admit card agrees with Fee Collection
+        $this->actingAs($this->admin)->get("/exam/admit-cards?exam={$exam->id}&class={$this->class->id}")
+            ->assertInertia(fn ($page) => $page->where('students.0.dues', fn ($d) => (float) $d === 0.0));
+        $this->openBooks();
+        app(\App\Services\Fees\Generator::class)->admission($this->kids[0]->fresh(), $this->admin);
+        $due = app(\App\Services\DuesService::class)->raised($this->kids[0]);
         $issue = fn (array $over = []) => $this->actingAs($this->admin)->post('/exam/admit-cards', $over + ['exam' => $exam->id, 'class' => $this->class->id, 'students' => [$this->kids[0]->id]]);
 
         $this->assertEquals(500, $due);
