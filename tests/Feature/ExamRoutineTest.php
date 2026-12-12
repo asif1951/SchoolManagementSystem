@@ -226,6 +226,10 @@ class ExamRoutineTest extends TestCase
         $first = $sheets['data'][0];
         $this->assertSame(['English', 'Math'], array_column($first['rows'], 'subject'));       // in date order
         $this->assertSame(2, $first['dated']);
+        $this->assertCount(1, $sheets['data']);                                              // one class on each page
+        $props = $this->actingAs($this->admin)->get("/exam/routine?exam={$this->exam->id}")->viewData('page')['props'];
+        $this->assertCount(2, $props['order']);
+        $this->assertArrayHasKey('name', $props['school']);
 
         $only = $this->actingAs($this->admin)->get("/exam/routine?exam={$this->exam->id}&classes[]={$this->b->id}")->viewData('page')['props']['sheets'];
         $this->assertSame([$this->b->id], array_column($only['data'], 'class_id'));

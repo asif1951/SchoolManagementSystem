@@ -75,6 +75,9 @@ class RoutineController extends Controller
         return Inertia::render('Exams/Routine', $props + [
             'view' => $view,
             'sheets' => $view === 'class' && $exam ? $this->sheets($request, $exam, $classes, $selected, $date, $term) : null,
+            // the classes the sheets page through (to jump to one), and the school's name, address and logo for the paper's head
+            'order' => $view === 'class' && $exam ? ($selected ? $classes->whereIn('id', $selected) : $classes)->map(fn ($c) => $this->label($c))->values()->all() : [],
+            'school' => $view === 'class' && $exam ? $this->paperHead() : null,
             'rows' => $paged,
             'filters' => ['date' => $date, 'q' => $term],
             'selected' => $selected,
@@ -88,13 +91,13 @@ class RoutineController extends Controller
     }
 
     /**
-     * The class-wise routine: one sheet per class (classes paged on the server, 4 a page) with every paper of the class in
+     * The class-wise routine: one sheet per class (one class a page, paged on the server) with every paper of the class in
      * date order, the subjects still without a date, and the off days flagged.
      */
     private function sheets(Request $request, Exam $exam, $classes, array $selected, string $date, string $term): LengthAwarePaginator
     {
         $ordered = $selected ? $classes->whereIn('id', $selected)->values() : $classes->values();
-        $per = 4;
+        $per = 1;
         $page = max(1, $request->integer('cpage', 1));
         $slice = $ordered->slice(($page - 1) * $per, $per)->values();
 
@@ -131,6 +134,13 @@ class RoutineController extends Controller
         })->all();
 
         return (new LengthAwarePaginator($items, $ordered->count(), $per, $page, ['path' => $request->url(), 'pageName' => 'cpage']))->withQueryString()->onEachSide(1);
+    }
+
+    private function paperHead(): array
+    {
+        $s = app(\App\Services\TabulationBuilder::class)->school();
+
+        return ['name' => $s['name'], 'address' => $s['address'], 'phone' => $s['phone'], 'color' => $s['color'], 'logo' => $s['logo'] ? '/storage/' . ltrim($s['logo'], '/') : null];
     }
 
     // ------------------------------------------------------------------
