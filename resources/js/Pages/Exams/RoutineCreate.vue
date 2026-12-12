@@ -192,12 +192,12 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
         <div v-if="classId">
             <div class="min-w-0 space-y-4">
                 <!-- copy another class's routine -->
-                <section v-if="sources.length" class="panel p-4" aria-label="Copy the routine of another class">
+                <section class="panel p-4" aria-label="Copy the routine of another class">
                     <h2 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"><DocumentDuplicateIcon class="h-4 w-4 text-blue-600 dark:text-blue-400" aria-hidden="true" />Copy the routine of another class</h2>
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
                         <label class="min-w-0 flex-1"><span class="field-label">Copy from</span>
-                            <select v-model="copyFrom" class="field">
-                                <option value="">Choose a class that already has a routine</option>
+                            <select v-model="copyFrom" class="field" :disabled="!sources.length">
+                                <option value="">{{ sources.length ? "Choose a class" : "No class with the same subjects has a routine yet" }}</option>
                                 <option v-for="s in sources" :key="s.id" :value="s.id">{{ s.label }} · {{ s.count }} paper{{ s.count === 1 ? '' : 's' }}</option>
                             </select>
                         </label>
@@ -206,7 +206,7 @@ const back = computed(() => route('exam.routine', { exam: props.examId, classes:
                             <button type="button" class="btn btn-primary whitespace-nowrap" :disabled="!copyFrom || copying || form.processing" @click="copyRoutine(true)">Copy &amp; save</button>
                         </div>
                     </div>
-                    <p class="mt-2 text-xs text-slate-500">Subjects that both classes have get the same date and time. Subjects only this class has are left as they are. “Copy to form” lets you check and change first.</p>
+                    <p class="mt-2 text-xs text-slate-500">Only classes with exactly the same subjects (same total) and a routine are listed. Every subject gets the same date and time. “Copy to form” lets you check and change first.</p>
                 </section>
 
                 <!-- quick fill -->

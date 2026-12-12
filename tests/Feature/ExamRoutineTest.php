@@ -223,6 +223,13 @@ class ExamRoutineTest extends TestCase
         $this->assertSame([['subject_id' => $this->math, 'date' => '2027-03-07', 'starts_at' => '10:00', 'ends_at' => '12:00']], $copy);
         $this->actingAs($this->teacher)->getJson("/exam/routine/source?exam_id={$this->exam->id}&class_id={$this->b->id}")->assertForbidden();
 
+        // a class with other subjects is not offered: only a class with exactly the same subjects can be copied
+        $other = $this->makeClass('Class 8', 'A', 2027, ['subjects' => ['Math']]);
+        DB::table('exam_classes')->insert(['exam_id' => $this->exam->id, 'class_id' => $other->id]);
+        $this->add($other, $this->math, '2027-03-09');
+        $props = $this->actingAs($this->admin)->get("/exam/routine/create?exam={$this->exam->id}&class={$this->a->id}")->viewData('page')['props'];
+        $this->assertSame([$this->b->id], array_column($props['sources'], 'id'));
+
         $this->actingAs($this->teacher)->get("/exam/routine/create?exam={$this->exam->id}&class={$this->a->id}")->assertForbidden();
         $this->actingAs($this->teacher)->post('/exam/routine/bulk', ['exam_id' => $this->exam->id, 'class_id' => $this->a->id, 'papers' => [['subject_id' => $this->math, 'date' => '2027-03-07']]])->assertForbidden();
     }

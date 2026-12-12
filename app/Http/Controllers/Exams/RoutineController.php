@@ -224,12 +224,22 @@ class RoutineController extends Controller
         })->all();
     }
 
-    /** the other classes of the exam that already have a routine, to copy from: [{id, label, count}] in school order */
+    /**
+     * the other classes of the exam to copy a routine from: they already have a routine and offer exactly the same
+     * subjects as this class (same subjects, same total), so every paper has a place. [{id, label, count}] in school order
+     */
     private function sourcesOf($user, Exam $exam, int $classId): array
     {
         $counts = DB::table('exam_schedules')->where('exam_id', $exam->id)->where('class_id', '!=', $classId)->groupBy('class_id')->selectRaw('class_id, COUNT(*) n')->pluck('n', 'class_id');
+        if ($counts->isEmpty()) {
+            return [];
+        }
 
-        return $this->examClasses($user, $exam)->filter(fn ($c) => $counts->has($c->id))
+        $offered = DB::table('class_subjects')->whereIn('class_id', $counts->keys()->push($classId))->get(['class_id', 'subject_id'])
+            ->groupBy('class_id')->map(fn ($r) => $r->pluck('subject_id')->map(fn ($i) => (int) $i)->unique()->sort()->values()->all());
+        $mine = $offered->get($classId, []);
+
+        return $this->examClasses($user, $exam)->filter(fn ($c) => $counts->has($c->id) && $mine && ($offered->get($c->id, []) === $mine))
             ->map(fn ($c) => ['id' => $c->id, 'label' => $this->label($c), 'count' => (int) $counts[$c->id]])->values()->all();
     }
 
