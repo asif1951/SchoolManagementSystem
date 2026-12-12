@@ -58,7 +58,14 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
-          php artisan test
+          set +e
+          php artisan test 2>&1 | tee test.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            # show what failed as annotations, so it can be read without opening the log
+            grep -E "FAIL|Failed asserting|Exception|Error:|Tests:" test.log | head -40 | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error::$l"; done
+            exit "$code"
+          fi
 
   deploy:
     needs: test
