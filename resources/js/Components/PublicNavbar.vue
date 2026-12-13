@@ -92,12 +92,12 @@ const quiet = 'whitespace-nowrap font-semibold text-white/85 transition hover:te
 
         <!-- SCHOOL NAME ROW (on a phone it carries the menu and stays on top) -->
         <header class="sticky top-0 z-50 border-b border-[#e8b949] bg-[#12306b] dark:bg-slate-900 lg:static lg:z-[55]">
-            <div class="mx-auto flex min-h-[3.75rem] w-full items-center justify-between gap-3 px-3 py-1.5 sm:px-6 lg:min-h-[7.25rem] lg:px-[50px]">
+            <div class="mx-auto flex min-h-[3.75rem] w-full items-center justify-between gap-3 px-3 py-1.5 sm:px-6 lg:min-h-[4.75rem] lg:px-[50px]">
                 <Link href="/" class="flex min-w-0 items-center gap-3" @click="closeAll">
-                    <img v-if="schoolLogo && !logoBroken" :src="schoolLogo" alt="" class="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12 lg:h-[5.5rem] lg:w-[5.5rem]" @error="logoBroken = true">
-                    <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#12306b] text-xl font-bold text-white sm:h-12 sm:w-12 lg:h-[5.5rem] lg:w-[5.5rem]">{{ schoolName.charAt(0) }}</span>
+                    <img v-if="schoolLogo && !logoBroken" :src="schoolLogo" alt="" class="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12 lg:h-14 lg:w-14" @error="logoBroken = true">
+                    <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#12306b] text-xl font-bold text-white sm:h-12 sm:w-12 lg:h-14 lg:w-14">{{ schoolName.charAt(0) }}</span>
                     <span class="min-w-0">
-                        <span class="block text-base font-extrabold leading-tight uppercase tracking-wide text-white sm:text-xl lg:text-[2rem]">{{ schoolName }}</span>
+                        <span class="block text-base font-extrabold leading-tight uppercase tracking-wide text-white sm:text-xl lg:text-2xl">{{ schoolName }}</span>
                         <span v-if="school.name_bn && lang === 'en'" lang="bn" class="block text-[13px] font-semibold leading-snug text-[#e8b949] sm:text-sm lg:text-[15px]">{{ school.name_bn }}</span>
                         <span v-else-if="school.motto" class="block text-[11px] leading-snug text-white/75 sm:text-[13px]">{{ school.motto }}</span>
                     </span>
