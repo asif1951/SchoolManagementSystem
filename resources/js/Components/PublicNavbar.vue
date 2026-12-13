@@ -56,8 +56,8 @@ const quiet = 'whitespace-nowrap font-medium text-white/80 transition hover:text
     <div class="contents">
         <!-- TOP STRIP: notices, school numbers, online apply, sign in, light/dark -->
         <div class="relative z-[60] bg-[#08254a] text-xs text-white dark:border-b dark:border-slate-800 dark:bg-slate-950">
-            <div class="mx-auto flex max-w-[1320px] flex-col px-3 sm:px-6 lg:h-10 lg:flex-row lg:items-stretch lg:gap-6 lg:px-8">
-                <div class="flex h-9 min-w-0 flex-1 items-center gap-3 lg:h-auto" @mouseenter="paused = true" @mouseleave="paused = false">
+            <div class="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-4 px-3 sm:px-6 lg:h-10 lg:flex-nowrap lg:items-stretch lg:gap-6 lg:px-8">
+                <div class="flex h-9 w-full min-w-0 items-center gap-3 border-b border-white/10 lg:h-auto lg:w-auto lg:flex-1 lg:border-0" @mouseenter="paused = true" @mouseleave="paused = false">
                     <span class="flex shrink-0 items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#F5B82E]">
                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 11-6 0" /></svg>
                         Latest Notice
@@ -73,13 +73,13 @@ const quiet = 'whitespace-nowrap font-medium text-white/80 transition hover:text
                     </div>
                 </div>
 
-                <dl v-if="facts.length" class="flex flex-wrap items-center gap-x-3 border-t border-white/10 py-1.5 lg:flex-nowrap lg:divide-x lg:divide-white/20 lg:border-0 lg:py-0">
+                <dl v-if="facts.length" class="flex flex-wrap items-center gap-x-3 py-1.5 lg:flex-nowrap lg:divide-x lg:divide-white/20 lg:py-0">
                     <div v-for="[label, value] in facts" :key="label" class="flex items-center gap-1 whitespace-nowrap lg:pl-3 lg:first:pl-0">
                         <dt class="text-white/55">{{ label }}:</dt><dd class="font-semibold">{{ value }}</dd>
                     </div>
                 </dl>
 
-                <div class="flex items-center gap-4 border-t border-white/10 py-1.5 lg:border-0 lg:py-0">
+                <div class="flex min-w-[15rem] flex-1 items-center gap-3 py-1.5 sm:gap-4 lg:min-w-0 lg:flex-none lg:py-0">
                     <Link href="/admission" class="inline-flex h-7 items-center whitespace-nowrap rounded bg-[#F5B82E] px-3.5 font-bold text-[#08254a] transition hover:bg-[#ffcb52] lg:h-auto lg:self-stretch lg:rounded-none lg:px-5">Online Apply</Link>
                     <span class="ml-auto flex items-center gap-3 lg:ml-0">
                         <template v-if="user && isStaff">
@@ -107,30 +107,34 @@ const quiet = 'whitespace-nowrap font-medium text-white/80 transition hover:text
             </div>
         </div>
 
-        <!-- ONE BAR: the school on the left, the menu on the right; stays on top while the page scrolls -->
-        <header class="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-[0_6px_20px_-12px_rgba(8,37,74,0.35)] dark:border-slate-800 dark:bg-slate-900">
-            <div class="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-3 px-3 sm:px-6 lg:px-8 xl:h-20">
-                <Link href="/" class="flex min-w-0 items-center gap-2.5" @click="closeAll">
-                    <img v-if="schoolLogo && !logoBroken" :src="schoolLogo" alt="" class="h-12 w-12 shrink-0 object-contain xl:h-14 xl:w-14" @error="logoBroken = true">
-                    <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0055B6] to-[#0B376B] font-serif text-xl font-bold text-white xl:h-14 xl:w-14">{{ schoolName.charAt(0) }}</span>
-                    <span class="min-w-0">
-                        <span class="line-clamp-2 font-serif text-base font-bold leading-tight text-[#0B376B] dark:text-white sm:text-lg xl:max-w-[14rem]">{{ schoolName }}</span>
-                        <span v-if="school.established_year" class="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#b7791f] dark:text-[#F5B82E]"><span class="h-px w-4 bg-current" />Since {{ school.established_year }}</span>
-                    </span>
-                </Link>
+        <!-- THE SCHOOL: crest and name in the middle -->
+        <div class="border-b border-slate-200 bg-gradient-to-b from-white to-[#F4F9FF] dark:border-slate-800 dark:from-slate-900 dark:to-slate-900">
+            <Link href="/" class="mx-auto flex max-w-[1320px] flex-col items-center px-4 py-3 text-center sm:py-4 lg:px-8" @click="closeAll">
+                <img v-if="schoolLogo && !logoBroken" :src="schoolLogo" alt="" class="h-16 w-16 object-contain sm:h-20 sm:w-20 lg:h-24 lg:w-24" @error="logoBroken = true">
+                <span v-else class="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#0055B6] to-[#0B376B] font-serif text-3xl font-bold text-white sm:h-20 sm:w-20 sm:text-4xl">{{ schoolName.charAt(0) }}</span>
+                <span class="mt-2 text-balance font-serif text-2xl font-bold uppercase leading-tight tracking-wide text-[#0B376B] dark:text-white sm:text-3xl lg:text-4xl">{{ schoolName }}</span>
+                <span v-if="school.motto" class="mt-1.5 flex max-w-3xl items-center gap-3 text-xs italic text-slate-600 dark:text-slate-400 sm:text-sm">
+                    <span class="hidden h-px w-10 shrink-0 bg-[#F5B82E] sm:block" />
+                    <span class="text-balance">{{ school.motto }}</span>
+                    <span class="hidden h-px w-10 shrink-0 bg-[#F5B82E] sm:block" />
+                </span>
+            </Link>
+        </div>
 
-                <!-- large screens -->
-                <nav class="hidden self-stretch xl:block" aria-label="Main">
-                    <ul class="flex h-full items-stretch">
+        <!-- MENU BAR: stays on top while the page scrolls -->
+        <header class="sticky top-0 z-50 border-b-[3px] border-[#F5B82E] bg-[#0B376B] shadow-md dark:bg-slate-800">
+            <!-- laptops and larger -->
+            <nav class="hidden lg:block" aria-label="Main">
+                    <ul class="mx-auto flex h-12 max-w-[1320px] items-stretch justify-center px-2">
                         <li v-for="(m, i) in menu" :key="m.label" class="relative flex" data-menu @mouseenter="open = m.items ? m.label : null" @mouseleave="open = null" @focusout="onFocusOut">
-                            <Link v-if="!m.items" :href="m.href" class="relative flex items-center px-2.5 text-sm after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full font-semibold transition hover:text-[#0055B6] dark:hover:text-[#93C5FD]" :class="page.url.split('?')[0] === m.href ? 'after:bg-[#F5B82E] text-[#0055B6] dark:text-[#93C5FD]' : 'text-[#0B376B] dark:text-slate-200'">{{ m.label }}</Link>
+                            <Link v-if="!m.items" :href="m.href" class="relative flex items-center px-2.5 xl:px-3.5 text-sm after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full font-semibold transition" :class="page.url.split('?')[0] === m.href ? 'after:bg-[#F5B82E] bg-white/10 text-white' : 'text-white/90 hover:bg-white/10 hover:text-white'">{{ m.label }}</Link>
                             <template v-else>
-                                <button type="button" class="relative flex items-center gap-1 px-2.5 text-sm after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full font-semibold transition" :class="open === m.label ? 'after:bg-[#F5B82E] text-[#0055B6] dark:text-[#93C5FD]' : 'text-[#0B376B] dark:text-slate-200'" :aria-expanded="open === m.label" @click="open = m.label">
+                                <button type="button" class="relative flex items-center gap-1 px-2.5 xl:px-3.5 text-sm after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full font-semibold transition" :class="open === m.label ? 'after:bg-[#F5B82E] bg-white/10 text-white' : 'text-white/90 hover:bg-white/10 hover:text-white'" :aria-expanded="open === m.label" @click="open = m.label">
                                     {{ m.label }}
                                     <svg class="h-3 w-3 opacity-60 transition" :class="open === m.label && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
                                 </button>
                                 <Transition name="drop">
-                                    <div v-if="open === m.label" class="absolute top-full z-50 rounded-b-lg border border-t-[3px] border-slate-200 border-t-[#F5B82E] bg-white p-2 shadow-2xl shadow-slate-900/20 dark:border-slate-700 dark:border-t-[#F5B82E] dark:bg-slate-900" :class="[m.items.length > 7 ? 'grid w-[30rem] grid-cols-2 gap-x-2' : 'w-72', i > menu.length / 2 ? 'right-0' : 'left-0']">
+                                    <div v-if="open === m.label" class="absolute top-full z-50 rounded-b-lg border border-t-[3px] border-slate-200 border-t-[#F5B82E] bg-white p-2 shadow-2xl shadow-slate-900/20 dark:border-slate-700 dark:border-t-[#F5B82E] dark:bg-slate-900" :class="[m.items.length > 7 ? 'grid w-[30rem] grid-cols-2 gap-x-2' : 'w-72', i >= menu.length / 2 ? 'right-0' : 'left-0']">
                                         <component :is="item.href ? Link : 'button'" v-for="item in m.items" :key="item.label" :href="item.href" :type="item.href ? undefined : 'button'" class="group flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition hover:bg-[#EBF4FF] hover:text-[#0055B6] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-[#93C5FD]" @click="open = null">
                                             <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300 transition group-hover:bg-[#F5B82E] dark:bg-slate-600" />{{ item.label }}
                                         </component>
@@ -139,15 +143,16 @@ const quiet = 'whitespace-nowrap font-medium text-white/80 transition hover:text
                             </template>
                         </li>
                     </ul>
-                </nav>
+            </nav>
 
-                <button type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-[#0055B6] dark:border-slate-700 dark:text-[#60A5FA] xl:hidden" :aria-expanded="mobile" aria-label="Menu" @click="mobile = !mobile">
-                    <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path :d="mobile ? 'M6 18L18 6M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16'" /></svg>
-                </button>
-            </div>
+            <!-- phones and tablets -->
+            <button type="button" class="flex h-11 w-full items-center justify-between px-4 text-sm font-semibold uppercase tracking-wider text-white sm:px-6 lg:hidden" :aria-expanded="mobile" @click="mobile = !mobile">
+                Menu
+                <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path :d="mobile ? 'M6 18L18 6M6 6l12 12' : 'M4 6h16M4 12h16M4 18h16'" /></svg>
+            </button>
 
             <!-- phone and tablet menu -->
-            <nav v-if="mobile" class="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 sm:px-6 xl:hidden">
+            <nav v-if="mobile" class="max-h-[calc(100dvh-3.5rem)] overflow-y-auto bg-white px-3 py-2 dark:bg-slate-900 sm:px-6 lg:hidden">
                 <template v-for="m in menu" :key="m.label">
                     <Link v-if="!m.items" :href="m.href" class="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#0B376B] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800" @click="closeAll">{{ m.label }}</Link>
                     <div v-else>
