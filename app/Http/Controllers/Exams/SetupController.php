@@ -324,8 +324,11 @@ class SetupController extends Controller
                         ? "The result of {$this->label($class)} is published: unpublish it before changing marks or pass marks."
                         : "Marks are already entered for a subject of {$this->label($class)}: its mark parts and full marks cannot change (pass marks can).", 'subjects');
 
-                    empty($s['date']) ? DB::table('exam_schedules')->where($key)->delete()
-                        : DB::table('exam_schedules')->updateOrInsert($key, ['date' => $s['date'], 'starts_at' => $s['starts_at'] ?? null, 'ends_at' => $s['ends_at'] ?? null, 'created_at' => $now, 'updated_at' => $now]);
+                    // dates are set in Exam Routine: they are only touched when a date is sent
+                    if (array_key_exists('date', $s)) {
+                        empty($s['date']) ? DB::table('exam_schedules')->where($key)->delete()
+                            : DB::table('exam_schedules')->updateOrInsert($key, ['date' => $s['date'], 'starts_at' => $s['starts_at'] ?? null, 'ends_at' => $s['ends_at'] ?? null, 'created_at' => $now, 'updated_at' => $now]);
+                    }
 
                     foreach ($others as $other) {
                         if (! DB::table('exam_classes')->where('exam_id', $other->id)->where('class_id', $class->id)->exists()) {
