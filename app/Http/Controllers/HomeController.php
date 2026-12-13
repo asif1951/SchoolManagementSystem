@@ -34,7 +34,7 @@ class HomeController extends Controller
         // ============================================================
         // ✅ NOTICES — backend pagination
         // ============================================================
-        $noticesPerPage = 5;
+        $noticesPerPage = 10;
         $noticesPage    = (int) request()->get('notices_page', 1);
         if ($noticesPage < 1) $noticesPage = 1;
 

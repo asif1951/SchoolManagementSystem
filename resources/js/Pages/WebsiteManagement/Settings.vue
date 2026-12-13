@@ -272,12 +272,6 @@ const submit = () => {
                                 <p v-if="form.errors.eiin" class="mt-1 text-xs text-red-500">{{ form.errors.eiin }}</p>
                             </div>
 
-                            <div>
-                                <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">Institution Code</label>
-                                <input v-model="form.institution_code" type="text" maxlength="30" placeholder="e.g. 4567" class="w-full rounded-xl border border-slate-200 bg-white/70 px-4 py-2.5 sm:py-3 text-sm text-slate-700 shadow-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:focus:ring-blue-900/40" />
-                                <p v-if="form.errors.institution_code" class="mt-1 text-xs text-red-500">{{ form.errors.institution_code }}</p>
-                            </div>
-
                             <div class="lg:col-span-2">
                                 <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">School Name in Bangla</label>
                                 <input v-model="form.school_name_bn" type="text" maxlength="255" placeholder="যেমন: চাইল্ডহোম একাডেমি, সিলেট" class="w-full rounded-xl border border-slate-200 bg-white/70 px-4 py-2.5 sm:py-3 text-sm text-slate-700 shadow-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:focus:ring-blue-900/40" />
