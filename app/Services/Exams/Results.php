@@ -24,7 +24,7 @@ class Results
     }
 
     /** @return array{subjects:array, rows:array, highest:array, summary:array, working_days:int, attendance_marks:float, grading:array} */
-    public function compute(Exam $exam, SchoolClass $class): array
+    public function compute(Exam $exam, SchoolClass $class, bool $withAttendance = true): array
     {
         $year = (string) $class->academic_year;
         $policy = ResultPolicy::forYear($year);
@@ -50,7 +50,7 @@ class Results
         $present = [];
         $workingDays = 0;
 
-        if ($students->isNotEmpty()) {
+        if ($withAttendance && $students->isNotEmpty()) {
             $session = ['from' => substr($year, 0, 4) . '-01-01', 'to' => substr($year, 0, 4) . '-12-31', 'class_ids' => [$class->id]];
             $present = $this->attendance->students($session);
             $workingDays = (int) $this->attendance->query($session)->distinct()->count('r.date');

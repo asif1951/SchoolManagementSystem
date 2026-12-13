@@ -152,6 +152,7 @@ const navigation = [
             { name: 'Class Wise Result', icon: 'classes', route: '/exam/results/class-wise', ability: ['results.compile', 'exams.publish'], section: 'Result' },
             { name: 'Report Generation', icon: 'classes', route: '/exam/results/reports', ability: ['results.compile', 'exams.publish'], section: 'Result' },
             { name: 'Per Student Result', icon: 'classes', route: '/exam/results/student', ability: ['results.compile', 'exams.publish'], section: 'Result' },
+            { name: 'Student Performance', icon: 'classes', route: '/exam/results/performance', ability: ['results.compile', 'exams.publish'], section: 'Result' },
             { name: 'Import Result', icon: 'classes', route: '/exam/results/import', ability: 'results.enter', section: 'Result' },
             { name: 'Export Result', icon: 'classes', route: '/exam/results/export', ability: ['results.compile', 'exams.publish'], section: 'Result' },
         ],

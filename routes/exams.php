@@ -4,6 +4,7 @@ use App\Http\Controllers\ExamSettingsController;
 use App\Http\Controllers\Exams\DutyController;
 use App\Http\Controllers\Exams\HallController;
 use App\Http\Controllers\Exams\MarkController;
+use App\Http\Controllers\Exams\PerformanceController;
 use App\Http\Controllers\Exams\PrintController;
 use App\Http\Controllers\Exams\ResultController;
 use App\Http\Controllers\Exams\RoutineController;
@@ -88,6 +89,7 @@ Route::prefix('exam')->name('exam.')->group(function () {
         Route::get('/class-wise', 'classWise')->name('results.class');
         Route::post('/action', 'action')->name('results.action');
         Route::get('/student', 'student')->name('results.student');
+        Route::get('/performance', [PerformanceController::class, 'index'])->name('results.performance');
         Route::get('/reports', 'reports')->name('results.reports');
         Route::get('/import', 'import')->name('results.import');
         Route::get('/import/template', 'template')->name('results.template');
@@ -105,5 +107,6 @@ Route::prefix('exam')->name('exam.')->group(function () {
         Route::get('/marksheets', 'marksheets')->name('marksheets');
         Route::get('/report', 'report')->name('report');
         Route::get('/summary', 'summary')->name('summary');
+        Route::get('/performance', [\App\Http\Controllers\Exams\PerformanceController::class, 'print'])->middleware('throttle:30,1')->name('performance');
     });
 });
