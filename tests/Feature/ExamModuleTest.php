@@ -532,4 +532,29 @@ class ExamModuleTest extends TestCase
         auth()->logout();
         $this->get('/exam/list')->assertRedirect('/login');
     }
+
+    public function test_first_and_second_papers_make_one_subject_of_the_result(): void
+    {
+        $class = $this->makeClass('Class 9', 'A', attrs: ['subjects' => ['Bangla 1st Paper', 'Bangla 2nd Paper', 'Math']]);
+        $amina = $this->makeStudent($class, 'Amina');
+        $babul = $this->makeStudent($class, 'Babul');
+        $exam = $this->giveMarks($amina, 'Bangla 1st Paper', 90, 'Test Exam');
+        // 20 alone would fail, together with 90 it is 55 percent
+        $this->giveMarks($babul, 'Bangla 1st Paper', 90, 'Test Exam');
+        $this->giveMarks($amina, 'Bangla 2nd Paper', 70, 'Test Exam');
+        $this->giveMarks($babul, 'Bangla 2nd Paper', 20, 'Test Exam');
+        $this->giveMarks($amina, 'Math', 65, 'Test Exam');
+        $this->giveMarks($babul, 'Math', 65, 'Test Exam');
+
+        $result = app(Results::class)->compute($exam, $class);
+        $rows = collect($result['rows'])->keyBy('name');
+
+        $this->assertSame(['Bangla', 'Math'], array_column($result['subjects'], 'name'));
+        $cell = array_values($rows['Amina']['cells'])[0];
+        $this->assertEquals([200, 160, 'A+'], [$cell['full'], $cell['mark'], $cell['grade']]);
+        $this->assertEquals(4.25, $rows['Amina']['gpa']);          // (5 + 3.5) / 2
+        $this->assertEquals('Passed', $rows['Babul']['status']);
+        $this->assertEquals(3.25, $rows['Babul']['gpa']);          // (3 + 3.5) / 2
+        $this->assertEquals(175, $rows['Babul']['total']);
+    }
 }

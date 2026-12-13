@@ -15,6 +15,36 @@ class Papers
 
     public const PASS = 33;
 
+    /** "Bangla 1st Paper", "English-2nd", "বাংলা ১ম পত্র", "Physics Paper II": the name, then which paper it is */
+    private const PAPER = '/^(.+?)[\s\-_.,(]*(?:paper|part|পত্র)?[\s\-_.]*(?<![\p{L}\p{N}])(1st|2nd|first|second|১ম|২য়|ii|i|1|2|১|২)[\s\-_.]*(?:paper|part|পত্র)?\s*\)?$/iu';
+
+    /**
+     * Subjects taught as a 1st and a 2nd paper, which the SSC and HSC results count as one subject. Found by name; both
+     * papers must be in the list and be alike in being optional or not.
+     *
+     * @param  array<int,array{id:int,name:string,optional:bool}>  $subjects
+     * @return array<int,array{name:string,ids:array{0:int,1:int}}>
+     */
+    public static function pairs(array $subjects): array
+    {
+        $found = [];
+
+        foreach ($subjects as $s) {
+            if (preg_match(self::PAPER, trim($s['name']), $m)) {
+                $second = in_array(mb_strtolower($m[2]), ['2nd', 'second', '২য়', 'ii', '2', '২'], true);
+                $found[mb_strtolower(trim($m[1])) . '|' . (int) $s['optional']][$second ? 1 : 0] = ['id' => $s['id'], 'name' => trim($m[1])];
+            }
+        }
+
+        $pairs = [];
+
+        foreach ($found as $p) {
+            count($p) === 2 && $pairs[] = ['name' => $p[0]['name'], 'ids' => [$p[0]['id'], $p[1]['id']]];
+        }
+
+        return $pairs;
+    }
+
     /**
      * The subjects of a class with their mark parts for the exam. A subject without configured parts is one part out of
      * 100 with pass mark 33.
@@ -60,6 +90,19 @@ class Papers
 
         foreach (DB::table('student_optional_subjects')->whereIn('student_id', $students->pluck('id'))->get(['student_id', 'subject_id']) as $r) {
             $chosen[$r->student_id][$r->subject_id] = true;
+        }
+
+        // choosing one paper of an optional subject is choosing the subject: both papers are sat
+        $plan = array_map(fn ($p) => ['id' => $p['subject_id'], 'name' => $p['name'], 'optional' => $p['is_optional']], collect($class->subjectPlan())->all());
+
+        foreach (self::pairs(array_values(array_filter($plan, fn ($p) => $p['optional']))) as $pair) {
+            [$a, $b] = $pair['ids'];
+
+            foreach ($chosen as $student => $mine) {
+                if (isset($mine[$a]) || isset($mine[$b])) {
+                    $chosen[$student][$a] = $chosen[$student][$b] = true;
+                }
+            }
         }
 
         $out = [];

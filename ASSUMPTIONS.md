@@ -235,3 +235,8 @@ Each one is a deliberate choice; change it here first if you want it different.
 154. A cash or bank repayment posts at once (no approval), gets a receipt number SR-year-number, shortens the installment schedule, and can be reversed by someone with `payroll.approve`.
 155. Final settlement shows approved unpaid salary less outstanding advances and loans, and lists what is still waiting for approval. It posts nothing itself: salary is paid from its sheet and advances are repaid under Advance / Loan. No leave encashment or other dues.
 
+
+
+## 1st and 2nd papers (2026-12-13)
+
+153b. Two subjects of a class named as the 1st and 2nd paper of one name (`Bangla 1st Paper` / `Bangla 2nd Paper`, also `1st`/`2nd`, `I`/`II`, `1`/`2`, `১ম`/`২য়`) are one subject of the result, as in SSC and HSC: marks, full marks and pass marks are added part by part (CQ with CQ, MCQ with MCQ) and one grade is given. Marks are still entered paper by paper. Being absent from either paper fails the subject. Both papers must be alike in being optional; choosing one optional paper means sitting both. The Student Performance report keeps them apart for a test that has marks in only one of the two. Results processed earlier keep their figures until processed again.

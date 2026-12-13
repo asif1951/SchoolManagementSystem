@@ -85,7 +85,7 @@ class Reports
                     $left = [0, 2, 3];
 
                     foreach ($r['rows'] as $s) {
-                        $away = collect($s['cells'])->where('absent', true)->pluck('subject');
+                        $away = collect($s['cells'])->flatMap(fn ($c) => $c['missed']);
                         $away->isNotEmpty() && $rows[] = [$name, $s['roll'], $s['name'], $away->implode(', ')];
                     }
                     break;

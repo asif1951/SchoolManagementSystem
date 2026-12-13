@@ -24,7 +24,7 @@ class Results
     }
 
     /** @return array{subjects:array, rows:array, highest:array, summary:array, working_days:int, attendance_marks:float, grading:array} */
-    public function compute(Exam $exam, SchoolClass $class, bool $withAttendance = true): array
+    public function compute(Exam $exam, SchoolClass $class, bool $withAttendance = true, bool $splitHalfMarked = false): array
     {
         $year = (string) $class->academic_year;
         $policy = ResultPolicy::forYear($year);
@@ -56,6 +56,8 @@ class Results
             $workingDays = (int) $this->attendance->query($session)->distinct()->count('r.date');
         }
 
+        // a 1st and a 2nd paper are one subject of the result, as in SSC and HSC
+        $subjects = $this->units($subjects, $takers, $splitHalfMarked ? $this->marked($marks, $absent) : null);
         $top = (float) $scale->rows->max('grade_point');
         $failGrade = (string) ($scale->rows->firstWhere('is_fail', true)?->grade ?? 'F');
         $rows = [];
@@ -67,26 +69,50 @@ class Results
             $full = 0.0;
 
             foreach ($subjects as $s) {
-                if (! isset($takers[$s['id']][$student->id])) {
+                // the papers of the subject this student sits (one, unless it has a 1st and a 2nd)
+                $sat = array_values(array_filter($s['papers'], fn ($p) => isset($takers[$p['id']][$student->id])));
+
+                if (! $sat) {
                     continue;
                 }
 
-                $entered = $marks[$student->id][$s['id']] ?? [];
-                $isAbsent = isset($absent[$student->id][$s['id']]);
-                $complete = $isAbsent || count(array_intersect_key($entered, array_flip(array_column($s['parts'], 'component')))) === count($s['parts']);
-                $cell = ['subject' => $s['name'], 'short' => $s['short'], 'optional' => $s['optional'], 'full' => $s['full'], 'mark' => null, 'grade' => null, 'point' => null, 'fail' => false,
-                    'absent' => $isAbsent, 'parts' => array_map(fn ($p) => ['code' => $p['code'], 'full' => $p['full'], 'mark' => $entered[$p['component']] ?? null], $s['parts'])];
+                $sum = [];          // mark part => marks of all papers together
+                $missed = [];
+                $complete = true;
+                $papers = [];
+
+                foreach ($sat as $p) {
+                    $entered = $marks[$student->id][$p['id']] ?? [];
+                    $away = isset($absent[$student->id][$p['id']]);
+                    $mine = array_intersect_key($entered, array_flip(array_column($p['parts'], 'component')));
+                    $complete = $complete && ($away || count($mine) === count($p['parts']));
+                    $away && $missed[] = $p['name'];
+                    $papers[] = ['name' => $p['name'], 'full' => $p['full'], 'mark' => $away || ! $mine ? null : round(array_sum($mine), 2), 'absent' => $away];
+
+                    foreach ($away ? [] : $mine as $component => $value) {
+                        $sum[$component] = ($sum[$component] ?? 0) + $value;
+                    }
+                }
+
+                // the pass marks of a part are those of all the papers together
+                $parts = $this->parts($sat);
+                $isAbsent = count($missed) === count($sat);
+                $of = array_sum(array_column($sat, 'full'));
+                $cell = ['subject' => $s['name'], 'short' => $s['short'], 'optional' => $s['optional'], 'full' => $of, 'mark' => null, 'grade' => null, 'point' => null, 'fail' => false,
+                    'absent' => $isAbsent, 'missed' => $missed, 'papers' => count($sat) > 1 ? $papers : [],
+                    'parts' => array_map(fn ($p) => ['code' => $p['code'], 'full' => $p['full'], 'mark' => $sum[$p['component']] ?? null], $parts)];
 
                 if ($complete) {
-                    $mark = $isAbsent ? 0.0 : array_sum(array_intersect_key($entered, array_flip(array_column($s['parts'], 'component'))));
-                    $grade = $scale->gradeFor($s['full'] > 0 ? $mark / $s['full'] * 100 : 0);
-                    $partFail = $policy->require_component_pass && collect($s['parts'])->contains(fn ($p) => ($entered[$p['component']] ?? 0) < $p['pass']);
-                    $fail = $isAbsent || $grade['is_fail'] || $partFail;
+                    $mark = array_sum($sum);
+                    $grade = $scale->gradeFor($of > 0 ? $mark / $of * 100 : 0);
+                    $partFail = $policy->require_component_pass && collect($parts)->contains(fn ($p) => ($sum[$p['component']] ?? 0) < $p['pass']);
+                    // staying away from a paper fails the subject
+                    $fail = (bool) $missed || $grade['is_fail'] || $partFail;
                     $cell = ['mark' => round($mark, 2), 'grade' => $fail ? $failGrade : $grade['grade'], 'point' => $fail ? 0.0 : $grade['point'], 'fail' => $fail] + $cell;
                     $total += $mark;
                 }
 
-                $full += $s['full'];
+                $full += $of;
                 $cells[$s['id']] = $cell;
                 $taken[] = $cell;
             }
@@ -120,6 +146,71 @@ class Results
             'working_days' => $workingDays, 'attendance_marks' => $attendanceMarks,
             'grading' => $scale->rows->map(fn ($r) => ['min' => (float) $r->min_percent, 'grade' => $r->grade, 'point' => (float) $r->grade_point])->all(),
         ];
+    }
+
+    /**
+     * The subjects of the result: each with the paper or papers it is made of, under the id of the first.
+     *
+     * @param  array<int,bool>|null  $marked  given, a pair with marks in only one paper stays apart (a class test of that paper)
+     */
+    private function units(array $subjects, array &$takers, ?array $marked): array
+    {
+        $byId = array_column($subjects, null, 'id');
+        $pairOf = [];
+
+        foreach (Papers::pairs($subjects) as $pair) {
+            if ($marked !== null && isset($marked[$pair['ids'][0]]) !== isset($marked[$pair['ids'][1]])) {
+                continue;
+            }
+
+            $pairOf[$pair['ids'][0]] = $pairOf[$pair['ids'][1]] = $pair;
+        }
+
+        $units = [];
+
+        foreach ($subjects as $s) {
+            $pair = $pairOf[$s['id']] ?? null;
+            $id = $pair ? $pair['ids'][0] : $s['id'];
+
+            if (isset($units[$id])) {
+                continue;
+            }
+
+            $papers = $pair ? [$byId[$pair['ids'][0]], $byId[$pair['ids'][1]]] : [$s];
+            $units[$id] = ['id' => $id, 'name' => $pair['name'] ?? $s['name'], 'short' => $pair['name'] ?? $s['short'], 'optional' => $s['optional'],
+                'full' => array_sum(array_column($papers, 'full')), 'parts' => $this->parts($papers), 'papers' => $papers];
+        }
+
+        return array_values($units);
+    }
+
+    /** the mark parts of several papers added up, part by part (CQ with CQ, MCQ with MCQ) */
+    private function parts(array $papers): array
+    {
+        $out = [];
+
+        foreach ($papers as $paper) {
+            foreach ($paper['parts'] as $p) {
+                $k = $p['component'];
+                $out[$k] = isset($out[$k]) ? ['full' => $out[$k]['full'] + $p['full'], 'pass' => $out[$k]['pass'] + $p['pass']] + $out[$k] : $p;
+            }
+        }
+
+        return array_values($out);
+    }
+
+    /** @return array<int,bool> the papers anyone of the class has a mark or an absence for */
+    private function marked(array $marks, array $absent): array
+    {
+        $out = [];
+
+        foreach ([...array_values($marks), ...array_values($absent)] as $mine) {
+            foreach (array_keys($mine) as $subject) {
+                $out[$subject] = true;
+            }
+        }
+
+        return $out;
     }
 
     private function summary(array $rows): array

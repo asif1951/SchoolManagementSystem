@@ -53,7 +53,7 @@ class Performance
         $attendance = $this->attendance->students(['from' => $from, 'to' => $to, 'class_ids' => [$class->id], 'student_ids' => $students->pluck('id')->all()]);
         // each exam is worked out once for the whole class
         $sheets = $exams->map(function ($exam) use ($class) {
-            $data = $this->results->compute($exam, $class, false);
+            $data = $this->results->compute($exam, $class, false, true);
 
             return ['exam' => $exam, 'highest' => $data['highest'], 'rows' => collect($data['rows'])->keyBy('id')];
         });
