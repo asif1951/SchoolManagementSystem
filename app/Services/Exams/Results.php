@@ -24,7 +24,7 @@ class Results
     }
 
     /** @return array{subjects:array, rows:array, highest:array, summary:array, working_days:int, attendance_marks:float, grading:array} */
-    public function compute(Exam $exam, SchoolClass $class, bool $withAttendance = true, bool $splitHalfMarked = false): array
+    public function compute(Exam $exam, SchoolClass $class, bool $withAttendance = true, bool $asEntered = false): array
     {
         $year = (string) $class->academic_year;
         $policy = ResultPolicy::forYear($year);
@@ -57,7 +57,10 @@ class Results
         }
 
         // a 1st and a 2nd paper are one subject of the result, as in SSC and HSC
-        $subjects = $this->units($subjects, $takers, $splitHalfMarked ? $this->marked($marks, $absent) : null);
+        $subjects = $this->units($subjects, $takers, $asEntered ? $this->marked($marks, $absent) : null);
+        // the marks other exams add to this result (never when the exam is wanted exactly as entered)
+        $shares = $asEntered ? [] : $this->shares($exam, $class, $students->pluck('id')->all());
+        $own = 100 - array_sum(array_column($shares, 'percent'));
         $top = (float) $scale->rows->max('grade_point');
         $failGrade = (string) ($scale->rows->firstWhere('is_fail', true)?->grade ?? 'F');
         $rows = [];
@@ -102,8 +105,38 @@ class Results
                     'absent' => $isAbsent, 'missed' => $missed, 'papers' => count($sat) > 1 ? $papers : [],
                     'parts' => array_map(fn ($p) => ['code' => $p['code'], 'full' => $p['full'], 'mark' => $sum[$p['component']] ?? null], $parts)];
 
+                $mark = array_sum($sum);
+                $cell['shares'] = [];
+
+                if ($complete && $shares && $of > 0) {
+                    // each exam as a fraction of its own full marks, weighed by its percentage
+                    $weighted = $own * $mark / $of;
+                    $weight = $own;
+                    $lines = [['name' => $exam->name, 'percent' => round($own, 2), 'got' => round($mark / $of * 100, 1)]];
+
+                    foreach ($shares as $share) {
+                        $part = $this->fraction($share, array_column($sat, 'id'), array_column($s['papers'], 'id'), $student->id);
+
+                        if ($part === false) {
+                            continue;       // that exam had no paper of this subject: the others share its percentage
+                        }
+
+                        if ($part === null) {
+                            $complete = false;
+
+                            continue;
+                        }
+
+                        $weighted += $share['percent'] * $part;
+                        $weight += $share['percent'];
+                        $lines[] = ['name' => $share['name'], 'percent' => $share['percent'], 'got' => round($part * 100, 1)];
+                    }
+
+                    $mark = $weighted / $weight * $of;
+                    $cell['shares'] = $complete ? $lines : [];
+                }
+
                 if ($complete) {
-                    $mark = array_sum($sum);
                     $grade = $scale->gradeFor($of > 0 ? $mark / $of * 100 : 0);
                     $partFail = $policy->require_component_pass && collect($parts)->contains(fn ($p) => ($sum[$p['component']] ?? 0) < $p['pass']);
                     // staying away from a paper fails the subject
@@ -144,8 +177,70 @@ class Results
         return [
             'subjects' => $subjects, 'rows' => $rows, 'highest' => $highest, 'summary' => $this->summary($rows),
             'working_days' => $workingDays, 'attendance_marks' => $attendanceMarks,
+            'shares' => $shares ? [['name' => $exam->name, 'percent' => round($own, 2)], ...array_map(fn ($x) => ['name' => $x['name'], 'percent' => $x['percent']], $shares)] : [],
             'grading' => $scale->rows->map(fn ($r) => ['min' => (float) $r->min_percent, 'grade' => $r->grade, 'point' => (float) $r->grade_point])->all(),
         ];
+    }
+
+    /** the exams whose marks are added to this one, with what these students have in them */
+    private function shares(Exam $exam, SchoolClass $class, array $studentIds): array
+    {
+        $wanted = collect($exam->shares ?? [])->keyBy('exam');
+
+        if ($wanted->isEmpty()) {
+            return [];
+        }
+
+        return Exam::forYear((string) $exam->academic_year)->whereIn('id', $wanted->keys())->ordered()->get()->map(function ($source) use ($wanted, $class, $studentIds) {
+            $marks = [];
+            $absent = [];
+
+            foreach (DB::table('exam_marks')->where('exam_id', $source->id)->whereIn('student_id', $studentIds)->get(['student_id', 'subject_id', 'component_type_id', 'marks']) as $m) {
+                $marks[$m->student_id][$m->subject_id][$m->component_type_id] = (float) $m->marks;
+            }
+
+            foreach (DB::table('exam_attendance')->where('exam_id', $source->id)->whereIn('student_id', $studentIds)->where('present', false)->get(['student_id', 'subject_id']) as $a) {
+                $absent[$a->student_id][$a->subject_id] = true;
+            }
+
+            return ['name' => $source->name, 'percent' => (float) $wanted[$source->id]['percent'], 'marks' => $marks, 'absent' => $absent,
+                'held' => $this->marked($marks, $absent), 'papers' => array_column($this->papers->subjects($source, $class), null, 'id')];
+        })->all();
+    }
+
+    /**
+     * What a student got in one subject of an added exam, from 0 to 1.
+     *
+     * @return float|false|null  false: the exam had no paper of the subject; null: the student's marks are not all entered
+     */
+    private function fraction(array $share, array $sat, array $all, int $student): float|false|null
+    {
+        if (! array_intersect_key($share['held'], array_flip($all))) {
+            return false;
+        }
+
+        $got = 0.0;
+        $of = 0.0;
+
+        foreach ($sat as $id) {
+            // a paper of the subject that was not part of that exam does not count against anyone
+            if (! isset($share['held'][$id], $share['papers'][$id])) {
+                continue;
+            }
+
+            $paper = $share['papers'][$id];
+            $mine = array_intersect_key($share['marks'][$student][$id] ?? [], array_flip(array_column($paper['parts'], 'component')));
+            $away = isset($share['absent'][$student][$id]);
+
+            if (! $away && count($mine) !== count($paper['parts'])) {
+                return null;
+            }
+
+            $got += $away ? 0 : array_sum($mine);
+            $of += $paper['full'];
+        }
+
+        return $of > 0 ? $got / $of : false;
     }
 
     /**

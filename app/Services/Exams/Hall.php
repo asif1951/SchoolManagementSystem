@@ -472,7 +472,7 @@ class Hall
 
             // an open mark screen must reload, and a processed result is no longer current
             DB::table('exam_sheets')->where('exam_id', $exam->id)->where('class_id', $class->id)->where('subject_id', $subjectId)->increment('revision');
-            DB::table('exam_classes')->where('exam_id', $exam->id)->where('class_id', $class->id)->whereNotNull('processed_at')->update(['stale' => true]);
+            Exam::markStale($exam, [$class->id]);
             AuditLog::record($exam, 'exam.attendance', ['class_id' => $class->id, 'subject_id' => $subjectId, 'absent' => count($absent)], $by->id);
 
             return count($present);

@@ -557,4 +557,49 @@ class ExamModuleTest extends TestCase
         $this->assertEquals(3.25, $rows['Babul']['gpa']);          // (3 + 3.5) / 2
         $this->assertEquals(175, $rows['Babul']['total']);
     }
+
+    public function test_other_exams_add_their_percentage_to_the_final_result(): void
+    {
+        $class = $this->makeClass('Class 8', 'A', attrs: ['subjects' => ['Math', 'English']]);
+        $amina = $this->makeStudent($class, 'Amina');
+        $babul = $this->makeStudent($class, 'Babul');
+        $half = $this->giveMarks($amina, 'Math', 40, 'Half Yearly');
+        $this->giveMarks($babul, 'Math', 100, 'Half Yearly');
+        $final = $this->giveMarks($amina, 'Math', 80, 'Annual');
+        $this->giveMarks($babul, 'Math', 70, 'Annual');
+        $this->giveMarks($amina, 'English', 60, 'Annual');
+        $this->giveMarks($babul, 'English', 60, 'Annual');
+
+        $by = fn () => collect(app(Results::class)->compute($final->fresh(), $class)['rows'])->keyBy('name');
+
+        // the final alone: Amina is ahead
+        $this->assertSame([1, 2], [$by()['Amina']['position'], $by()['Babul']['position']]);
+
+        $payload = ['name' => 'Annual', 'weight' => 0, 'is_final' => true, 'class_ids' => [$class->id]];
+        $this->actingAs($this->admin)->put("/exam/{$final->id}", $payload + ['shares' => [['exam' => $half->id, 'percent' => 100]]])->assertSessionHasErrors();
+        $this->put("/exam/{$final->id}", $payload + ['shares' => [['exam' => $half->id, 'percent' => 30]]])->assertSessionHasNoErrors();
+
+        $rows = $by();
+        $math = fn (string $n) => array_values(array_filter($rows[$n]['cells'], fn ($c) => $c['subject'] === 'Math'))[0]['mark'];
+        $this->assertEquals(68, $math('Amina'));          // 70% of 80 + 30% of 40
+        $this->assertEquals(79, $math('Babul'));          // 70% of 70 + 30% of 100
+        $this->assertSame([2, 1], [$rows['Amina']['position'], $rows['Babul']['position']]);
+        // English had no half-yearly paper: the final counts in full
+        $this->assertEquals(128, $rows['Amina']['total']);
+    }
+
+    public function test_pass_marks_may_change_after_marks_are_entered_but_full_marks_may_not(): void
+    {
+        $exam = $this->exam();
+        $cq = ExamComponentType::where('code', 'CQ')->value('id');
+        $put = fn (int $full, int $pass) => $this->actingAs($this->admin)->put("/exam/{$exam->id}/config", ['class_id' => $this->class->id,
+            'subjects' => [['id' => $this->math, 'parts' => [['component' => $cq, 'full' => $full, 'pass' => $pass]]]]]);
+
+        $put(70, 23)->assertSessionHasNoErrors();
+        \App\Models\ExamMark::create(['exam_id' => $exam->id, 'class_id' => $this->class->id, 'student_id' => $this->kids[0]->id, 'subject_id' => $this->math, 'component_type_id' => $cq, 'marks' => 50]);
+
+        $put(70, 0)->assertSessionHasNoErrors();
+        $this->assertEquals(0, DB::table('exam_papers')->where('exam_id', $exam->id)->value('pass_marks'));
+        $put(100, 0)->assertSessionHasErrors();
+    }
 }

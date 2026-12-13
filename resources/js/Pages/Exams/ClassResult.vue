@@ -42,6 +42,7 @@ const look = { Passed: 'bg-green-100 text-green-900', Failed: 'bg-red-100 text-r
                 <button v-if="can.publish && state.processed_at && !state.stale && !state.published_at" type="button" class="btn" :disabled="busy" @click="run('publish')">Publish</button>
                 <button v-if="can.publish && state.published_at" type="button" class="btn btn-danger" :disabled="busy" @click="run('unpublish')">Unpublish</button>
             </div>
+            <p v-if="result.shares.length" class="mb-2 text-sm text-slate-600 dark:text-slate-400">Marks combined: {{ result.shares.map((s) => `${s.name} ${s.percent}%`).join(' + ') }}</p>
             <div class="mb-2 flex flex-wrap gap-2">
                 <input v-model="search" type="search" class="field !w-56" placeholder="Search name or roll" aria-label="Search">
                 <select v-model="status" class="field !w-auto" aria-label="Result"><option value="">All results</option><option>Passed</option><option>Failed</option><option>Incomplete</option></select>

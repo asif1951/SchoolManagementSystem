@@ -187,7 +187,7 @@ class Marks
             }
 
             if ($saved) {
-                DB::table('exam_classes')->where('exam_id', $exam->id)->where('class_id', $class->id)->whereNotNull('processed_at')->update(['stale' => true]);
+                Exam::markStale($exam, [$class->id]);
             }
 
             return $saved;

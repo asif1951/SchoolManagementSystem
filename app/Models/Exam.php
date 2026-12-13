@@ -9,7 +9,7 @@ class Exam extends Model
 {
     public const STATUSES = ['draft', 'open', 'closed'];
 
-    protected $fillable = ['academic_year', 'name', 'weight', 'sort_order', 'status', 'starts_on', 'ends_on', 'is_final', 'instructions'];
+    protected $fillable = ['academic_year', 'name', 'weight', 'sort_order', 'status', 'starts_on', 'ends_on', 'is_final', 'instructions', 'shares'];
 
     protected $casts = [
         'weight'     => 'decimal:2',
@@ -17,6 +17,7 @@ class Exam extends Model
         'is_final'   => 'boolean',
         'starts_on'  => 'date',
         'ends_on'    => 'date',
+        'shares'     => 'array',
     ];
 
     protected static function booted(): void
@@ -36,6 +37,19 @@ class Exam extends Model
         });
 
         static::deleting(fn (Exam $exam) => CalendarEvent::where('exam_id', $exam->id)->first()?->delete());
+    }
+
+    /**
+     * Something this exam's result is worked from has changed: processed results of this exam, and of the exams that
+     * add its marks to theirs, are out of date.
+     */
+    public static function markStale(Exam $exam, ?array $classIds = null): void
+    {
+        $ids = static::forYear((string) $exam->academic_year)->whereNotNull('shares')->get(['id', 'shares'])
+            ->filter(fn ($e) => collect($e->shares)->contains('exam', $exam->id))->pluck('id')->push($exam->id);
+
+        \Illuminate\Support\Facades\DB::table('exam_classes')->whereIn('exam_id', $ids)->when($classIds !== null, fn ($q) => $q->whereIn('class_id', $classIds))
+            ->whereNotNull('processed_at')->update(['stale' => true]);
     }
 
     public function papers()

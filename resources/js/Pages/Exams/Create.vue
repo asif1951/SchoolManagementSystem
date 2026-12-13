@@ -10,13 +10,16 @@ const tab = ref(props.config ? 'classes' : 'details')
 
 // ---- details ------------------------------------------------------------
 const blank = () => ({ academic_year: props.year, name: props.exam?.name ?? '', weight: props.exam?.weight ?? 0, sort_order: props.exam?.sort_order ?? props.exams.length + 1, is_final: props.exam?.is_final ?? false,
-    instructions: props.exam?.instructions ?? '', starts_on: props.exam?.starts_on ?? '', ends_on: props.exam?.ends_on ?? '', class_ids: props.exam?.class_ids ? [...props.exam.class_ids] : [] })
+    instructions: props.exam?.instructions ?? '', shares: Object.fromEntries((props.exam?.shares ?? []).map((s) => [s.exam, s.percent])), starts_on: props.exam?.starts_on ?? '', ends_on: props.exam?.ends_on ?? '', class_ids: props.exam?.class_ids ? [...props.exam.class_ids] : [] })
 const form = useForm(blank())
 const saveDetails = () => {
-    form.transform((d) => ({ ...d, starts_on: d.starts_on || null, ends_on: d.ends_on || null }))
+    form.transform((d) => ({ ...d, starts_on: d.starts_on || null, ends_on: d.ends_on || null, shares: Object.entries(d.shares).filter(([, v]) => Number(v) > 0).map(([exam, percent]) => ({ exam: Number(exam), percent: Number(percent) })) }))
     props.exam ? form.put(route('exam.update', props.exam.id), { preserveScroll: true }) : form.post(route('exam.store'))
 }
 const all = computed({ get: () => form.class_ids.length === props.classes.length && props.classes.length > 0, set: (v) => { form.class_ids = v ? props.classes.map((c) => c.id) : [] } })
+
+const otherExams = computed(() => props.exams.filter((e) => e.id !== props.exam?.id))
+const ownShare = computed(() => Math.round((100 - Object.values(form.shares).reduce((n, v) => n + (Number(v) || 0), 0)) * 100) / 100)
 
 // ---- class configuration ---------------------------------------------------
 const subjects = ref([])
@@ -63,14 +66,21 @@ const removeType = (x) => router.delete(route('exam.types.destroy', x.id), keep)
         <form v-show="tab === 'details'" class="space-y-4" @submit.prevent="saveDetails">
             <div class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3 dark:border-slate-800 dark:bg-slate-900">
                 <label class="sm:col-span-2"><span class="field-label">Exam name</span><input v-model="form.name" class="field" maxlength="100" required placeholder="Half Yearly Examination"></label>
-                <label><span class="field-label">Weight in the year (%)</span><input v-model="form.weight" type="number" min="0" max="100" step="0.01" class="field" required></label>
+                <label><span class="field-label">Order in lists</span><input v-model="form.sort_order" type="number" min="0" class="field"></label>
                 <label><span class="field-label">Starts</span><input v-model="form.starts_on" type="date" class="field"></label>
                 <label><span class="field-label">Ends</span><input v-model="form.ends_on" type="date" class="field" :min="form.starts_on"></label>
-                <label><span class="field-label">Order in lists</span><input v-model="form.sort_order" type="number" min="0" class="field"></label>
                 <label class="flex items-center gap-2 text-sm sm:col-span-3"><input v-model="form.is_final" type="checkbox"> This is the final exam (promotion uses its result)</label>
                 <label class="sm:col-span-3"><span class="field-label">Instructions printed on admit cards</span><textarea v-model="form.instructions" rows="3" maxlength="1000" class="field" /></label>
                 <p class="text-xs text-slate-500 sm:col-span-3">The exam dates also appear in the Academic Calendar.</p>
             </div>
+            <fieldset v-if="otherExams.length" class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <legend class="px-1 text-sm font-semibold">Add marks of other exams to this result</legend>
+                <p class="mb-3 text-sm text-slate-500 dark:text-slate-400">Give the percentage each exam adds, subject by subject; grade and position follow the combined marks. Leave all empty for a result of this exam alone.</p>
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <label v-for="e in otherExams" :key="e.id"><span class="field-label">{{ e.name }} (%)</span><input v-model="form.shares[e.id]" type="number" min="0" max="99" step="0.01" class="field" placeholder="0"></label>
+                </div>
+                <p class="mt-3 text-sm font-semibold" :class="ownShare <= 0 ? 'text-red-700 dark:text-red-400' : 'text-brand-700 dark:text-brand-300'">This exam counts {{ ownShare }}%</p>
+            </fieldset>
             <fieldset class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                 <legend class="px-1 text-sm font-semibold">Classes that sit this exam ({{ form.class_ids.length }})</legend>
                 <label class="mb-2 flex items-center gap-2 text-sm font-medium"><input v-model="all" type="checkbox"> All classes of {{ year }}</label>
@@ -86,7 +96,7 @@ const removeType = (x) => router.delete(route('exam.types.destroy', x.id), keep)
             <template v-else>
                 <label class="mb-3 block max-w-sm"><span class="field-label">Class</span><select class="field" :value="config?.class_id ?? ''" @change="go({ exam: exam.id, class: $event.target.value })"><option value="">Choose a class</option><option v-for="c in classes.filter((x) => exam.class_ids.includes(x.id))" :key="c.id" :value="c.id">{{ c.label }}</option></select></label>
                 <template v-if="config">
-                    <p class="mb-2 text-xs text-slate-500">A subject with no mark part is marked out of 100 with pass mark 33.</p>
+                    <p class="mb-2 text-xs text-slate-500">A subject with no mark part is marked out of 100 with pass mark 33. For CQ, MCQ and other parts, press “Add part” and give each its full and pass marks. Pass marks 0 means that part has no pass condition.</p>
                     <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                         <table class="data-table min-w-[860px]">
                             <thead><tr><th>Subject</th><th>Exam date</th><th>Starts</th><th>Ends</th><th>Mark parts (full / pass)</th><th class="text-right">Total</th></tr></thead>
@@ -99,8 +109,8 @@ const removeType = (x) => router.delete(route('exam.types.destroy', x.id), keep)
                                     <td>
                                         <div v-for="(p, i) in s.parts" :key="i" class="mb-1 flex items-center gap-1">
                                             <select v-model="p.component" class="field !h-8 !w-28 text-xs" aria-label="Mark part"><option v-for="x in types" :key="x.id" :value="x.id">{{ x.name }}</option></select>
-                                            <input v-model="p.full" type="number" min="1" max="1000" class="field !h-8 !w-20 text-xs" aria-label="Full marks">
-                                            <input v-model="p.pass" type="number" min="0" :max="p.full" class="field !h-8 !w-20 text-xs" aria-label="Pass marks">
+                                            <input v-model="p.full" type="number" min="1" max="1000" class="field !h-8 !w-20 text-xs" aria-label="Full marks" title="Full marks">
+                                            <input v-model="p.pass" type="number" min="0" :max="p.full" class="field !h-8 !w-20 text-xs" aria-label="Pass marks" title="Pass marks (0 = no condition)">
                                             <button type="button" class="px-1 text-red-700" aria-label="Remove part" @click="s.parts.splice(i, 1)">×</button>
                                         </div>
                                         <button type="button" class="text-xs font-medium text-brand-700 hover:underline" @click="addPart(s)">+ Add part</button>

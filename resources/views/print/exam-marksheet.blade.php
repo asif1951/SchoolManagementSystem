@@ -35,6 +35,13 @@
                 <tr class="grand"><td class="left">Total</td><td>{{ (float) $row['full'] }}</td>@if ($split) <td></td> @endif<td>{{ (float) $row['total'] }}</td><td colspan="3"></td></tr>
             </tbody>
         </table>
+        @if ($r['shares'])
+            <div class="notes">Marks of each subject are combined: {{ collect($r['shares'])->map(fn ($x) => $x['name'] . ' ' . $x['percent'] . '%')->implode(' + ') }}. Parts and papers show the marks of {{ $exam->name }}.</div>
+            <table class="tab">
+                <thead><tr><th class="left">Subject</th><th class="left">Percentage obtained in each</th></tr></thead>
+                <tbody>@foreach ($row['cells'] as $c) @if ($c['shares']) <tr><td class="left">{{ $c['subject'] }}</td><td class="left">{{ collect($c['shares'])->map(fn ($x) => $x['name'] . ': ' . $x['got'] . '%')->implode('  ·  ') }}</td></tr> @endif @endforeach</tbody>
+            </table>
+        @endif
         <h2 class="sec">Result</h2>
         <table class="tab"><thead><tr><th>GPA</th><th>Grade</th><th>Position in class</th><th>Result</th><th>Working days</th><th>Days present</th><th>Attendance</th></tr></thead>
             <tbody><tr><td>{{ $row['gpa'] === null ? '—' : number_format($row['gpa'], 2) }}</td><td>{{ $row['grade'] ?? '—' }}</td><td>{{ $row['position'] ?? '—' }}</td><td>{{ $row['status'] }}</td>

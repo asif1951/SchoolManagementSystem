@@ -25,7 +25,7 @@ const look = { draft: 'bg-slate-100 text-slate-700', open: 'bg-green-100 text-gr
                 <thead><tr><th>Exam</th><th>Dates</th><th>Status</th><th class="text-right">Classes</th><th class="text-right">Marks</th><th class="text-right">Processed</th><th class="text-right">Published</th><th>Actions</th></tr></thead>
                 <tbody>
                     <tr v-for="e in exams" :key="e.id">
-                        <td><span class="font-semibold">{{ e.name }}</span><span v-if="e.is_final" class="badge ml-1 bg-brand-100 text-brand-900">Final</span><span class="block text-xs text-slate-500">Weight {{ e.weight }}%</span></td>
+                        <td><span class="font-semibold">{{ e.name }}</span><span v-if="e.is_final" class="badge ml-1 bg-brand-100 text-brand-900">Final</span><span v-if="e.adds" class="block text-xs text-slate-500">Adds {{ e.adds }}</span></td>
                         <td class="whitespace-nowrap text-sm">{{ e.starts_on ? `${e.starts_on} – ${e.ends_on}` : '—' }}</td>
                         <td><select v-if="canManage" class="field !h-8 !w-auto text-xs" :value="e.status" :aria-label="`Status of ${e.name}`" @change="setStatus(e, $event.target.value)"><option value="draft">Draft</option><option value="open">Open for marks</option><option value="closed">Closed</option></select><span v-else class="badge" :class="look[e.status]">{{ e.status }}</span></td>
                         <td class="text-right tabular-nums">{{ e.classes }}</td><td class="text-right tabular-nums">{{ e.marks }}</td><td class="text-right tabular-nums">{{ e.processed }}/{{ e.classes }}</td><td class="text-right tabular-nums">{{ e.published }}/{{ e.classes }}</td>
