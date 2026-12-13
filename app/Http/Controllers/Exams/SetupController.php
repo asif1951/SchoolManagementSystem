@@ -160,6 +160,17 @@ class SetupController extends Controller
         $exam->is_class_test || $this->takeParts($exam, array_values(array_diff($classIds, $have)));
     }
 
+    private function partNamed(string $name): int
+    {
+        $name = trim((string) preg_replace('/\s+/u', ' ', $name));
+        $name !== '' || $this->fail('Write the name of the new mark part.', 'subjects');
+        $type = ExamComponentType::where('name', $name)->first()
+            ?? ExamComponentType::create(['name' => $name, 'sort_order' => (int) ExamComponentType::max('sort_order') + 1, 'is_active' => true]);
+        $type->is_active || $type->update(['is_active' => true]);
+
+        return $type->id;
+    }
+
     /** a class joining an exam gets the mark parts and pass marks it already has in the year's other exams */
     private function takeParts(Exam $exam, array $classIds): void
     {
@@ -250,13 +261,24 @@ class SetupController extends Controller
             'subjects' => ['required', 'array', 'max:60'], 'subjects.*.id' => ['required', 'integer', 'distinct'],
             'subjects.*.date' => ['nullable', 'date_format:Y-m-d'], 'subjects.*.starts_at' => ['nullable', 'date_format:H:i'], 'subjects.*.ends_at' => ['nullable', 'date_format:H:i'],
             'subjects.*.parts' => ['array', 'max:10'],
-            'subjects.*.parts.*.component' => ['required', 'integer', 'exists:exam_component_types,id'],
+            'subjects.*.parts.*.component' => ['required_without:subjects.*.parts.*.name', 'nullable', 'integer', 'exists:exam_component_types,id'],
+            'subjects.*.parts.*.name' => ['nullable', 'string', 'max:60'],
             'subjects.*.parts.*.full' => ['required', 'numeric', 'gt:0', 'max:1000'],
             'subjects.*.parts.*.pass' => ['required', 'numeric', 'min:0'],
         ]);
         $classes = $this->examClasses($user, $exam)->keyBy('id');
         $source = $classes[$d['class_id']] ?? abort(404);
         $targets = collect([$source->id, ...($d['copy_to'] ?? [])])->unique()->map(fn ($id) => $classes[$id] ?? abort(422));
+
+        // a part typed by name ("Assignment") becomes a mark part of the school, or is the one already called that
+        foreach ($d['subjects'] as &$subject) {
+            foreach ($subject['parts'] ?? [] as $i => $p) {
+                if (empty($p['component'])) {
+                    $subject['parts'][$i]['component'] = $this->partNamed((string) ($p['name'] ?? ''));
+                }
+            }
+        }
+        unset($subject);
 
         foreach ($d['subjects'] as $s) {
             $parts = $s['parts'] ?? [];

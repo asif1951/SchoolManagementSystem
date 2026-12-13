@@ -628,4 +628,22 @@ class ExamModuleTest extends TestCase
         // a class test cannot be added to a result
         $this->put("/exam/{$annual->id}", ['name' => 'Annual', 'weight' => 0, 'is_final' => true, 'class_ids' => [$this->class->id], 'shares' => [['exam' => $test->id, 'percent' => 20]]])->assertSessionHasErrors();
     }
+
+    public function test_mark_parts_are_offered_in_order_and_one_may_be_typed_by_name(): void
+    {
+        $this->assertSame(['CQ', 'MCQ', 'Practical', 'Viva'], ExamComponentType::where('is_active', true)->orderBy('sort_order')->pluck('name')->all());
+
+        $exam = $this->exam();
+        $save = fn (array $part) => $this->actingAs($this->admin)->put("/exam/{$exam->id}/config", ['class_id' => $this->class->id,
+            'subjects' => [['id' => $this->math, 'parts' => [$part + ['full' => 20, 'pass' => 7]]]]]);
+
+        $save(['name' => 'Assignment'])->assertSessionHasNoErrors();
+        $id = ExamComponentType::where('name', 'Assignment')->value('id');
+        $this->assertSame($id, (int) DB::table('exam_papers')->where('exam_id', $exam->id)->value('component_type_id'));
+
+        // typed again, it is the same part
+        $save(['name' => 'assignment'])->assertSessionHasNoErrors();
+        $this->assertSame(1, ExamComponentType::where('name', 'Assignment')->count());
+        $save(['name' => ' '])->assertSessionHasErrors();
+    }
 }

@@ -26,14 +26,16 @@ const subjects = ref([])
 const copyTo = ref([])
 watch(() => props.config, (c) => { subjects.value = c ? c.subjects.map((s) => ({ ...s, date: s.date ?? '', starts_at: s.starts_at ?? '', ends_at: s.ends_at ?? '', parts: s.parts.map((p) => ({ ...p })) })) : []; copyTo.value = [] }, { immediate: true })
 const activeTypes = computed(() => props.types.filter((x) => x.is_active))
-const addPart = (s) => { const free = activeTypes.value.find((x) => !s.parts.some((p) => p.component === x.id)); if (free) s.parts.push({ component: free.id, full: 100, pass: 33 }) }
+// the parts switched on, and the one a row already has
+const choices = (p) => props.types.filter((x) => x.is_active || x.id === p.component)
+const addPart = (s) => { const free = activeTypes.value.find((x) => !s.parts.some((p) => p.component === x.id)); s.parts.push({ component: free?.id ?? 'new', name: '', full: 100, pass: 33 }) }
 const total = (s) => (s.parts.length ? s.parts.reduce((n, p) => n + (Number(p.full) || 0), 0) : 100)
 const others = computed(() => props.classes.filter((c) => props.exam?.class_ids.includes(c.id) && c.id !== props.config?.class_id))
 const busy = ref(false)
 const allExams = ref(true)
 const saveConfig = () => router.put(route('exam.config', props.exam.id), {
     class_id: props.config.class_id, copy_to: copyTo.value, all_exams: !props.exam.is_class_test && allExams.value,
-    subjects: subjects.value.map((s) => ({ id: s.id, date: s.date || null, starts_at: s.starts_at || null, ends_at: s.ends_at || null, parts: s.parts })),
+    subjects: subjects.value.map((s) => ({ id: s.id, date: s.date || null, starts_at: s.starts_at || null, ends_at: s.ends_at || null, parts: s.parts.map((p) => (p.component === 'new' ? { name: p.name, full: p.full, pass: p.pass } : p)) })),
 }, { preserveScroll: true, preserveState: true, onStart: () => { busy.value = true }, onFinish: () => { busy.value = false } })
 
 // ---- rules, grading and mark parts -------------------------------------------
@@ -110,7 +112,8 @@ const removeType = (x) => router.delete(route('exam.types.destroy', x.id), keep)
                                     <td><input v-model="s.ends_at" type="time" class="field !w-36" :aria-label="`${s.name} ends`"></td>
                                     <td>
                                         <div v-for="(p, i) in s.parts" :key="i" class="mb-1 flex items-center gap-1">
-                                            <select v-model="p.component" class="field !h-8 !w-28 text-xs" aria-label="Mark part"><option v-for="x in types" :key="x.id" :value="x.id">{{ x.name }}</option></select>
+                                            <select v-model="p.component" class="field !h-8 !w-28 text-xs" aria-label="Mark part"><option v-for="x in choices(p)" :key="x.id" :value="x.id">{{ x.name }}</option><option value="new">+ Write your own…</option></select>
+                                            <input v-if="p.component === 'new'" v-model="p.name" class="field !h-8 !w-32 text-xs" maxlength="60" placeholder="Part name" aria-label="New part name">
                                             <input v-model="p.full" type="number" min="1" max="1000" class="field !h-8 !w-20 text-xs" aria-label="Full marks" title="Full marks">
                                             <input v-model="p.pass" type="number" min="0" :max="p.full" class="field !h-8 !w-20 text-xs" aria-label="Pass marks" title="Pass marks (0 = no condition)">
                                             <button type="button" class="px-1 text-red-700" aria-label="Remove part" @click="s.parts.splice(i, 1)">×</button>
