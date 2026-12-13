@@ -214,11 +214,11 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
     <div class="school-page min-h-screen overflow-x-clip bg-[#eef1f8] text-slate-800 transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
         <PublicNavbar />
 
-        <main class="mx-auto max-w-[1320px] space-y-4 px-3 py-4 sm:px-6 lg:px-8">
+        <main class="mx-auto w-full space-y-4 px-3 py-4 sm:px-6 lg:px-[50px]">
 
             <!-- slider and messages -->
             <div class="grid gap-4 lg:grid-cols-12">
-                <div :class="card" class="relative aspect-[4/3] sm:aspect-[16/9] lg:col-span-8 lg:aspect-auto lg:min-h-[26rem]" @mouseenter="sliderPaused = true" @mouseleave="sliderPaused = false">
+                <div :class="card" class="relative aspect-[4/3] sm:aspect-[16/9] lg:col-span-8 lg:aspect-auto lg:h-[39rem]" @mouseenter="sliderPaused = true" @mouseleave="sliderPaused = false">
                     <template v-if="slides.length">
                         <img v-for="(s, i) in slides" :key="s.src + i" :src="s.src" :alt="s.title || schoolName" :loading="i ? 'lazy' : 'eager'" class="absolute inset-0 h-full w-full object-cover transition-opacity duration-700" :class="i === slide % slides.length ? 'opacity-100' : 'opacity-0'">
                         <p v-if="slides[slide % slides.length]?.title" class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent truncate px-4 pb-3 pt-10 text-sm font-semibold text-white sm:text-base">{{ slides[slide % slides.length].title }}</p>
@@ -228,7 +228,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                     <div v-else class="flex h-full items-center justify-center bg-gradient-to-br from-[#12306b] to-[#1d448f] p-6 text-center text-2xl font-bold text-white">{{ hero?.title || schoolName }}</div>
                 </div>
 
-                <div class="grid content-start gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
+                <div class="grid content-start gap-4 sm:grid-cols-2 lg:col-span-4 lg:flex lg:flex-col">
                     <HomeBox v-for="m in messages" :key="m.role" :title="t(m.heading)">
                         <div class="flex gap-3 p-3">
                             <span class="flex h-20 w-16 shrink-0 items-center justify-center rounded-md border-2 border-[#e8b949] bg-slate-100 text-slate-400 dark:bg-slate-800">
@@ -242,7 +242,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                             </div>
                         </div>
                     </HomeBox>
-                    <HomeBox :title="t('Why Study Here')" class="sm:col-span-2 lg:col-span-1">
+                    <HomeBox :title="t('Why Study Here')" class="sm:col-span-2 lg:flex-1">
                         <div class="flex items-center gap-3 p-3">
                             <img v-if="logo" :src="logo" alt="" class="h-14 w-14 shrink-0 object-contain">
                             <ul class="min-w-0 space-y-1 text-xs text-slate-600 dark:text-slate-300">

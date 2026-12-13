@@ -56,7 +56,7 @@ const quiet = 'whitespace-nowrap font-semibold text-white/85 transition hover:te
     <div class="contents">
         <!-- TOP STRIP -->
         <div class="relative z-[60] bg-[#0b1f48] text-xs text-white dark:border-b dark:border-slate-800 dark:bg-slate-950">
-            <div class="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-3 py-1.5 sm:px-6 lg:px-8">
+            <div class="mx-auto flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-1.5 px-3 py-1.5 sm:px-6 lg:px-[50px]">
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                     <span v-if="school.address" class="hidden max-w-[18rem] truncate text-white/80 md:block">📍 {{ school.address }}</span>
                     <span v-for="[label, value] in facts" :key="label" class="whitespace-nowrap text-white/70">{{ t(label) }}: <b class="font-semibold text-white">{{ value ? num(value) : '—' }}</b></span>
@@ -92,12 +92,12 @@ const quiet = 'whitespace-nowrap font-semibold text-white/85 transition hover:te
 
         <!-- SCHOOL NAME ROW (on a phone it carries the menu and stays on top) -->
         <header class="sticky top-0 z-50 border-b border-[#e8b949] bg-[#12306b] dark:bg-slate-900 lg:static lg:z-[55]">
-            <div class="mx-auto flex min-h-[3.75rem] max-w-[1320px] items-center justify-between gap-3 px-3 py-1.5 sm:px-6 lg:min-h-[4.75rem] lg:px-8">
+            <div class="mx-auto flex min-h-[3.75rem] w-full items-center justify-between gap-3 px-3 py-1.5 sm:px-6 lg:min-h-[7.25rem] lg:px-[50px]">
                 <Link href="/" class="flex min-w-0 items-center gap-3" @click="closeAll">
-                    <img v-if="schoolLogo && !logoBroken" :src="schoolLogo" alt="" class="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12 lg:h-14 lg:w-14" @error="logoBroken = true">
-                    <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#12306b] text-xl font-bold text-white sm:h-12 sm:w-12 lg:h-14 lg:w-14">{{ schoolName.charAt(0) }}</span>
+                    <img v-if="schoolLogo && !logoBroken" :src="schoolLogo" alt="" class="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12 lg:h-[5.5rem] lg:w-[5.5rem]" @error="logoBroken = true">
+                    <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#12306b] text-xl font-bold text-white sm:h-12 sm:w-12 lg:h-[5.5rem] lg:w-[5.5rem]">{{ schoolName.charAt(0) }}</span>
                     <span class="min-w-0">
-                        <span class="block text-base font-extrabold leading-tight uppercase tracking-wide text-white sm:text-xl lg:text-2xl">{{ schoolName }}</span>
+                        <span class="block text-base font-extrabold leading-tight uppercase tracking-wide text-white sm:text-xl lg:text-[2rem]">{{ schoolName }}</span>
                         <span v-if="school.name_bn && lang === 'en'" lang="bn" class="block text-[13px] font-semibold leading-snug text-[#e8b949] sm:text-sm lg:text-[15px]">{{ school.name_bn }}</span>
                         <span v-else-if="school.motto" class="block text-[11px] leading-snug text-white/75 sm:text-[13px]">{{ school.motto }}</span>
                     </span>
@@ -144,7 +144,7 @@ const quiet = 'whitespace-nowrap font-semibold text-white/85 transition hover:te
 
         <!-- MENU BAR (large screens): stays on top while the page scrolls -->
         <nav class="sticky top-0 z-50 hidden bg-[#1d448f] shadow-md dark:border-b dark:border-slate-800 dark:bg-slate-800 lg:block" aria-label="Main">
-            <ul class="mx-auto flex max-w-[1320px] items-stretch px-4 xl:px-6">
+            <ul class="mx-auto flex w-full items-stretch px-4 lg:px-[44px]">
                 <li v-for="(m, i) in menu" :key="m.label" class="relative" data-menu @mouseenter="open = m.items ? m.label : null" @mouseleave="open = null" @focusout="onFocusOut">
                     <Link v-if="!m.items" :href="m.href" class="flex h-11 items-center border-b-[3px] px-2 text-sm font-semibold text-white transition hover:bg-white/10 xl:px-4 xl:text-[15px]" :class="page.url.split('?')[0] === m.href ? 'border-[#e8b949]' : 'border-transparent'">{{ t(m.label) }}</Link>
                     <template v-else>
@@ -164,7 +164,7 @@ const quiet = 'whitespace-nowrap font-semibold text-white/85 transition hover:te
             </ul>
         </nav>
 
-        <div class="mx-auto mt-3 w-full max-w-[1320px] px-3 sm:px-6 lg:px-8">
+        <div class="mx-auto mt-3 w-full w-full px-3 sm:px-6 lg:px-[50px]">
             <div class="flex items-stretch overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <span class="flex shrink-0 items-center gap-2 bg-[#12306b] px-3 py-2.5 text-[11px] font-bold uppercase tracking-wide text-white sm:px-4 sm:text-xs">
                     <span>🔔</span> {{ t('Latest Notices') }}

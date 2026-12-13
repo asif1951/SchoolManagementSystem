@@ -32,7 +32,7 @@ const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
             <path d="M600,10 C480,20 380,70 250,100 L600,100 Z" fill="#1d448f" />
         </svg>
 
-        <div class="relative mx-auto max-w-[1320px] px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+        <div class="relative mx-auto w-full px-4 sm:px-6 lg:px-[50px] py-12 sm:py-14">
             <div class="grid grid-cols-1 gap-9 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-white/10">
 
                 <!-- Brand column -->
@@ -177,7 +177,7 @@ const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
 
         <!-- Bottom bar -->
         <div class="relative border-t border-white/10 bg-black/20">
-            <div class="mx-auto flex max-w-[1320px] flex-col items-center justify-center gap-1 px-4 py-4 text-center text-xs text-white/70 sm:flex-row sm:gap-3">
+            <div class="mx-auto flex w-full flex-col items-center justify-center gap-1 px-4 py-4 text-center text-xs text-white/70 sm:flex-row sm:gap-3">
                 <p>© {{ num(year) }} {{ school?.name || 'School' }}. {{ t('All Rights Reserved.') }}</p>
                 <span class="hidden text-white/30 sm:inline">|</span>
                 <p>
