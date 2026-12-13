@@ -25,7 +25,6 @@ const ownShare = computed(() => Math.round((100 - Object.values(form.shares).red
 // one column for each mark part; an empty "full" means the subject has no such part
 const subjects = ref([])
 const extra = ref([])          // parts typed by name, not saved yet
-const all_ = reactive({})      // the "every subject" row
 const copyTo = ref([])
 const columns = computed(() => {
     const used = new Set((props.config?.subjects ?? []).flatMap((s) => s.parts.map((p) => p.component)))
@@ -35,10 +34,9 @@ const cell = (marks, key) => (marks[key] ??= { full: '', pass: '' })
 watch(() => props.config, (c) => {
     extra.value = []
     copyTo.value = []
-    Object.keys(all_).forEach((k) => delete all_[k])
     subjects.value = c ? c.subjects.map((s) => ({ id: s.id, name: s.name, optional: s.optional, marks: Object.fromEntries(s.parts.map((p) => [String(p.component), { full: p.full, pass: p.pass }])) })) : []
 }, { immediate: true })
-watch([columns, subjects], () => { for (const c of columns.value) { cell(all_, c.key); subjects.value.forEach((s) => cell(s.marks, c.key)) } }, { immediate: true })
+watch([columns, subjects], () => { for (const c of columns.value) subjects.value.forEach((s) => cell(s.marks, c.key)) }, { immediate: true })
 
 const newPart = ref('')
 const addColumn = () => {
@@ -48,13 +46,11 @@ const addColumn = () => {
     if (!same) extra.value.push(name)
     newPart.value = ''
 }
-const applyAll = () => {
-    for (const c of columns.value) {
-        const from = all_[c.key]
-        if (from?.full === '' || from?.full === null) continue
-        subjects.value.forEach((s) => { s.marks[c.key] = { full: from.full, pass: from.pass } })
-    }
-}
+// the "All subjects" line shows what every subject has in common, and writing in it writes to every subject
+const values = (key, field) => subjects.value.map((s) => String(s.marks[key]?.[field] ?? ''))
+const common = (key, field) => { const v = values(key, field); return v.every((x) => x === v[0]) ? v[0] ?? '' : '' }
+const differs = (key, field) => new Set(values(key, field)).size > 1
+const setAll = (key, field, value) => subjects.value.forEach((s) => { cell(s.marks, key)[field] = value === '' ? '' : Number(value) })
 const has = (m) => Number(m?.full) > 0
 const total = (s) => columns.value.reduce((n, c) => n + (has(s.marks[c.key]) ? Number(s.marks[c.key].full) : 0), 0)
 const parts = (s) => columns.value.filter((c) => has(s.marks[c.key])).map((c) => ({ ...(c.id ? { component: c.id } : { name: c.name }), full: Number(s.marks[c.key].full), pass: Number(s.marks[c.key].pass) || 0 }))
@@ -135,12 +131,11 @@ const removeType = (x) => router.delete(route('exam.types.destroy', x.id), keep)
                                 <tr><th>Subject</th><th v-for="c in columns" :key="c.key" class="!text-center">{{ c.name }}<span class="mt-1 flex justify-center gap-1 text-[10px] font-medium normal-case text-slate-400"><span class="w-16">Full</span><span class="w-16">Pass</span></span></th><th class="!text-right">Total</th></tr>
                             </thead>
                             <tbody>
-                                <tr class="bg-brand-50 dark:bg-slate-800/60">
-                                    <td><b>All subjects</b><button type="button" class="mt-1 block text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300" @click="applyAll">Put in every subject ↓</button></td>
+                                <tr class="bg-brand-50 dark:bg-slate-800">
+                                    <td><b class="text-slate-900 dark:text-white">All subjects</b><span class="block text-xs text-slate-500 dark:text-slate-400">Writes in every subject</span></td>
                                     <td v-for="c in columns" :key="c.key">
-                                        <div v-if="all_[c.key]" class="flex justify-center gap-1">
-                                            <input v-model="all_[c.key].full" type="number" min="1" max="1000" class="field !h-9 !w-16 !px-2 text-center" :aria-label="`Every subject, ${c.name} full marks`">
-                                            <input v-model="all_[c.key].pass" type="number" min="0" class="field !h-9 !w-16 !px-2 text-center" :aria-label="`Every subject, ${c.name} pass marks`">
+                                        <div class="flex justify-center gap-1">
+                                            <input v-for="field in ['full', 'pass']" :key="field" :value="common(c.key, field)" :placeholder="differs(c.key, field) ? 'mixed' : ''" type="number" :min="field === 'full' ? 1 : 0" max="1000" class="field !h-9 !w-16 !px-2 text-center font-semibold" :aria-label="`Every subject, ${c.name} ${field} marks`" @change="setAll(c.key, field, $event.target.value)">
                                         </div>
                                     </td>
                                     <td />
@@ -150,7 +145,7 @@ const removeType = (x) => router.delete(route('exam.types.destroy', x.id), keep)
                                     <td v-for="c in columns" :key="c.key">
                                         <div v-if="s.marks[c.key]" class="flex justify-center gap-1">
                                             <input v-model="s.marks[c.key].full" type="number" min="1" max="1000" class="field !h-9 !w-16 !px-2 text-center" :aria-label="`${s.name} ${c.name} full marks`">
-                                            <input v-model="s.marks[c.key].pass" type="number" min="0" :max="s.marks[c.key].full" class="field !h-9 !w-16 !px-2 text-center" :disabled="!has(s.marks[c.key])" :aria-label="`${s.name} ${c.name} pass marks`">
+                                            <input v-model="s.marks[c.key].pass" type="number" min="0" :max="s.marks[c.key].full" class="field !h-9 !w-16 !px-2 text-center disabled:cursor-not-allowed disabled:opacity-40" :disabled="!has(s.marks[c.key])" :aria-label="`${s.name} ${c.name} pass marks`">
                                         </div>
                                     </td>
                                     <td class="text-right font-semibold tabular-nums">{{ total(s) || 100 }}</td>
