@@ -23,6 +23,8 @@ class WebsiteSetting extends Model
         'school_name',
         'school_motto',
         'established_year',
+        'eiin',
+        'institution_code',
         'short_description',
         'school_logo',
         'print_color',

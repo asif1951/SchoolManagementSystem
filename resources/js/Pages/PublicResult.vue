@@ -23,7 +23,7 @@ const print = () => window.print()
 <template>
     <Head title="Result" />
     <div class="min-h-screen bg-slate-50 text-slate-800">
-        <div class="print:hidden"><PublicNavbar /></div>
+        <PublicNavbar class="print:hidden" />
         <main class="mx-auto max-w-3xl px-4 py-8">
             <h1 class="text-2xl font-bold text-slate-900">Examination Result</h1>
             <p class="mt-1 text-sm text-slate-600 print:hidden">Enter the student ID and date of birth to see a published result.</p>

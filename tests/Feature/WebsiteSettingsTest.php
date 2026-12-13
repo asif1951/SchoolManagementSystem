@@ -108,4 +108,18 @@ class WebsiteSettingsTest extends TestCase
 
         $this->assertFalse(cache()->has('website_hero'));
     }
+
+    public function test_the_strip_above_the_menu_gets_the_school_numbers_and_the_latest_published_notices(): void
+    {
+        $this->get("/")->assertInertia(fn ($page) => $page->where("school.eiin", null)->where("latestNotices", []));
+
+        $this->save(["eiin" => "123456", "institution_code" => "4567", "established_year" => 2009])->assertSessionHasNoErrors();
+        \App\Models\Notice::create(["title" => "Old notice", "notice_date" => "2026-01-05", "status" => "published"]);
+        \App\Models\Notice::create(["title" => "New notice", "notice_date" => "2026-02-05", "status" => "published"]);
+        \App\Models\Notice::create(["title" => "Not yet", "notice_date" => "2026-03-05", "status" => "draft"]);
+
+        $this->get("/")->assertInertia(fn ($page) => $page->where("school.eiin", "123456")->where("school.institution_code", "4567")
+            ->where("school.established_year", fn ($year) => (int) $year === 2009)
+            ->has("latestNotices", 2)->where("latestNotices.0.title", "New notice")->where("latestNotices.1.title", "Old notice"));
+    }
 }

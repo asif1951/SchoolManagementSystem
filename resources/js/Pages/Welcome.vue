@@ -448,14 +448,11 @@ onBeforeUnmount(() => {
 
     <div
         :style="brandVars"
-        class="school-page min-h-screen bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300 overflow-x-hidden"
+        class="school-page min-h-screen bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-300 overflow-x-clip"
     >
 
-        <div class="fixed top-0 left-0 right-0 z-50">
-            <PublicNavbar />
-        </div>
+        <PublicNavbar />
 
-        <div class="h-16 xs:h-[72px] sm:h-20 lg:h-[88px]" aria-hidden="true"></div>
         <!-- HERO SECTION: text and buttons on the left, the picture in a framed shape on the right -->
         <section class="hero relative overflow-hidden gradient-brand">
             <div class="hero-grid" aria-hidden="true"></div>

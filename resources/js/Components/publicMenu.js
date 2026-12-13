@@ -1,0 +1,16 @@
+// The public website's menu. An entry without an `href` is shown but opens nothing yet:
+// give it an `href` when its page is built.
+const list = (...labels) => labels.map((label) => ({ label }))
+
+export default [
+    { label: 'Home', href: '/' },
+    { label: 'About', items: list('About Us', 'History', 'Our Vision & Mission', 'Founder & Donor List', 'Campus Tour', 'Achievements', 'Honorable Chairman', 'Governing Body', 'Ex Governing Body', 'Our Principal', 'Our Ex Principals', 'Administrators') },
+    { label: 'Information', items: list('Teaching Permission & Recognition Letter', 'Nationalization', 'Statistics Report', 'Govt. Approval Letter', 'MPO Information', 'Citizen Charter') },
+    { label: 'Academic', items: list('Class Schedule', 'Academic Calendar', 'Syllabus', 'Book List', 'Our Teachers', 'Our Former Teachers', 'Staff', 'Academic Rules', 'Attendance Sheet', 'Leave Information', 'Holiday List') },
+    { label: 'Admission', items: list('Why Study Here', 'How to Apply', 'Admission Test', 'Admission Policy', 'Registration System', 'Admission Notice', 'Admission Result') },
+    { label: 'Student', items: list('Student List', 'Tuition Fees', 'Mobile Banking', 'Daily Activities', 'Exam Schedule', 'Student Uniform', 'Exam System', 'Rules & Regulations', 'Scholarship') },
+    { label: 'Facilities', items: list('Library', 'Playground', 'Physics Lab', 'Chemistry Lab', 'Biology Lab', 'ICT Lab', 'Extra Activities', 'Auditorium', 'Transport', 'Hostel') },
+    { label: 'Result', items: list('Exam Result', 'Academic Result', 'Evaluation Result', 'Board Exam Result', 'Scholarship Result') },
+    { label: 'Others', items: list('Notice', 'News', 'Gallery', 'Event', 'Routine', 'Download', 'Job Circular', 'FAQ') },
+    { label: 'Contact', href: '/contact' },
+]

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Notice;
 use App\Models\WebsiteSetting;
 use App\Models\WebsiteHero;
 use Illuminate\Http\Request;
@@ -55,10 +56,15 @@ class HandleInertiaRequests extends Middleware
                 'error'   => session('error'),
                 'warning' => session('warning'),
             ],
+            // the notice strip of the public website
+            'latestNotices' => fn () => Notice::ticker(),
             // ✅ Global school settings
             'school' => [
                 'name'         => $school?->school_name ?? config('app.name', 'School'),
                 'motto'        => $school?->school_motto,
+                'eiin'         => $school?->eiin,
+                'institution_code' => $school?->institution_code,
+                'established_year' => $school?->established_year,
                 'logo'         => $school?->school_logo,
                 'favicon'      => $school?->favicon,
                 'phone'        => $school?->phone,

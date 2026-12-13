@@ -22,6 +22,24 @@ class Notice extends Model
         'featured'     => 'boolean',
     ];
 
+    /** what the notice strip above the website's menu shows */
+    public const TICKER_CACHE = 'public.latest_notices.v1';
+
+    protected static function booted(): void
+    {
+        $forget = fn () => cache()->forget(self::TICKER_CACHE);
+
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
+    public static function ticker(): array
+    {
+        return cache()->remember(self::TICKER_CACHE, 300, fn () => static::published()->latest('notice_date')->latest('id')->limit(8)
+            ->get(['id', 'title', 'notice_date'])
+            ->map(fn (self $n) => ['id' => $n->id, 'title' => $n->title, 'date' => $n->notice_date?->format('d M Y')])->all());
+    }
+
     public function scopePublished($query)
     {
         return $query->where('status', 'published');
