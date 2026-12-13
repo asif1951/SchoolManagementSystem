@@ -463,12 +463,12 @@ onBeforeUnmount(() => {
                 <div class="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
 
                     <div class="text-left">
-                        <p class="anim-up inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-white ring-1 ring-white/20 backdrop-blur" style="animation-delay: 0.05s">
+                        <p class="anim-up inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-white ring-1 ring-white/20 backdrop-blur" style="animation-delay: 0.05s">
                             <span class="h-2 w-2 rounded-full bg-accent"></span>
                             Welcome to
                         </p>
 
-                        <h1 class="anim-up mt-4 sm:mt-5 text-3xl min-[400px]:text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] font-extrabold text-white leading-[1.1] tracking-tight" style="animation-delay: 0.15s">
+                        <h1 class="anim-up mt-4 sm:mt-5 text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-[1.1] tracking-tight" style="animation-delay: 0.15s">
                             {{ hero?.title || school?.name || 'Childhome Academy' }}
                         </h1>
 
@@ -476,7 +476,7 @@ onBeforeUnmount(() => {
 
                         <p
                             v-if="hero?.subtitle"
-                            class="anim-up mt-4 sm:mt-6 text-sm sm:text-base lg:text-lg xl:text-xl text-white/90 leading-relaxed max-w-xl"
+                            class="anim-up mt-4 sm:mt-6 text-sm sm:text-base text-white/90 leading-relaxed max-w-xl"
                             style="animation-delay: 0.3s"
                         >
                             {{ hero.subtitle }}
@@ -570,10 +570,10 @@ onBeforeUnmount(() => {
                                 </svg>
                             </div>
                             <div class="min-w-0">
-                                <p class="text-lg min-[400px]:text-xl sm:text-2xl lg:text-3xl font-extrabold text-[#0B376B] dark:text-white leading-none tabular-nums">
+                                <p class="text-2xl lg:text-3xl font-extrabold text-[#0B376B] dark:text-white leading-none tabular-nums">
                                     {{ counts[i] }}{{ stat.suffix }}
                                 </p>
-                                <p class="mt-1 text-[9px] min-[400px]:text-[10px] sm:text-xs lg:text-sm text-slate-600 dark:text-slate-200 font-medium leading-tight">
+                                <p class="mt-1 text-xs sm:text-[13px] text-slate-600 dark:text-slate-200 font-medium leading-tight">
                                     {{ stat.label }}
                                 </p>
                             </div>
@@ -611,18 +611,18 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div class="float-slow absolute bottom-0 right-0 sm:right-2 rounded-2xl bg-brand-dark px-3 sm:px-5 py-2.5 sm:py-4 text-white shadow-xl ring-1 ring-white/10">
-                            <p class="text-lg sm:text-2xl lg:text-3xl font-extrabold leading-none text-accent">{{ props.stats?.yearsOfExcellence ?? 0 }}+</p>
-                            <p class="mt-1 text-[9px] sm:text-xs font-medium text-white/90">Years of Excellence</p>
+                            <p class="text-2xl lg:text-3xl font-extrabold leading-none text-accent">{{ props.stats?.yearsOfExcellence ?? 0 }}+</p>
+                            <p class="mt-1 text-xs font-medium text-white/90">Years of Excellence</p>
                         </div>
                     </div>
 
                     <div class="order-1 lg:order-2">
-                        <p v-reveal class="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 sm:px-4 py-1.5 text-[11px] sm:text-sm font-bold text-[#0055B6] dark:text-[#60A5FA]">
+                        <p v-reveal class="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 sm:px-4 py-1.5 text-xs sm:text-[13px] font-bold text-[#0055B6] dark:text-[#60A5FA]">
                             <span class="h-2 w-2 rounded-full bg-accent"></span>
                             About Our School
                         </p>
 
-                        <h2 v-reveal="100" class="mt-3 sm:mt-4 text-xl min-[400px]:text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[#0B376B] dark:text-white leading-tight">
+                        <h2 v-reveal="100" class="mt-3 sm:mt-4 text-2xl sm:text-3xl font-extrabold text-[#0B376B] dark:text-white leading-tight">
                             {{ about?.title || 'Building a Better Future' }}
                             <span v-if="about?.subtitle" class="block text-[#0055B6] dark:text-[#60A5FA]">
                                 {{ about.subtitle }}
@@ -692,11 +692,11 @@ onBeforeUnmount(() => {
 
                 <div v-reveal class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 sm:gap-5 mb-8 sm:mb-10 lg:mb-12">
                     <div>
-                        <p class="inline-flex items-center gap-2 rounded-full bg-white dark:bg-slate-800 px-3 sm:px-4 py-1.5 text-[11px] sm:text-sm font-bold text-[#0055B6] dark:text-[#60A5FA] shadow-sm">
+                        <p class="inline-flex items-center gap-2 rounded-full bg-white dark:bg-slate-800 px-3 sm:px-4 py-1.5 text-xs sm:text-[13px] font-bold text-[#0055B6] dark:text-[#60A5FA] shadow-sm">
                             <span class="h-2 w-2 rounded-full bg-accent"></span>
                             Meet Our Team
                         </p>
-                        <h2 class="mt-3 sm:mt-4 text-xl min-[400px]:text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[#0B376B] dark:text-white leading-tight">
+                        <h2 class="mt-3 sm:mt-4 text-2xl sm:text-3xl font-extrabold text-[#0B376B] dark:text-white leading-tight">
                             Our Teachers &amp; Staff
                         </h2>
                         <p class="mt-1.5 sm:mt-2 text-sm sm:text-base text-slate-700 dark:text-slate-200">
@@ -852,11 +852,11 @@ onBeforeUnmount(() => {
 
             <div class="relative mx-auto max-w-[1200px]">
                 <div v-reveal class="mb-8 sm:mb-12 lg:mb-16 max-w-2xl">
-                    <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 sm:px-4 py-1.5 text-[11px] sm:text-sm font-bold text-accent ring-1 ring-white/15">
+                    <p class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 sm:px-4 py-1.5 text-xs sm:text-[13px] font-bold text-accent ring-1 ring-white/15">
                         <span class="h-2 w-2 rounded-full bg-accent"></span>
                         Our Strengths
                     </p>
-                    <h2 class="mt-3 sm:mt-4 text-xl min-[400px]:text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-tight">
+                    <h2 class="mt-3 sm:mt-4 text-2xl sm:text-3xl font-extrabold text-white leading-tight">
                         Why Choose {{ school?.name || 'Our School' }}?
                     </h2>
                     <p class="mt-3 sm:mt-4 text-sm sm:text-base text-white/85 leading-relaxed max-w-xl">
@@ -878,7 +878,7 @@ onBeforeUnmount(() => {
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="r.icon" />
                                 </svg>
                             </div>
-                            <h3 class="mt-4 sm:mt-5 text-sm sm:text-base lg:text-lg font-bold text-white leading-snug">{{ r.title }}</h3>
+                            <h3 class="mt-4 sm:mt-5 text-sm sm:text-base font-bold text-white leading-snug">{{ r.title }}</h3>
                             <p class="mt-1.5 sm:mt-2 text-xs sm:text-sm text-white/85 leading-relaxed">{{ r.text }}</p>
                             <span class="reason-line"></span>
                         </div>
@@ -903,7 +903,7 @@ onBeforeUnmount(() => {
                                 </span>
                                 <div>
                                     <p class="text-base sm:text-lg font-extrabold leading-none text-[#0B376B] dark:text-white">{{ props.stats?.students ?? 0 }}+</p>
-                                    <p class="mt-1 text-[10px] sm:text-xs font-medium text-slate-600 dark:text-slate-300">Happy students</p>
+                                    <p class="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">Happy students</p>
                                 </div>
                             </div>
                         </div>
@@ -920,7 +920,7 @@ onBeforeUnmount(() => {
                     <!-- ✅ Latest Notices -->
                     <div id="latest-notices-card" v-reveal="{ type: 'left' }" class="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 ring-1 ring-slate-100 dark:ring-slate-800 shadow-xl shadow-slate-200/60 dark:shadow-black/40 overflow-hidden flex flex-col">
                         <div class="flex items-center justify-between px-4 sm:px-5 lg:px-7 py-4 sm:py-5 gradient-brand">
-                            <h3 class="flex items-center gap-2.5 sm:gap-3 text-base sm:text-lg lg:text-xl font-bold text-white">
+                            <h3 class="flex items-center gap-2.5 sm:gap-3 text-base lg:text-lg font-bold text-white">
                                 <span class="flex h-9 sm:h-10 w-9 sm:w-10 items-center justify-center rounded-xl bg-white/15">
                                     <svg class="h-4 sm:h-5 w-4 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
@@ -928,7 +928,7 @@ onBeforeUnmount(() => {
                                 </span>
                                 Latest Notices
                             </h3>
-                            <p v-if="noticesMeta.total" class="text-[10px] sm:text-xs font-semibold text-white/85 whitespace-nowrap">
+                            <p v-if="noticesMeta.total" class="text-xs font-semibold text-white/85 whitespace-nowrap">
                                 {{ noticesMeta.from }}–{{ noticesMeta.to }} / {{ noticesMeta.total }}
                             </p>
                         </div>
@@ -952,11 +952,11 @@ onBeforeUnmount(() => {
                                         <p class="truncate text-xs sm:text-sm font-bold text-[#0B376B] dark:text-white transition group-hover:text-[#0055B6] dark:group-hover:text-[#60A5FA]">
                                             {{ notice.title }}
                                         </p>
-                                        <p v-if="notice.description" class="mt-0.5 line-clamp-1 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
+                                        <p v-if="notice.description" class="mt-0.5 line-clamp-1 text-xs text-slate-600 dark:text-slate-300">
                                             {{ notice.description }}
                                         </p>
                                     </div>
-                                    <p class="whitespace-nowrap pt-1 text-[10px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">
+                                    <p class="whitespace-nowrap pt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                                         {{ formatDate(notice.notice_date) }}
                                     </p>
                                 </button>
@@ -1030,7 +1030,7 @@ onBeforeUnmount(() => {
                     <!-- ✅ Upcoming Events -->
                     <div id="upcoming-events-card" v-reveal="{ type: 'right' }" class="rounded-2xl sm:rounded-3xl bg-white dark:bg-slate-900 ring-1 ring-slate-100 dark:ring-slate-800 shadow-xl shadow-slate-200/60 dark:shadow-black/40 overflow-hidden flex flex-col">
                         <div class="flex items-center justify-between px-4 sm:px-5 lg:px-7 py-4 sm:py-5 bg-accent">
-                            <h3 class="flex items-center gap-2.5 sm:gap-3 text-base sm:text-lg lg:text-xl font-bold text-[#1f2937]">
+                            <h3 class="flex items-center gap-2.5 sm:gap-3 text-base lg:text-lg font-bold text-[#1f2937]">
                                 <span class="flex h-9 sm:h-10 w-9 sm:w-10 items-center justify-center rounded-xl bg-white/50">
                                     <svg class="h-4 sm:h-5 w-4 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1038,7 +1038,7 @@ onBeforeUnmount(() => {
                                 </span>
                                 Upcoming Events
                             </h3>
-                            <p v-if="eventsMeta.total" class="text-[10px] sm:text-xs font-semibold text-[#1f2937]/80 whitespace-nowrap">
+                            <p v-if="eventsMeta.total" class="text-xs font-semibold text-[#1f2937]/80 whitespace-nowrap">
                                 {{ eventsMeta.from }}–{{ eventsMeta.to }} / {{ eventsMeta.total }}
                             </p>
                         </div>
@@ -1067,7 +1067,7 @@ onBeforeUnmount(() => {
 
                                             <span
                                                 v-if="eventImageCount(event) > 1"
-                                                class="absolute right-1 top-1 sm:right-1.5 sm:top-1.5 inline-flex items-center gap-0.5 sm:gap-1 rounded-full bg-black/65 px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[10px] font-bold text-white backdrop-blur-sm"
+                                                class="absolute right-1 top-1 sm:right-1.5 sm:top-1.5 inline-flex items-center gap-0.5 sm:gap-1 rounded-full bg-black/65 px-1 sm:px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm"
                                             >
                                                 <svg class="h-2 w-2 sm:h-2.5 sm:w-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14M14 8h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1076,10 +1076,10 @@ onBeforeUnmount(() => {
                                             </span>
 
                                             <div class="absolute left-0.5 top-0.5 sm:left-1.5 sm:top-1.5 flex flex-col items-center justify-center rounded-md bg-black/60 px-0.5 sm:px-1.5 py-0.5 text-white shadow-md backdrop-blur-sm">
-                                                <span class="text-[8px] sm:text-[10px] font-extrabold leading-none">
+                                                <span class="text-[10px] font-extrabold leading-none">
                                                     {{ eventDay(event.event_date) }}
                                                 </span>
-                                                <span class="text-[6px] sm:text-[8px] font-bold uppercase tracking-wider text-accent leading-none mt-0.5">
+                                                <span class="text-[10px] font-bold uppercase tracking-wider text-accent leading-none mt-0.5">
                                                     {{ eventMonth(event.event_date) }}
                                                 </span>
                                             </div>
@@ -1092,7 +1092,7 @@ onBeforeUnmount(() => {
                                             <span class="text-sm sm:text-xl font-extrabold leading-none">
                                                 {{ eventDay(event.event_date) }}
                                             </span>
-                                            <span class="mt-0.5 sm:mt-1 text-[8px] sm:text-[10px] font-bold uppercase tracking-wider text-accent">
+                                            <span class="mt-0.5 sm:mt-1 text-[10px] font-bold uppercase tracking-wider text-accent">
                                                 {{ eventMonth(event.event_date) }}
                                             </span>
                                         </div>
@@ -1106,7 +1106,7 @@ onBeforeUnmount(() => {
                                         <p class="truncate text-xs sm:text-sm font-bold text-[#0B376B] dark:text-white transition group-hover:text-[#0055B6] dark:group-hover:text-[#60A5FA]">
                                             {{ event.title }}
                                         </p>
-                                        <p v-if="event.location" class="mt-0.5 line-clamp-1 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
+                                        <p v-if="event.location" class="mt-0.5 line-clamp-1 text-xs text-slate-600 dark:text-slate-300">
                                             {{ event.location }}
                                             <span v-if="event.event_time">, {{ event.event_time }}</span>
                                         </p>
@@ -1192,11 +1192,11 @@ onBeforeUnmount(() => {
             <div class="mx-auto max-w-[1200px]">
                 <div v-reveal class="mb-6 sm:mb-8 lg:mb-10 flex flex-wrap items-end justify-between gap-3 sm:gap-4">
                     <div>
-                        <p class="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 sm:px-4 py-1.5 text-[11px] sm:text-sm font-bold text-[#0055B6] dark:text-[#60A5FA]">
+                        <p class="inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 sm:px-4 py-1.5 text-xs sm:text-[13px] font-bold text-[#0055B6] dark:text-[#60A5FA]">
                             <span class="h-2 w-2 rounded-full bg-accent"></span>
                             Gallery
                         </p>
-                        <h2 class="mt-3 sm:mt-4 text-xl min-[400px]:text-2xl sm:text-4xl lg:text-5xl font-extrabold text-[#0B376B] dark:text-white leading-tight">
+                        <h2 class="mt-3 sm:mt-4 text-2xl sm:text-3xl font-extrabold text-[#0B376B] dark:text-white leading-tight">
                             Life at Our School
                         </h2>
                     </div>
@@ -1226,7 +1226,7 @@ onBeforeUnmount(() => {
                         />
 
                         <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent pt-8 pb-2 sm:pb-3 px-2 sm:px-3 text-left">
-                            <p class="text-[10px] min-[400px]:text-xs sm:text-sm font-bold text-white truncate leading-tight drop-shadow-md">
+                            <p class="text-xs sm:text-sm font-bold text-white truncate leading-tight drop-shadow-md">
                                 {{ img.title }}
                             </p>
                         </div>
@@ -1365,16 +1365,16 @@ onBeforeUnmount(() => {
                             </svg>
                         </button>
 
-                        <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wide ring-1 ring-white/20">
+                        <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wide ring-1 ring-white/20">
                             <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
                             Notice
                         </span>
 
-                        <h3 class="mt-2.5 sm:mt-3 pr-10 text-base sm:text-xl lg:text-2xl font-extrabold leading-snug">
+                        <h3 class="mt-2.5 sm:mt-3 pr-10 text-lg sm:text-xl font-extrabold leading-snug">
                             {{ noticeModal.title }}
                         </h3>
 
-                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-white/85">
+                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-white/85">
                             <span v-if="noticeModal.notice_date" class="inline-flex items-center gap-1.5">
                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1443,16 +1443,16 @@ onBeforeUnmount(() => {
                             </svg>
                         </button>
 
-                        <span class="inline-flex items-center gap-2 rounded-full bg-white/60 px-3 py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wide ring-1 ring-black/10">
+                        <span class="inline-flex items-center gap-2 rounded-full bg-white/60 px-3 py-1 text-xs font-bold uppercase tracking-wide ring-1 ring-black/10">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#0055B6]"></span>
                             Event
                         </span>
 
-                        <h3 class="mt-2.5 sm:mt-3 pr-10 text-base sm:text-xl lg:text-2xl font-extrabold leading-snug">
+                        <h3 class="mt-2.5 sm:mt-3 pr-10 text-lg sm:text-xl font-extrabold leading-snug">
                             {{ eventModal.title }}
                         </h3>
 
-                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-[#1f2937]/80">
+                        <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#1f2937]/80">
                             <span v-if="eventModal.event_date" class="inline-flex items-center gap-1.5">
                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1582,7 +1582,7 @@ onBeforeUnmount(() => {
 
                 <div class="relative mt-3 sm:mt-4 max-w-[92vw] text-center" @click.stop>
                     <p class="truncate text-sm sm:text-base font-bold text-white">{{ eventLightbox.title }}</p>
-                    <p class="text-[11px] sm:text-xs text-white/80 mt-0.5">
+                    <p class="text-xs text-white/80 mt-0.5">
                         {{ eventLightbox.index + 1 }} / {{ eventLightbox.images.length }}
                     </p>
                 </div>
@@ -1612,7 +1612,7 @@ onBeforeUnmount(() => {
             <div v-reveal="{ type: 'zoom' }" class="relative mx-auto max-w-[1200px] overflow-hidden rounded-2xl sm:rounded-[2rem] gradient-brand px-5 sm:px-8 lg:px-12 py-10 sm:py-12 lg:py-16 text-center">
                 <div class="blob blob-b"></div>
                 <div class="relative">
-                    <h2 class="text-lg min-[400px]:text-xl sm:text-3xl lg:text-4xl font-extrabold text-white leading-tight">
+                    <h2 class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white leading-tight">
                         Want your child to learn with us?
                     </h2>
                     <p class="mx-auto mt-2.5 sm:mt-3 max-w-xl text-sm sm:text-base text-white/90">
