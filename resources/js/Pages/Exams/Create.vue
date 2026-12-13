@@ -9,7 +9,7 @@ const go = (params) => router.get(route('exam.create'), Object.fromEntries(Objec
 const tab = ref(props.config ? 'classes' : 'details')
 
 // ---- details ------------------------------------------------------------
-const blank = () => ({ academic_year: props.year, name: props.exam?.name ?? '', weight: props.exam?.weight ?? 0, sort_order: props.exam?.sort_order ?? props.exams.length + 1, is_final: props.exam?.is_final ?? false,
+const blank = () => ({ academic_year: props.year, name: props.exam?.name ?? '', weight: props.exam?.weight ?? 0, sort_order: props.exam?.sort_order ?? props.exams.length + 1, is_final: props.exam?.is_final ?? false, is_class_test: props.exam?.is_class_test ?? false,
     instructions: props.exam?.instructions ?? '', shares: Object.fromEntries((props.exam?.shares ?? []).map((s) => [s.exam, s.percent])), starts_on: props.exam?.starts_on ?? '', ends_on: props.exam?.ends_on ?? '', class_ids: props.exam?.class_ids ? [...props.exam.class_ids] : [] })
 const form = useForm(blank())
 const saveDetails = () => {
@@ -18,7 +18,7 @@ const saveDetails = () => {
 }
 const all = computed({ get: () => form.class_ids.length === props.classes.length && props.classes.length > 0, set: (v) => { form.class_ids = v ? props.classes.map((c) => c.id) : [] } })
 
-const otherExams = computed(() => props.exams.filter((e) => e.id !== props.exam?.id))
+const otherExams = computed(() => props.exams.filter((e) => e.id !== props.exam?.id && !e.is_class_test))
 const ownShare = computed(() => Math.round((100 - Object.values(form.shares).reduce((n, v) => n + (Number(v) || 0), 0)) * 100) / 100)
 
 // ---- class configuration ---------------------------------------------------
@@ -30,8 +30,9 @@ const addPart = (s) => { const free = activeTypes.value.find((x) => !s.parts.som
 const total = (s) => (s.parts.length ? s.parts.reduce((n, p) => n + (Number(p.full) || 0), 0) : 100)
 const others = computed(() => props.classes.filter((c) => props.exam?.class_ids.includes(c.id) && c.id !== props.config?.class_id))
 const busy = ref(false)
+const allExams = ref(true)
 const saveConfig = () => router.put(route('exam.config', props.exam.id), {
-    class_id: props.config.class_id, copy_to: copyTo.value,
+    class_id: props.config.class_id, copy_to: copyTo.value, all_exams: !props.exam.is_class_test && allExams.value,
     subjects: subjects.value.map((s) => ({ id: s.id, date: s.date || null, starts_at: s.starts_at || null, ends_at: s.ends_at || null, parts: s.parts })),
 }, { preserveScroll: true, preserveState: true, onStart: () => { busy.value = true }, onFinish: () => { busy.value = false } })
 
@@ -69,11 +70,12 @@ const removeType = (x) => router.delete(route('exam.types.destroy', x.id), keep)
                 <label><span class="field-label">Order in lists</span><input v-model="form.sort_order" type="number" min="0" class="field"></label>
                 <label><span class="field-label">Starts</span><input v-model="form.starts_on" type="date" class="field"></label>
                 <label><span class="field-label">Ends</span><input v-model="form.ends_on" type="date" class="field" :min="form.starts_on"></label>
-                <label class="flex items-center gap-2 text-sm sm:col-span-3"><input v-model="form.is_final" type="checkbox"> This is the final exam (promotion uses its result)</label>
+                <label class="flex items-center gap-2 text-sm sm:col-span-3"><input v-model="form.is_final" type="checkbox" :disabled="form.is_class_test"> This is the final exam (promotion uses its result)</label>
+                <label class="flex items-center gap-2 text-sm sm:col-span-3"><input v-model="form.is_class_test" type="checkbox" @change="form.is_class_test && (form.is_final = false)"> This is a class test (shown in Student Performance, never added to an exam result)</label>
                 <label class="sm:col-span-3"><span class="field-label">Instructions printed on admit cards</span><textarea v-model="form.instructions" rows="3" maxlength="1000" class="field" /></label>
                 <p class="text-xs text-slate-500 sm:col-span-3">The exam dates also appear in the Academic Calendar.</p>
             </div>
-            <fieldset v-if="otherExams.length" class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <fieldset v-if="otherExams.length && !form.is_class_test" class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                 <legend class="px-1 text-sm font-semibold">Add marks of other exams to this result</legend>
                 <p class="mb-3 text-sm text-slate-500 dark:text-slate-400">Give the percentage each exam adds, subject by subject; grade and position follow the combined marks. Leave all empty for a result of this exam alone.</p>
                 <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -125,6 +127,7 @@ const removeType = (x) => router.delete(route('exam.types.destroy', x.id), keep)
                         <p class="my-1 text-xs text-slate-500">Dates and mark parts are copied for the subjects each class also has.</p>
                         <div class="grid grid-cols-2 gap-1 sm:grid-cols-4"><label v-for="c in others" :key="c.id" class="flex items-center gap-2"><input v-model="copyTo" type="checkbox" :value="c.id">{{ c.label }}</label></div>
                     </details>
+                    <label v-if="!exam.is_class_test" class="mt-3 flex items-start gap-2 text-sm"><input v-model="allExams" type="checkbox" class="mt-0.5"> <span>Use these full and pass marks in <b>every exam of {{ year }}</b> (half yearly, final …). Class tests are not touched; dates stay with this exam.</span></label>
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         <button type="button" class="btn btn-primary" :disabled="busy" @click="saveConfig">Save dates and marks</button>
                         <a :href="route('exam.routine.print', { exam: exam.id, classes: [config.class_id, ...copyTo] })" target="_blank" rel="noopener" class="btn" title="Opens the saved routine as a page you can print or save as PDF">

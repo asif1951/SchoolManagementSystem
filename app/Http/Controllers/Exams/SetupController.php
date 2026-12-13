@@ -45,7 +45,7 @@ class SetupController extends Controller
         return Inertia::render('Exams/List', [
             'years' => $years, 'filters' => ['year' => $year, 'status' => $status, 'search' => $search],
             'exams' => $exams->map(fn ($e) => [
-                'id' => $e->id, 'name' => $e->name, 'status' => $e->status, 'adds' => collect($e->shares)->map(fn ($s) => ($exams->firstWhere('id', $s['exam'])?->name ?? Exam::find($s['exam'])?->name) . ' ' . $s['percent'] . '%')->implode(', '), 'is_final' => (bool) $e->is_final,
+                'id' => $e->id, 'name' => $e->name, 'status' => $e->status, 'is_class_test' => $e->is_class_test, 'adds' => collect($e->shares)->map(fn ($s) => ($exams->firstWhere('id', $s['exam'])?->name ?? Exam::find($s['exam'])?->name) . ' ' . $s['percent'] . '%')->implode(', '), 'is_final' => (bool) $e->is_final,
                 'starts_on' => $e->starts_on?->toDateString(), 'ends_on' => $e->ends_on?->toDateString(),
                 'classes' => (int) ($classes[$e->id]->n ?? 0), 'processed' => (int) ($classes[$e->id]->processed ?? 0), 'published' => (int) ($classes[$e->id]->published ?? 0), 'marks' => (int) ($marks[$e->id] ?? 0),
             ])->all(),
@@ -78,8 +78,8 @@ class SetupController extends Controller
         return Inertia::render('Exams/Create', [
             'years' => $years, 'year' => $year,
             'exam' => $exam ? ['id' => $exam->id, 'name' => $exam->name, 'status' => $exam->status, 'weight' => (float) $exam->weight, 'sort_order' => $exam->sort_order, 'is_final' => (bool) $exam->is_final,
-                'instructions' => $exam->instructions, 'starts_on' => $exam->starts_on?->toDateString(), 'ends_on' => $exam->ends_on?->toDateString(), 'class_ids' => $mine->pluck('id')->all(), 'shares' => $exam->shares ?? []] : null,
-            'exams' => Exam::forYear($year)->ordered()->get(['id', 'name']),
+                'instructions' => $exam->instructions, 'starts_on' => $exam->starts_on?->toDateString(), 'ends_on' => $exam->ends_on?->toDateString(), 'class_ids' => $mine->pluck('id')->all(), 'shares' => $exam->shares ?? [], 'is_class_test' => $exam->is_class_test] : null,
+            'exams' => Exam::forYear($year)->ordered()->get(['id', 'name', 'is_class_test']),
             'classes' => $this->classOptions($all), 'config' => $config,
             'types' => ExamComponentType::orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'code', 'sort_order', 'is_active']),
             'scales' => GradingScale::with('rows')->orderBy('name')->get()->map(fn ($s) => ['id' => $s->id, 'name' => $s->name, 'is_default' => $s->is_default,
@@ -100,8 +100,9 @@ class SetupController extends Controller
             'sort_order' => ['nullable', 'integer', 'between:0,65000'],
             'is_final' => ['required', 'boolean'],
             'instructions' => ['nullable', 'string', 'max:1000'],
+            'is_class_test' => ['sometimes', 'boolean'],
             'shares' => ['sometimes', 'array', 'max:20'],
-            'shares.*.exam' => ['required', 'integer', 'distinct', Rule::exists('exams', 'id')->where('academic_year', $year), Rule::notIn([$exam?->id])],
+            'shares.*.exam' => ['required', 'integer', 'distinct', Rule::exists('exams', 'id')->where('academic_year', $year)->where('is_class_test', false), Rule::notIn([$exam?->id])],
             'shares.*.percent' => ['required', 'numeric', 'gt:0', 'lt:100'],
             'starts_on' => ['nullable', 'date_format:Y-m-d'],
             'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on', 'required_with:starts_on'],
@@ -117,6 +118,12 @@ class SetupController extends Controller
         $d['sort_order'] = $d['sort_order'] ?? 0;
         $changed = false;
 
+        // a class test is neither a final exam nor a result that other exams are added to
+        if ($d['is_class_test'] ?? $exam->is_class_test) {
+            $d['is_final'] = false;
+            $d['shares'] = [];
+        }
+
         if (array_key_exists('shares', $d)) {
             $new = collect($d['shares'])->map(fn ($s) => ['exam' => (int) $s['exam'], 'percent' => round((float) $s['percent'], 2)])->sortBy('exam')->values();
             $new->sum('percent') < 100 || $this->fail('The other exams must add up to less than 100%: this exam needs a share too.', 'shares');
@@ -127,7 +134,7 @@ class SetupController extends Controller
 
         $exam->forceFill($d)->save();
         $changed && DB::table('exam_classes')->where('exam_id', $exam->id)->whereNotNull('processed_at')->update(['stale' => true]);
-
+        $exam->wasChanged('is_class_test') && Exam::markStale($exam);
         // one final exam a year: promotion reads it
         if ($exam->is_final) {
             Exam::forYear($exam->academic_year)->where('id', '!=', $exam->id)->update(['is_final' => false]);
@@ -150,6 +157,26 @@ class SetupController extends Controller
 
         $now = now();
         DB::table('exam_classes')->insertOrIgnore(array_map(fn ($id) => ['exam_id' => $exam->id, 'class_id' => $id, 'created_at' => $now, 'updated_at' => $now], array_values(array_diff($classIds, $have))));
+        $exam->is_class_test || $this->takeParts($exam, array_values(array_diff($classIds, $have)));
+    }
+
+    /** a class joining an exam gets the mark parts and pass marks it already has in the year's other exams */
+    private function takeParts(Exam $exam, array $classIds): void
+    {
+        $others = Exam::forYear($exam->academic_year)->where('id', '!=', $exam->id)->where('is_class_test', false)->pluck('id');
+        $now = now();
+
+        foreach ($classIds as $classId) {
+            $source = DB::table('exam_papers')->whereIn('exam_id', $others)->where('class_id', $classId)->max('exam_id');
+
+            if (! $source) {
+                continue;
+            }
+
+            DB::table('exam_papers')->insert(DB::table('exam_papers')->where('exam_id', $source)->where('class_id', $classId)->get()
+                ->map(fn ($p) => ['exam_id' => $exam->id, 'class_id' => $classId, 'subject_id' => $p->subject_id, 'component_type_id' => $p->component_type_id,
+                    'full_marks' => $p->full_marks, 'pass_marks' => $p->pass_marks, 'sort_order' => $p->sort_order, 'created_at' => $now, 'updated_at' => $now])->all());
+        }
     }
 
     public function store(Request $request)
@@ -219,7 +246,7 @@ class SetupController extends Controller
     {
         $user = $this->need($request, 'exams.manage');
         $d = $request->validate([
-            'class_id' => ['required', 'integer'], 'copy_to' => ['array', 'max:300'], 'copy_to.*' => ['integer'],
+            'class_id' => ['required', 'integer'], 'copy_to' => ['array', 'max:300'], 'copy_to.*' => ['integer'], 'all_exams' => ['sometimes', 'boolean'],
             'subjects' => ['required', 'array', 'max:60'], 'subjects.*.id' => ['required', 'integer', 'distinct'],
             'subjects.*.date' => ['nullable', 'date_format:Y-m-d'], 'subjects.*.starts_at' => ['nullable', 'date_format:H:i'], 'subjects.*.ends_at' => ['nullable', 'date_format:H:i'],
             'subjects.*.parts' => ['array', 'max:10'],
@@ -249,7 +276,14 @@ class SetupController extends Controller
             }
         }
 
-        DB::transaction(function () use ($exam, $d, $targets, $source, $user) {
+        // the same parts and pass marks in the year's other exams (never to or from a class test)
+        $others = ($d['all_exams'] ?? false) && ! $exam->is_class_test
+            ? Exam::forYear((string) $exam->academic_year)->where('id', '!=', $exam->id)->where('is_class_test', false)->ordered()->get()
+            : collect();
+        $kept = [];
+        $reached = [];
+
+        DB::transaction(function () use ($exam, $d, $targets, $source, $user, $others, &$kept, &$reached) {
             $now = now();
 
             foreach ($targets as $class) {
@@ -263,35 +297,77 @@ class SetupController extends Controller
                     }
 
                     $key = ['exam_id' => $exam->id, 'class_id' => $class->id, 'subject_id' => $s['id']];
-                    $old = DB::table('exam_papers')->where($key)->orderBy('component_type_id')->get(['component_type_id', 'full_marks', 'pass_marks'])
-                        ->map(fn ($p) => [(int) $p->component_type_id, (float) $p->full_marks, (float) $p->pass_marks])->all();
-                    $new = collect($s['parts'] ?? [])->sortBy('component')->map(fn ($p) => [(int) $p['component'], (float) $p['full'], (float) $p['pass']])->values()->all();
-
-                    if ($old !== $new) {
-                        // changing the parts or full marks under entered marks would silently change results; pass marks may be changed
-                        $shape = fn (array $parts) => array_map(fn ($p) => [$p[0], $p[1]], $parts);
-                        $shape($old) !== $shape($new) && DB::table('exam_marks')->where($key)->exists()
-                            && $this->fail("Marks are already entered for a subject of {$this->label($class)}: its mark parts and full marks cannot change (pass marks can).", 'subjects');
-                        DB::table('exam_classes')->where('exam_id', $exam->id)->where('class_id', $class->id)->whereNotNull('published_at')->exists()
-                            && $this->fail("The result of {$this->label($class)} is published: unpublish it before changing marks or pass marks.", 'subjects');
-                        DB::table('exam_papers')->where($key)->delete();
-
-                        foreach (array_values($s['parts'] ?? []) as $i => $p) {
-                            DB::table('exam_papers')->insert($key + ['component_type_id' => $p['component'], 'full_marks' => $p['full'], 'pass_marks' => $p['pass'], 'sort_order' => $i, 'created_at' => $now, 'updated_at' => $now]);
-                        }
-                    }
+                    $why = $this->writeParts($key, $s['parts'] ?? []);
+                    $why && $this->fail($why === 'published'
+                        ? "The result of {$this->label($class)} is published: unpublish it before changing marks or pass marks."
+                        : "Marks are already entered for a subject of {$this->label($class)}: its mark parts and full marks cannot change (pass marks can).", 'subjects');
 
                     empty($s['date']) ? DB::table('exam_schedules')->where($key)->delete()
                         : DB::table('exam_schedules')->updateOrInsert($key, ['date' => $s['date'], 'starts_at' => $s['starts_at'] ?? null, 'ends_at' => $s['ends_at'] ?? null, 'created_at' => $now, 'updated_at' => $now]);
+
+                    foreach ($others as $other) {
+                        if (! DB::table('exam_classes')->where('exam_id', $other->id)->where('class_id', $class->id)->exists()) {
+                            continue;
+                        }
+
+                        // one that cannot be changed is left as it is and named
+                        $this->writeParts(['exam_id' => $other->id] + $key, $s['parts'] ?? []) ? $kept[$other->name] = true : $reached[$other->name] = true;
+                    }
                 }
 
                 Exam::markStale($exam, [$class->id]);
+
+                foreach ($others as $other) {
+                    Exam::markStale($other, [$class->id]);
+                }
             }
 
             AuditLog::record($exam, 'exam.configured', ['classes' => $targets->pluck('id')->values()->all()], $user->id);
         });
 
-        return back()->with('success', 'Saved for ' . $targets->count() . ($targets->count() === 1 ? ' class.' : ' classes.'));
+        $message = 'Saved for ' . $targets->count() . ($targets->count() === 1 ? ' class.' : ' classes.')
+            . ($reached ? ' Same marks and pass marks in: ' . implode(', ', array_keys($reached)) . '.' : '');
+
+        return $kept
+            ? back()->with('error', $message . ' Some subjects were not changed in ' . implode(', ', array_keys($kept)) . ' (marks already entered or result published).')
+            : back()->with('success', $message);
+    }
+
+    /**
+     * The mark parts of one subject of one class in one exam. Changing parts or full marks under entered marks would
+     * silently change results, so only pass marks may change then, and nothing once published.
+     *
+     * @param  array{exam_id:int,class_id:int,subject_id:int}  $key
+     * @return string|null why it was left as it was
+     */
+    private function writeParts(array $key, array $parts): ?string
+    {
+        $old = DB::table('exam_papers')->where($key)->orderBy('component_type_id')->get(['component_type_id', 'full_marks', 'pass_marks'])
+            ->map(fn ($p) => [(int) $p->component_type_id, (float) $p->full_marks, (float) $p->pass_marks])->all();
+        $new = collect($parts)->sortBy('component')->map(fn ($p) => [(int) $p['component'], (float) $p['full'], (float) $p['pass']])->values()->all();
+
+        if ($old === $new) {
+            return null;
+        }
+
+        if (DB::table('exam_classes')->where('exam_id', $key['exam_id'])->where('class_id', $key['class_id'])->whereNotNull('published_at')->exists()) {
+            return 'published';
+        }
+
+        $shape = fn (array $x) => array_map(fn ($p) => [$p[0], $p[1]], $x);
+
+        if ($shape($old) !== $shape($new) && DB::table('exam_marks')->where($key)->exists()) {
+            return 'marks';
+        }
+
+        $now = now();
+        DB::table('exam_papers')->where($key)->delete();
+
+        foreach (array_values($parts) as $i => $p) {
+            DB::table('exam_papers')->insert($key + ['component_type_id' => $p['component'], 'full_marks' => $p['full'], 'pass_marks' => $p['pass'], 'sort_order' => $i, 'created_at' => $now, 'updated_at' => $now]);
+        }
+
+        return null;
     }
 
     /** subjects limited to different study groups may share a time */

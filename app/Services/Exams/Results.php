@@ -191,7 +191,7 @@ class Results
             return [];
         }
 
-        return Exam::forYear((string) $exam->academic_year)->whereIn('id', $wanted->keys())->ordered()->get()->map(function ($source) use ($wanted, $class, $studentIds) {
+        return Exam::forYear((string) $exam->academic_year)->whereIn('id', $wanted->keys())->where('is_class_test', false)->ordered()->get()->map(function ($source) use ($wanted, $class, $studentIds) {
             $marks = [];
             $absent = [];
 

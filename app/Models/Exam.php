@@ -9,7 +9,7 @@ class Exam extends Model
 {
     public const STATUSES = ['draft', 'open', 'closed'];
 
-    protected $fillable = ['academic_year', 'name', 'weight', 'sort_order', 'status', 'starts_on', 'ends_on', 'is_final', 'instructions', 'shares'];
+    protected $fillable = ['academic_year', 'name', 'weight', 'sort_order', 'status', 'starts_on', 'ends_on', 'is_final', 'instructions', 'shares', 'is_class_test'];
 
     protected $casts = [
         'weight'     => 'decimal:2',
@@ -18,6 +18,7 @@ class Exam extends Model
         'starts_on'  => 'date',
         'ends_on'    => 'date',
         'shares'     => 'array',
+        'is_class_test' => 'boolean',
     ];
 
     protected static function booted(): void

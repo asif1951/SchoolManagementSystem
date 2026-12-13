@@ -602,4 +602,30 @@ class ExamModuleTest extends TestCase
         $this->assertEquals(0, DB::table('exam_papers')->where('exam_id', $exam->id)->value('pass_marks'));
         $put(100, 0)->assertSessionHasErrors();
     }
+
+    public function test_pass_marks_set_once_apply_to_every_exam_but_not_to_class_tests(): void
+    {
+        $half = $this->exam();
+        $post = fn (string $name, array $over = []) => $this->actingAs($this->admin)->post('/exam', $this->payload(['name' => $name] + $over))->assertSessionHasNoErrors();
+        $post('Annual', ['is_final' => true]);
+        $post('Class Test 1', ['is_class_test' => true]);
+        $annual = Exam::where('name', 'Annual')->firstOrFail();
+        $test = Exam::where('name', 'Class Test 1')->firstOrFail();
+        [$cq, $mcq] = [ExamComponentType::where('code', 'CQ')->value('id'), ExamComponentType::where('code', 'MCQ')->value('id')];
+        $parts = fn (Exam $e) => DB::table('exam_papers')->where('exam_id', $e->id)->where('subject_id', $this->math)->orderBy('component_type_id')->pluck('pass_marks')->map(fn ($v) => (int) $v)->all();
+
+        $this->put("/exam/{$half->id}/config", ['class_id' => $this->class->id, 'all_exams' => true,
+            'subjects' => [['id' => $this->math, 'parts' => [['component' => $cq, 'full' => 70, 'pass' => 23], ['component' => $mcq, 'full' => 30, 'pass' => 10]]]]])->assertSessionHasNoErrors();
+
+        $this->assertSame([23, 10], $parts($half));
+        $this->assertSame([23, 10], $parts($annual));
+        $this->assertSame([], $parts($test));
+
+        // an exam made later starts with the same marks
+        $post('Second Term');
+        $this->assertSame([23, 10], $parts(Exam::where('name', 'Second Term')->firstOrFail()));
+
+        // a class test cannot be added to a result
+        $this->put("/exam/{$annual->id}", ['name' => 'Annual', 'weight' => 0, 'is_final' => true, 'class_ids' => [$this->class->id], 'shares' => [['exam' => $test->id, 'percent' => 20]]])->assertSessionHasErrors();
+    }
 }
