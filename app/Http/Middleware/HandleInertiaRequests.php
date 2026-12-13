@@ -61,6 +61,7 @@ class HandleInertiaRequests extends Middleware
             // ✅ Global school settings
             'school' => [
                 'name'         => $school?->school_name ?? config('app.name', 'School'),
+                'name_bn'      => $school?->school_name_bn,
                 'motto'        => $school?->school_motto,
                 'eiin'         => $school?->eiin,
                 'institution_code' => $school?->institution_code,

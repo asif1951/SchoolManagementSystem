@@ -113,12 +113,12 @@ class WebsiteSettingsTest extends TestCase
     {
         $this->get("/")->assertInertia(fn ($page) => $page->where("school.eiin", null)->where("latestNotices", []));
 
-        $this->save(["eiin" => "123456", "institution_code" => "4567", "established_year" => 2009])->assertSessionHasNoErrors();
+        $this->save(["eiin" => "123456", "institution_code" => "4567", "established_year" => 2009, "school_name_bn" => "ব্লু বার্ড স্কুল"])->assertSessionHasNoErrors();
         \App\Models\Notice::create(["title" => "Old notice", "notice_date" => "2026-01-05", "status" => "published"]);
         \App\Models\Notice::create(["title" => "New notice", "notice_date" => "2026-02-05", "status" => "published"]);
         \App\Models\Notice::create(["title" => "Not yet", "notice_date" => "2026-03-05", "status" => "draft"]);
 
-        $this->get("/")->assertInertia(fn ($page) => $page->where("school.eiin", "123456")->where("school.institution_code", "4567")
+        $this->get("/")->assertInertia(fn ($page) => $page->where("school.eiin", "123456")->where("school.institution_code", "4567")->where("school.name_bn", "ব্লু বার্ড স্কুল")
             ->where("school.established_year", fn ($year) => (int) $year === 2009)
             ->has("latestNotices", 2)->where("latestNotices.0.title", "New notice")->where("latestNotices.1.title", "Old notice"));
     }

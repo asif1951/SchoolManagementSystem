@@ -21,6 +21,7 @@ class WebsiteSetting extends Model
     protected $fillable = [
         // School Info
         'school_name',
+        'school_name_bn',
         'school_motto',
         'established_year',
         'eiin',

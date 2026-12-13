@@ -29,6 +29,7 @@ class WebsiteSettingsController extends Controller
         $validated = $request->validate([
             // School Info
             'school_name'        => 'required|string|max:255',
+            'school_name_bn'     => 'nullable|string|max:255',
             'school_motto'       => 'nullable|string|max:255',
             'established_year'   => 'nullable|integer|min:1800|max:2100',
             'eiin'               => 'nullable|string|max:30',

@@ -11,6 +11,11 @@ const school = computed(() => page.props.school ?? {})
 const schoolName = computed(() => school.value.name ?? 'School Management')
 const schoolLogo = computed(() => (school.value.logo ? `/storage/${school.value.logo}` : null))
 const logoBroken = ref(false)
+// one phone number and one email beside the name
+const contacts = computed(() => [
+    { label: 'Call Us', value: school.value.phone, href: `tel:${String(school.value.phone ?? '').replace(/\s+/g, '')}`, icon: 'M3 5a2 2 0 012-2h3.3a1 1 0 011 .7l1.5 4.5a1 1 0 01-.5 1.2l-2.3 1.1a11 11 0 005.5 5.5l1.1-2.3a1 1 0 011.2-.5l4.5 1.5a1 1 0 01.7 1V19a2 2 0 01-2 2h-1C9.7 21 3 14.3 3 6V5z' },
+    { label: 'Email Us', value: school.value.email, href: `mailto:${school.value.email}`, icon: 'M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+].filter((c) => c.value))
 const user = computed(() => page.props.auth?.user)
 const isStaff = computed(() => !!user.value?.role && user.value.role !== 'user')
 
@@ -49,16 +54,14 @@ onBeforeUnmount(() => {
     clearInterval(timer)
 })
 
-const pill = 'inline-flex h-9 items-center justify-center rounded-full px-4 text-sm font-semibold transition'
-const outline = `${pill} border border-slate-200 bg-white text-[#0055B6] hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-[#60A5FA] dark:hover:bg-slate-700`
-const solid = `${pill} bg-[#0055B6] text-white hover:bg-[#0B376B] dark:bg-[#1883DB] dark:hover:bg-[#0055B6]`
+const quiet = 'whitespace-nowrap font-semibold text-white/85 transition hover:text-[#F5B82E]'
 </script>
 
 <template>
     <div class="contents">
         <!-- TOP STRIP: notices, school numbers, online apply -->
-        <div class="bg-[#082a52] text-white dark:bg-slate-950 dark:border-b dark:border-slate-800">
-            <div class="mx-auto flex max-w-[1320px] flex-col gap-x-6 gap-y-1 px-3 py-1.5 text-xs sm:px-6 lg:flex-row lg:items-center lg:px-8">
+        <div class="relative z-[60] bg-[#082a52] text-white dark:bg-slate-950 dark:border-b dark:border-slate-800">
+            <div class="mx-auto flex max-w-[1320px] flex-col gap-x-6 gap-y-1 px-3 py-1.5 text-xs sm:px-6 sm:text-[13px] lg:flex-row lg:items-center lg:px-8">
                 <div class="flex min-w-0 flex-1 items-center gap-3" @mouseenter="paused = true" @mouseleave="paused = false">
                     <span class="shrink-0 rounded bg-[#F5B82E] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#082a52]">Notice</span>
                     <div class="relative h-5 min-w-0 flex-1 overflow-hidden" aria-live="off">
@@ -73,44 +76,52 @@ const solid = `${pill} bg-[#0055B6] text-white hover:bg-[#0B376B] dark:bg-[#1883
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 lg:justify-end">
                     <span v-for="[label, value] in facts" :key="label" class="whitespace-nowrap text-white/65">{{ label }}: <b class="font-semibold text-white">{{ value || '—' }}</b></span>
                     <Link href="/admission" class="whitespace-nowrap rounded-full bg-[#F5B82E] px-3 py-1 font-bold text-[#082a52] transition hover:brightness-110">Online Apply</Link>
+                    <span class="ml-auto flex items-center gap-3 lg:ml-0 lg:border-l lg:border-white/20 lg:pl-4">
+                        <template v-if="user && isStaff">
+                            <Link :href="route('dashboard')" :class="quiet">Dashboard</Link>
+                            <button type="button" :class="quiet" @click="logout">Logout</button>
+                        </template>
+                        <span v-else-if="user" class="relative" data-menu>
+                            <button type="button" :class="quiet" :aria-expanded="open === 'user'" @click="open = open === 'user' ? null : 'user'">{{ user.name }} ▾</button>
+                            <span v-if="open === 'user'" class="absolute right-0 top-full mt-2 block w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                                <Link :href="route('profile.edit')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800">Profile</Link>
+                                <button type="button" class="block w-full px-4 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20" @click="logout">Logout</button>
+                            </span>
+                        </span>
+                        <template v-else>
+                            <Link :href="route('login')" :class="quiet">Login</Link>
+                            <Link :href="route('register')" :class="quiet">Register</Link>
+                        </template>
+                        <button type="button" class="flex h-6 w-6 items-center justify-center rounded-full border border-white/30 text-[#F5B82E] transition hover:bg-white/10 dark:text-indigo-200" :aria-label="theme === 'dark' ? 'Use light mode' : 'Use dark mode'" :title="theme === 'dark' ? 'Light mode' : 'Dark mode'" @click="toggleTheme">
+                            <svg v-if="theme === 'dark'" class="h-3 w-3" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" /></svg>
+                            <svg v-else class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+                        </button>
+                    </span>
                 </div>
             </div>
         </div>
 
         <!-- SCHOOL NAME ROW (on a phone it carries the menu and stays on top) -->
         <header class="sticky top-0 z-50 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:static lg:z-[60]">
-            <div class="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-3 px-3 sm:h-20 sm:px-6 lg:px-8">
+            <div class="mx-auto flex min-h-[3.75rem] max-w-[1320px] items-center justify-between gap-3 px-3 py-1.5 sm:px-6 lg:min-h-[4.75rem] lg:px-8">
                 <Link href="/" class="flex min-w-0 items-center gap-3" @click="closeAll">
-                    <img v-if="schoolLogo && !logoBroken" :src="schoolLogo" alt="" class="h-11 w-11 shrink-0 rounded-full object-contain sm:h-14 sm:w-14" @error="logoBroken = true">
-                    <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0055B6] text-xl font-bold text-white sm:h-14 sm:w-14">{{ schoolName.charAt(0) }}</span>
+                    <img v-if="schoolLogo && !logoBroken" :src="schoolLogo" alt="" class="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12 lg:h-14 lg:w-14" @error="logoBroken = true">
+                    <span v-else class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0055B6] text-xl font-bold text-white sm:h-12 sm:w-12 lg:h-14 lg:w-14">{{ schoolName.charAt(0) }}</span>
                     <span class="min-w-0">
-                        <span class="block truncate text-base font-extrabold text-[#0B376B] dark:text-white sm:text-2xl">{{ schoolName }}</span>
-                        <span v-if="school.motto" class="block truncate text-[11px] text-slate-500 dark:text-slate-400 sm:text-sm">{{ school.motto }}</span>
+                        <span class="block text-base font-extrabold leading-tight text-[#0B376B] dark:text-white sm:text-xl lg:text-2xl">{{ schoolName }}</span>
+                        <span v-if="school.name_bn" lang="bn" class="block text-[13px] font-semibold leading-snug text-slate-700 dark:text-slate-300 sm:text-sm lg:text-[15px]">{{ school.name_bn }}</span>
+                        <span v-else-if="school.motto" class="block text-[11px] leading-snug text-slate-500 dark:text-slate-400 sm:text-[13px]">{{ school.motto }}</span>
                     </span>
                 </Link>
 
                 <div class="flex shrink-0 items-center gap-2">
-                    <button type="button" class="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-amber-500 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-200 dark:hover:bg-slate-700" :aria-label="theme === 'dark' ? 'Use light mode' : 'Use dark mode'" :title="theme === 'dark' ? 'Light mode' : 'Dark mode'" @click="toggleTheme">
-                        <svg v-if="theme === 'dark'" class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" /></svg>
-                        <svg v-else class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
-                    </button>
-
-                    <div class="hidden items-center gap-2 sm:flex">
-                        <template v-if="user && isStaff">
-                            <Link :href="route('dashboard')" :class="solid">Dashboard</Link>
-                            <button type="button" :class="outline" @click="logout">Logout</button>
-                        </template>
-                        <div v-else-if="user" class="relative" data-menu>
-                            <button type="button" :class="outline" :aria-expanded="open === 'user'" @click="open = open === 'user' ? null : 'user'">{{ user.name }} ▾</button>
-                            <div v-if="open === 'user'" class="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-                                <Link :href="route('profile.edit')" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800">Profile</Link>
-                                <button type="button" class="block w-full px-4 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20" @click="logout">Logout</button>
-                            </div>
-                        </div>
-                        <template v-else>
-                            <Link :href="route('login')" :class="outline">Login</Link>
-                            <Link :href="route('register')" :class="solid">Register</Link>
-                        </template>
+                    <div class="hidden items-center gap-8 lg:flex">
+                        <a v-for="c in contacts" :key="c.label" :href="c.href" class="group flex items-center gap-2.5" :aria-label="`${c.label}: ${c.value}`">
+                            <span class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#F5B82E] text-[#0055B6] transition group-hover:bg-[#0055B6] group-hover:text-white dark:text-[#93C5FD]">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path :d="c.icon" /></svg>
+                            </span>
+                            <span class="text-[15px] font-semibold text-[#0B376B] dark:text-white">{{ c.value }}</span>
+                        </a>
                     </div>
 
                     <button type="button" class="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-[#0055B6] dark:border-slate-700 dark:text-[#60A5FA] lg:hidden" :aria-expanded="mobile" aria-label="Menu" @click="mobile = !mobile">
@@ -132,27 +143,23 @@ const solid = `${pill} bg-[#0055B6] text-white hover:bg-[#0B376B] dark:bg-[#1883
                         </div>
                     </div>
                 </template>
-                <div class="mt-2 flex flex-wrap gap-2 border-t border-slate-200 pt-3 dark:border-slate-800 sm:hidden">
-                    <template v-if="user">
-                        <Link v-if="isStaff" :href="route('dashboard')" :class="solid">Dashboard</Link>
-                        <Link v-else :href="route('profile.edit')" :class="solid">Profile</Link>
-                        <button type="button" :class="outline" @click="logout">Logout</button>
-                    </template>
-                    <template v-else>
-                        <Link :href="route('login')" :class="outline">Login</Link>
-                        <Link :href="route('register')" :class="solid">Register</Link>
-                    </template>
-                </div>
             </nav>
         </header>
+
+        <div v-if="contacts.length" class="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 border-b border-slate-200 bg-slate-50 px-3 py-1 text-[13px] dark:border-slate-800 dark:bg-slate-900 lg:hidden">
+            <a v-for="c in contacts" :key="c.label" :href="c.href" class="flex min-w-0 items-center gap-2 font-semibold text-[#0B376B] dark:text-slate-200">
+                <svg class="h-4 w-4 shrink-0 text-[#0055B6] dark:text-[#93C5FD]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path :d="c.icon" /></svg>
+                <span class="break-all">{{ c.value }}</span>
+            </a>
+        </div>
 
         <!-- MENU BAR (large screens): stays on top while the page scrolls -->
         <nav class="sticky top-0 z-50 hidden bg-[#0B376B] shadow-md dark:border-b dark:border-slate-800 dark:bg-slate-900 lg:block" aria-label="Main">
             <ul class="mx-auto flex max-w-[1320px] items-stretch justify-between px-4 xl:px-8">
                 <li v-for="(m, i) in menu" :key="m.label" class="relative" data-menu @mouseenter="open = m.items ? m.label : null" @mouseleave="open = null" @focusout="onFocusOut">
-                    <Link v-if="!m.items" :href="m.href" class="flex h-11 items-center border-b-[3px] px-2 text-sm font-semibold text-white transition hover:bg-white/10 xl:px-4" :class="page.url.split('?')[0] === m.href ? 'border-[#F5B82E]' : 'border-transparent'">{{ m.label }}</Link>
+                    <Link v-if="!m.items" :href="m.href" class="flex h-11 items-center border-b-[3px] px-2 text-sm font-semibold text-white transition hover:bg-white/10 xl:px-4 xl:text-[15px]" :class="page.url.split('?')[0] === m.href ? 'border-[#F5B82E]' : 'border-transparent'">{{ m.label }}</Link>
                     <template v-else>
-                        <button type="button" class="flex h-11 items-center gap-1 border-b-[3px] px-2 text-sm font-semibold text-white transition hover:bg-white/10 xl:px-4" :class="open === m.label ? 'border-[#F5B82E] bg-white/10' : 'border-transparent'" :aria-expanded="open === m.label" @click="open = m.label">
+                        <button type="button" class="flex h-11 items-center gap-1 border-b-[3px] px-2 text-sm font-semibold text-white transition hover:bg-white/10 xl:px-4 xl:text-[15px]" :class="open === m.label ? 'border-[#F5B82E] bg-white/10' : 'border-transparent'" :aria-expanded="open === m.label" @click="open = m.label">
                             {{ m.label }}
                             <svg class="h-3.5 w-3.5 opacity-70 transition" :class="open === m.label && 'rotate-180'" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
                         </button>

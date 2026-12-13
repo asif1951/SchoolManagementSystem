@@ -13,6 +13,7 @@ const page = usePage();
 // Keep original values for comparison
 const original = {
     school_name:       props.settings?.school_name ?? '',
+    school_name_bn:    props.settings?.school_name_bn ?? '',
     school_motto:      props.settings?.school_motto ?? '',
     established_year:  props.settings?.established_year ?? '',
     eiin:              props.settings?.eiin ?? '',
@@ -35,6 +36,7 @@ const original = {
 const form = useForm({
     // School Information
     school_name:        original.school_name,
+    school_name_bn:     original.school_name_bn,
     school_motto:       original.school_motto,
     established_year:   original.established_year,
     eiin:               original.eiin,
@@ -66,6 +68,7 @@ const form = useForm({
 // Human-readable field labels for toast
 const fieldLabels = {
     school_name:        'School Name',
+    school_name_bn:     'School Name (Bangla)',
     school_motto:       'School Motto',
     established_year:   'Established Year',
     eiin:               'EIIN',
@@ -107,7 +110,7 @@ const showToast = (message, type = 'success') => say(message, type);
 // ✅ WATCH FOR FIELD CHANGES → SHOW TOAST
 // ============================================================
 const watchedFields = [
-    'school_name', 'school_motto', 'established_year', 'eiin', 'institution_code', 'short_description',
+    'school_name', 'school_name_bn', 'school_motto', 'established_year', 'eiin', 'institution_code', 'short_description',
     'phone', 'alternative_phone', 'email', 'address', 'office_hours', 'google_maps_url',
     'facebook_url', 'youtube_url', 'instagram_url', 'linkedin_url',
     'footer_description', 'footer_copyright',
@@ -273,6 +276,13 @@ const submit = () => {
                                 <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">Institution Code</label>
                                 <input v-model="form.institution_code" type="text" maxlength="30" placeholder="e.g. 4567" class="w-full rounded-xl border border-slate-200 bg-white/70 px-4 py-2.5 sm:py-3 text-sm text-slate-700 shadow-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:focus:ring-blue-900/40" />
                                 <p v-if="form.errors.institution_code" class="mt-1 text-xs text-red-500">{{ form.errors.institution_code }}</p>
+                            </div>
+
+                            <div class="lg:col-span-2">
+                                <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">School Name in Bangla</label>
+                                <input v-model="form.school_name_bn" type="text" maxlength="255" placeholder="যেমন: চাইল্ডহোম একাডেমি, সিলেট" class="w-full rounded-xl border border-slate-200 bg-white/70 px-4 py-2.5 sm:py-3 text-sm text-slate-700 shadow-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:focus:ring-blue-900/40" />
+                                <p class="mt-1.5 text-[11px] text-slate-400">Shown under the English name at the top of the website.</p>
+                                <p v-if="form.errors.school_name_bn" class="mt-1 text-xs text-red-500">{{ form.errors.school_name_bn }}</p>
                             </div>
 
                             <!-- School Motto -->
