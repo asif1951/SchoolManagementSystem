@@ -81,6 +81,7 @@ Route::post('/contact', [ContactMessageController::class, 'store'])
     ->name('contact.store');
 
 Route::get('/about', [PublicAboutController::class, 'index'])->name('about');
+Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'show'])->name('vision-mission');
 
 // QR verification page — unguessable token, rate limited, minimal data.
 Route::get('/student/{token}/verify', [StudentController::class, 'verify'])
@@ -169,6 +170,9 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
 
         Route::get('/about-school', [WebsiteAboutController::class, 'edit'])->name('about-school');
         Route::post('/about-school', [WebsiteAboutController::class, 'update'])->name('about-school.update');
+
+        Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'edit'])->name('vision-mission');
+        Route::post('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'update'])->name('vision-mission.update');
 
         Route::get('/events', [WebsiteEventController::class, 'index'])->name('events');
         Route::post('/events', [WebsiteEventController::class, 'store'])->name('events.store');

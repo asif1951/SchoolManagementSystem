@@ -42,9 +42,9 @@ class WebsiteAboutController extends Controller
             'about_description' => 'nullable|string|max:5000',
             'about_image'       => 'nullable|file|image|max:20480',
             'school_history'    => 'nullable|string|max:5000',
-            'mission'           => 'nullable|string|max:2000',
-            'vision'            => 'nullable|string|max:2000',
-            'core_values'       => 'nullable|string|max:2000',
+            'mission'           => 'nullable|string|max:5000',
+            'vision'            => 'nullable|string|max:5000',
+            'core_values'       => 'nullable|string|max:5000',
         ]);
 
         $about = WebsiteAbout::current();

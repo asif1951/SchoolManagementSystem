@@ -344,6 +344,7 @@ const navigation = [
             { name: 'Website Settings', icon: 'website-settings', route: '/website-management/settings' },
             { name: 'Home Page', icon: 'home-page', route: '/website-management/home-page' },
             { name: 'About School', icon: 'about-school', route: '/website-management/about-school' },
+            { name: 'Vision & Mission', icon: 'about-school', route: '/website-management/vision-mission' },
             { name: 'Notices', icon: 'notices', route: '/website-management/notices' },
             { name: 'Events', icon: 'events', route: '/website-management/events' },
             { name: 'Achievements', icon: 'events', route: '/website-management/achievements' },

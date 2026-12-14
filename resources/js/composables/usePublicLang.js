@@ -48,6 +48,7 @@ const bn = {
     'Achievement': 'অর্জন', 'View Details': 'বিস্তারিত দেখুন', 'Search achievements...': 'অর্জন খুঁজুন...', 'All years': 'সব বছর', 'Showing': 'দেখানো হচ্ছে', 'of': '/', 'Photos': 'টি ছবি', 'Grid': 'গ্রিড', 'List': 'তালিকা',
     'No achievement found.': 'কোনো অর্জন পাওয়া যায়নি।', 'No achievement has been added yet.': 'এখনো কোনো অর্জন যুক্ত হয়নি।', 'More achievements': 'আরও অর্জন', 'All achievements': 'সব অর্জন',
     'Previous': 'আগের', 'Next': 'পরের', 'Close': 'বন্ধ করুন', 'Home': 'হোম',
+    'Our Vision': 'আমাদের ভিশন', 'Our Mission': 'আমাদের মিশন', 'Core Values': 'মূল মূল্যবোধ', 'Related pages': 'সম্পর্কিত পাতা', 'This page will be written soon.': 'এই পাতাটি শিগগিরই লেখা হবে।',
     // footer
     'Quick Links': 'প্রয়োজনীয় লিংক', 'Follow Us': 'আমাদের অনুসরণ করুন', 'Social links will appear here once added.': 'সোশ্যাল লিংক যুক্ত করলে এখানে দেখাবে।',
     'All Rights Reserved.': 'সর্বস্বত্ব সংরক্ষিত।', 'Developed By': 'নির্মাণে',

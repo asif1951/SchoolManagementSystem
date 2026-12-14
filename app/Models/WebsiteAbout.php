@@ -14,6 +14,7 @@ class WebsiteAbout extends Model
         'school_history',
         'mission',
         'vision',
+        'vision_image',
         'core_values',
     ];
 
