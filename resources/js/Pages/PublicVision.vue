@@ -15,6 +15,7 @@ const related = [
     { label: 'Our Vision & Mission', href: '/vision-mission', here: true },
     { label: 'About Us', href: '/about' },
     { label: 'Achievements', href: '/achievements' },
+    { label: 'Campus Tour', href: '/campus-tour' },
     { label: 'Contact', href: '/contact' },
 ]
 const box = 'rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900'

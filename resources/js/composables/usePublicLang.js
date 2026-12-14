@@ -49,6 +49,7 @@ const bn = {
     'No achievement found.': 'কোনো অর্জন পাওয়া যায়নি।', 'No achievement has been added yet.': 'এখনো কোনো অর্জন যুক্ত হয়নি।', 'More achievements': 'আরও অর্জন', 'All achievements': 'সব অর্জন',
     'Previous': 'আগের', 'Next': 'পরের', 'Close': 'বন্ধ করুন', 'Home': 'হোম',
     'Our Vision': 'আমাদের ভিশন', 'Our Mission': 'আমাদের মিশন', 'Core Values': 'মূল মূল্যবোধ', 'Related pages': 'সম্পর্কিত পাতা', 'This page will be written soon.': 'এই পাতাটি শিগগিরই লেখা হবে।',
+    'Search places...': 'জায়গা খুঁজুন...', 'All': 'সব', 'Campus': 'ক্যাম্পাস', 'Classroom': 'শ্রেণিকক্ষ', 'Laboratory': 'ল্যাবরেটরি', 'Office': 'অফিস', 'Other': 'অন্যান্য', 'Take a look': 'ঘুরে দেখুন', 'Video': 'ভিডিও', 'Watch video': 'ভিডিও দেখুন', 'Show photos': 'ছবি দেখুন', 'No place found.': 'কোনো জায়গা পাওয়া যায়নি।', 
     // footer
     'Quick Links': 'প্রয়োজনীয় লিংক', 'Follow Us': 'আমাদের অনুসরণ করুন', 'Social links will appear here once added.': 'সোশ্যাল লিংক যুক্ত করলে এখানে দেখাবে।',
     'All Rights Reserved.': 'সর্বস্বত্ব সংরক্ষিত।', 'Developed By': 'নির্মাণে',

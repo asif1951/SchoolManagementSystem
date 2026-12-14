@@ -81,6 +81,7 @@ Route::post('/contact', [ContactMessageController::class, 'store'])
     ->name('contact.store');
 
 Route::get('/about', [PublicAboutController::class, 'index'])->name('about');
+Route::get('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'show'])->name('campus-tour');
 Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'show'])->name('vision-mission');
 
 // QR verification page — unguessable token, rate limited, minimal data.
@@ -173,6 +174,11 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
 
         Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'edit'])->name('vision-mission');
         Route::post('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'update'])->name('vision-mission.update');
+
+        Route::get('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'index'])->name('campus-tour');
+        Route::post('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'store'])->name('campus-tour.store');
+        Route::post('/campus-tour/{place}', [\App\Http\Controllers\CampusTourController::class, 'update'])->name('campus-tour.update');
+        Route::delete('/campus-tour/{place}', [\App\Http\Controllers\CampusTourController::class, 'destroy'])->name('campus-tour.destroy');
 
         Route::get('/events', [WebsiteEventController::class, 'index'])->name('events');
         Route::post('/events', [WebsiteEventController::class, 'store'])->name('events.store');
