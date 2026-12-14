@@ -53,8 +53,7 @@ class WebsiteAboutController extends Controller
             if ($about->about_image && Storage::disk('public')->exists($about->about_image)) {
                 Storage::disk('public')->delete($about->about_image);
             }
-            $validated['about_image'] = $request->file('about_image')
-                ->store('website/about', 'public');
+            $validated['about_image'] = \App\Support\Picture::store($request->file('about_image'), 'website/about');
         } else {
             unset($validated['about_image']);
         }

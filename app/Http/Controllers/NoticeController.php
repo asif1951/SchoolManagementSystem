@@ -43,8 +43,7 @@ class NoticeController extends Controller
         $validated = $this->validateNotice($request);
 
         if ($request->hasFile('attachment')) {
-            $validated['attachment'] = $request->file('attachment')
-                ->store('website/notices', 'public');
+            $validated['attachment'] = \App\Support\Picture::store($request->file('attachment'), 'website/notices');
         }
 
         $validated['featured'] = $request->boolean('featured');
@@ -64,8 +63,7 @@ class NoticeController extends Controller
             if ($notice->attachment && Storage::disk('public')->exists($notice->attachment)) {
                 Storage::disk('public')->delete($notice->attachment);
             }
-            $validated['attachment'] = $request->file('attachment')
-                ->store('website/notices', 'public');
+            $validated['attachment'] = \App\Support\Picture::store($request->file('attachment'), 'website/notices');
         } else {
             unset($validated['attachment']);
         }

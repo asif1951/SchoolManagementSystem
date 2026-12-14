@@ -44,6 +44,10 @@ const bn = {
     'Teachers will appear here once added from the admin panel.': 'অ্যাডমিন প্যানেল থেকে শিক্ষক যুক্ত করলে এখানে দেখাবে।',
     'Statistics': 'পরিসংখ্যান', 'At a glance our organization': 'এক নজরে আমাদের প্রতিষ্ঠান', 'Students': 'শিক্ষার্থী', 'Teachers': 'শিক্ষক', 'Classes': 'শ্রেণি', 'Years': 'বছর',
     'Visitor Counter': 'ভিজিটর সংখ্যা', 'Today': 'আজ', 'This Week': 'এই সপ্তাহে', 'This Month': 'এই মাসে', 'This Year': 'এই বছরে', 'Total': 'মোট',
+    // achievements
+    'Achievement': 'অর্জন', 'Search achievements...': 'অর্জন খুঁজুন...', 'All years': 'সব বছর', 'Showing': 'দেখানো হচ্ছে', 'of': '/', 'Photos': 'টি ছবি', 'Grid': 'গ্রিড', 'List': 'তালিকা',
+    'No achievement found.': 'কোনো অর্জন পাওয়া যায়নি।', 'No achievement has been added yet.': 'এখনো কোনো অর্জন যুক্ত হয়নি।', 'More achievements': 'আরও অর্জন', 'All achievements': 'সব অর্জন',
+    'Previous': 'আগের', 'Next': 'পরের', 'Close': 'বন্ধ করুন', 'Home': 'হোম',
     // footer
     'Quick Links': 'প্রয়োজনীয় লিংক', 'Follow Us': 'আমাদের অনুসরণ করুন', 'Social links will appear here once added.': 'সোশ্যাল লিংক যুক্ত করলে এখানে দেখাবে।',
     'All Rights Reserved.': 'সর্বস্বত্ব সংরক্ষিত।', 'Developed By': 'নির্মাণে',

@@ -1,9 +1,12 @@
 import '../css/app.css';
 import './bootstrap';
 import { installSearchableSelects } from './searchable-select';
+import { shrinkPictures } from './lib/shrinkPictures';
 
 // every dropdown in the system can be typed into (see searchable-select.js)
 installSearchableSelects();
+// photos are made small before they are uploaded, on every page
+shrinkPictures();
 
 // ============================================================
 // ✅ EARLY THEME INIT — before Vue mounts

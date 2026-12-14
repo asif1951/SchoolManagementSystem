@@ -346,6 +346,7 @@ const navigation = [
             { name: 'About School', icon: 'about-school', route: '/website-management/about-school' },
             { name: 'Notices', icon: 'notices', route: '/website-management/notices' },
             { name: 'Events', icon: 'events', route: '/website-management/events' },
+            { name: 'Achievements', icon: 'events', route: '/website-management/achievements' },
             { name: 'Contact Information', icon: 'contact-info', route: '/website-management/contact-info' },
             { name: 'Messages', icon: 'messages', route: '/website-management/messages' },
         ]

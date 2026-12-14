@@ -53,8 +53,7 @@ class WebsiteEventController extends Controller
         $validated = $this->validateEvent($request);
 
         if ($request->hasFile('event_image')) {
-            $validated['event_image'] = $request->file('event_image')
-                ->store('website/events', 'public');
+            $validated['event_image'] = \App\Support\Picture::store($request->file('event_image'), 'website/events');
         }
 
         WebsiteEvent::create($validated);
@@ -76,8 +75,7 @@ class WebsiteEventController extends Controller
             if ($event->event_image && Storage::disk('public')->exists($event->event_image)) {
                 Storage::disk('public')->delete($event->event_image);
             }
-            $validated['event_image'] = $request->file('event_image')
-                ->store('website/events', 'public');
+            $validated['event_image'] = \App\Support\Picture::store($request->file('event_image'), 'website/events');
         } else {
             unset($validated['event_image']);
         }

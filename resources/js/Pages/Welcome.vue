@@ -4,6 +4,7 @@ import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import PublicNavbar from '@/Components/PublicNavbar.vue'
 import PublicFooter from '@/Components/PublicFooter.vue'
 import HomeBox from '@/Components/Home/HomeBox.vue'
+import AchievementCard from '@/Components/Achievements/Card.vue'
 import VerticalTicker from '@/Components/Home/VerticalTicker.vue'
 import { useTheme } from '@/composables/useTheme'
 import { usePublicLang } from '@/composables/usePublicLang'
@@ -21,6 +22,7 @@ const props = defineProps({
     teachersCount:  { type: Number, default: 0 },
     stats:          { type: Object, default: () => ({}) },
     galleries:      { type: Object, default: () => ({ data: [], meta: {} }) },
+    achievements:   { type: Array,  default: () => [] },
 })
 
 const page = usePage()
@@ -286,14 +288,12 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                     <section>
                         <div :class="heading">
                             <h2 :class="headingText">🏆 {{ t('Achievements') }}</h2>
-                            <button type="button" :class="more">{{ t('View All') }} »</button>
+                            <Link href="/achievements" :class="more">{{ t('View All') }} »</Link>
                         </div>
-                        <div class="grid gap-3 sm:grid-cols-3">
-                            <article v-for="i in 3" :key="i" :class="card">
-                                <div class="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-[#dbe4f5] to-[#c3d2ee] text-4xl dark:from-slate-800 dark:to-slate-700">🏆</div>
-                                <div class="p-3"><h3 class="truncate text-sm font-semibold">{{ t('Achievement title') }}</h3><button type="button" :class="more" class="mt-1">{{ t('Read More') }} →</button></div>
-                            </article>
+                        <div v-if="achievements.length" class="grid gap-3 sm:grid-cols-3">
+                            <AchievementCard v-for="a in achievements" :key="a.id" :item="a" compact />
                         </div>
+                        <p v-else :class="card" class="p-4 text-sm text-slate-500">{{ t('No achievement has been added yet.') }}</p>
                     </section>
 
                     <section>

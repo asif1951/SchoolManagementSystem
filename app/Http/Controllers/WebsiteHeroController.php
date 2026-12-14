@@ -85,8 +85,7 @@ class WebsiteHeroController extends Controller
                 Storage::disk('public')->delete($hero->hero_image);
             }
 
-            $validated['hero_image'] = $request->file('hero_image')
-                ->store('website/hero', 'public');
+            $validated['hero_image'] = \App\Support\Picture::store($request->file('hero_image'), 'website/hero');
 
             Log::info('Hero image uploaded', [
                 'path' => $validated['hero_image'],

@@ -67,6 +67,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::get('/teachers', [TeacherController::class, 'publicIndex'])->name('teachers');
 
+Route::get('/achievements', [\App\Http\Controllers\PublicAchievementController::class, 'index'])->name('achievements');
+Route::get('/achievements/{achievement}', [\App\Http\Controllers\PublicAchievementController::class, 'show'])->whereNumber('achievement')->name('achievements.show');
+
 Route::get('/result', [\App\Http\Controllers\Exams\PublicController::class, 'index'])->name('result');
 Route::post('/result/fetch', [\App\Http\Controllers\Exams\PublicController::class, 'fetch'])
     ->middleware('throttle:10,1')
@@ -171,6 +174,11 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/events', [WebsiteEventController::class, 'store'])->name('events.store');
         Route::post('/events/{event}', [WebsiteEventController::class, 'update'])->name('events.update');
         Route::delete('/events/{event}', [WebsiteEventController::class, 'destroy'])->name('events.destroy');
+
+        Route::get('/achievements', [\App\Http\Controllers\AchievementController::class, 'index'])->name('achievements');
+        Route::post('/achievements', [\App\Http\Controllers\AchievementController::class, 'store'])->name('achievements.store');
+        Route::post('/achievements/{achievement}', [\App\Http\Controllers\AchievementController::class, 'update'])->name('achievements.update');
+        Route::delete('/achievements/{achievement}', [\App\Http\Controllers\AchievementController::class, 'destroy'])->name('achievements.destroy');
 
         Route::get('/contact-info', [WebsiteContactController::class, 'edit'])->name('contact-info');
         Route::post('/contact-info', [WebsiteContactController::class, 'update'])->name('contact-info.update');

@@ -145,6 +145,14 @@ Demo data (adds to the current school, safe to repeat): `php artisan db:seed --c
 
 Tests: `php artisan test --filter=Teaching`
 
+## Achievements and pictures
+
+Website Management -> **Achievements** adds an achievement with up to 12 photos; the public pages are `/achievements` and
+the three latest are on the home page. Every photo of any size is made small in the browser before upload
+(`resources/js/lib/shrinkPictures.js`); website pictures are shrunk again on the server (`App\Support\Picture`).
+
+Tests: `php artisan test --filter=Achievement`
+
 ## Class Test
 
 Sidebar → **Class Test**. A teacher picks a class and subject of their own, a name, date and full marks, and writes the
