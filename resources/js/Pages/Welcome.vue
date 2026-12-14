@@ -13,6 +13,7 @@ import { usePublicLang } from '@/composables/usePublicLang'
 const BangladeshMap = defineAsyncComponent(() => import('@/Components/Home/BangladeshMap.vue'))
 
 const props = defineProps({
+    chairman: { type: Object, default: null },
     canLogin:       { type: Boolean, default: false },
     canRegister:    { type: Boolean, default: false },
     laravelVersion: { type: String,  required: true },
@@ -266,7 +267,17 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                 <div class="grid content-start gap-4 sm:grid-cols-2 lg:col-span-4 lg:flex lg:flex-col">
                     <HomeBox v-for="m in messages" :key="m.role" :title="t(m.heading)">
-                        <div class="flex gap-3 p-3">
+                        <!-- what the office has written for the chairman -->
+                        <div v-if="m.role === 'Chairman' && chairman" class="flex gap-3 p-3">
+                            <img v-if="chairman.photo" :src="storage(chairman.photo)" :alt="chairman.name" loading="lazy" decoding="async" class="h-20 w-16 shrink-0 rounded-md border-2 border-[#e8b949] object-cover">
+                            <div class="min-w-0">
+                                <p class="break-words text-sm font-bold text-slate-900 dark:text-white">{{ chairman.name }}</p>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-[#92700f] dark:text-[#e8b949]">{{ t(m.role) }}</p>
+                                <p v-if="chairman.excerpt" class="mt-1 line-clamp-3 break-words border-l-2 border-[#e8b949] pl-2 text-xs italic text-slate-600 dark:text-slate-300">{{ chairman.excerpt }}</p>
+                                <Link href="/honorable-chairman" :class="more" class="mt-1 inline-block">{{ t('Read More') }} →</Link>
+                            </div>
+                        </div>
+                        <div v-else class="flex gap-3 p-3">
                             <span class="flex h-20 w-16 shrink-0 items-center justify-center rounded-md border-2 border-[#e8b949] bg-slate-100 text-slate-400 dark:bg-slate-800">
                                 <svg class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
                             </span>
@@ -274,7 +285,8 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                                 <p class="text-sm font-bold text-slate-900 dark:text-white">{{ t(`${m.role}'s name`) }}</p>
                                 <p class="text-[11px] font-bold uppercase tracking-wider text-[#92700f] dark:text-[#e8b949]">{{ t(m.role) }}</p>
                                 <p class="mt-1 border-l-2 border-[#e8b949] pl-2 text-xs italic text-slate-600 dark:text-slate-300">{{ t(`The ${m.role.toLowerCase()}'s message will be added here.`) }}</p>
-                                <button type="button" :class="more" class="mt-1">{{ t('Read More') }} →</button>
+                                <Link v-if="m.role === 'Chairman'" href="/honorable-chairman" :class="more" class="mt-1 inline-block">{{ t('Read More') }} →</Link>
+                                <button v-else type="button" :class="more" class="mt-1">{{ t('Read More') }} →</button>
                             </div>
                         </div>
                     </HomeBox>

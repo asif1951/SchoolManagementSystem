@@ -81,6 +81,7 @@ Route::post('/contact', [ContactMessageController::class, 'store'])
     ->name('contact.store');
 
 Route::get('/about', [PublicAboutController::class, 'index'])->name('about');
+Route::get('/honorable-chairman', [\App\Http\Controllers\ChairmanController::class, 'show'])->name('chairman');
 Route::get('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'show'])->name('campus-tour');
 Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'show'])->name('vision-mission');
 
@@ -179,6 +180,9 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'store'])->name('campus-tour.store');
         Route::post('/campus-tour/{place}', [\App\Http\Controllers\CampusTourController::class, 'update'])->name('campus-tour.update');
         Route::delete('/campus-tour/{place}', [\App\Http\Controllers\CampusTourController::class, 'destroy'])->name('campus-tour.destroy');
+
+        Route::get('/chairman', [\App\Http\Controllers\ChairmanController::class, 'edit'])->name('chairman');
+        Route::post('/chairman', [\App\Http\Controllers\ChairmanController::class, 'update'])->name('chairman.update');
 
         Route::get('/events', [WebsiteEventController::class, 'index'])->name('events');
         Route::post('/events', [WebsiteEventController::class, 'store'])->name('events.store');

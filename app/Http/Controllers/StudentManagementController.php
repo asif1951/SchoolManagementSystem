@@ -165,7 +165,7 @@ class StudentManagementController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('studentPhoto')) {
-            $photoPath = $request->file('studentPhoto')->store('students', 'public');
+            $photoPath = \App\Support\Picture::store($request->file('studentPhoto'), 'students', 1000);
         }
 
         $attributes = [
@@ -267,7 +267,7 @@ class StudentManagementController extends Controller
             if ($student->student_photo && Storage::disk('public')->exists($student->student_photo)) {
                 Storage::disk('public')->delete($student->student_photo);
             }
-            $photoPath = $request->file('studentPhoto')->store('students', 'public');
+            $photoPath = \App\Support\Picture::store($request->file('studentPhoto'), 'students', 1000);
         }
 
         $student->update([

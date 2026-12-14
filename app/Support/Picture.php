@@ -17,6 +17,11 @@ final class Picture
 
     private const QUALITY = 86;
 
+    /** a file bigger than this is encoded again, a little lighter, down to a floor the eye does not notice */
+    private const TARGET_BYTES = 900 * 1024;
+
+    private const MIN_QUALITY = 76;
+
     /** a picture already this small, in size and pixels, is not encoded a second time */
     private const SMALL_BYTES = 450 * 1024;
 
@@ -62,6 +67,12 @@ final class Picture
         $webp = function_exists('imagewebp');
         $webp ? imagewebp($target, null, self::QUALITY) : ($type === IMAGETYPE_PNG ? imagepng($target, null, 8) : imagejpeg($target, null, self::QUALITY));
         $bytes = (string) ob_get_clean();
+
+        for ($quality = self::QUALITY - 5; $webp && strlen($bytes) > self::TARGET_BYTES && $quality >= self::MIN_QUALITY; $quality -= 5) {
+            ob_start();
+            imagewebp($target, null, $quality);
+            $bytes = (string) ob_get_clean();
+        }
 
         $name = $directory . '/' . Str::random(32) . '.' . ($webp ? 'webp' : ($type === IMAGETYPE_PNG ? 'png' : 'jpg'));
         Storage::disk('public')->put($name, $bytes);

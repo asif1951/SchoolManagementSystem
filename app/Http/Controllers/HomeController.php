@@ -233,6 +233,7 @@ class HomeController extends Controller
             'teachersCount' => count($teachers),
 
             'achievements' => \App\Models\Achievement::latestForHome(),
+            'chairman' => \App\Models\LeaderMessage::chairmanForHome(),
 
             // ✅ Paginated galleries { data, meta }
             'galleries' => $galleries,
