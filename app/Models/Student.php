@@ -208,6 +208,7 @@ class Student extends Model
         return array_filter([
             'marks'            => max($count('exam_marks'), $count('results')),
             'ledger entries'   => $count('journal_lines'),
+            'class test marks' => $count('class_test_marks'),
             'attendance days'  => $count('attendance_records') + $count('attendances'),
             'leave applications' => $count('student_leaves'),
             // raised fees, and payments kept from the earlier fee screens

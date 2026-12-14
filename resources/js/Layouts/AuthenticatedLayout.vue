@@ -235,6 +235,7 @@ const navigation = [
             { name: 'Periods & Days', icon: 'classes', route: '/routine/periods', ability: 'routine.manage' },
         ]
     },
+    { name: 'Class Test', icon: 'results', route: '/class-tests', ability: ['classtest.own', 'classtest.manage'] },
     { name: 'Homework', icon: 'classes', route: '/homework', ability: ['homework.own', 'homework.manage'] },
     {
         name: 'Teaching Plan',

@@ -1,6 +1,6 @@
 <script setup>
 import Frame from '@/Components/Homework/Frame.vue'
-import { button, empty, field, label, panel } from '@/Components/Homework/ui'
+import { button, empty, field, label, panel } from '@/lib/ui'
 import Pager from '@/Components/Pager.vue'
 import { useFilters } from '@/composables/useFilters'
 import { Link, router } from '@inertiajs/vue3'

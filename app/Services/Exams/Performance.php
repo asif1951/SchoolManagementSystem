@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\DB;
  */
 class Performance
 {
+    /** the id under which the teachers' class tests appear beside the exams */
+    public const CLASS_TESTS = 0;
+
     public function __construct(private Results $results, private Calculator $attendance)
     {
     }
@@ -51,17 +54,24 @@ class Performance
         }
 
         $attendance = $this->attendance->students(['from' => $from, 'to' => $to, 'class_ids' => [$class->id], 'student_ids' => $students->pluck('id')->all()]);
+        $classTests = $exams->contains('id', self::CLASS_TESTS) ? $this->classTests($class, $students->pluck('id')->all(), $from, $to) : [];
         // each exam is worked out once for the whole class
-        $sheets = $exams->map(function ($exam) use ($class) {
+        $sheets = $exams->where('id', '!=', self::CLASS_TESTS)->map(function ($exam) use ($class) {
             $data = $this->results->compute($exam, $class, false, true);
 
             return ['exam' => $exam, 'highest' => $data['highest'], 'rows' => collect($data['rows'])->keyBy('id')];
         });
 
-        return $students->map(function ($student) use ($attendance, $sheets) {
+        return $students->map(function ($student) use ($attendance, $sheets, $classTests) {
             $tests = [];
             $got = 0.0;
             $full = 0.0;
+
+            if ($mine = $classTests[$student->id] ?? null) {
+                $tests[] = $mine;
+                $got += $mine['total'];
+                $full += $mine['full'];
+            }
 
             foreach ($sheets as $sheet) {
                 $subjects = [];
@@ -95,6 +105,53 @@ class Performance
                 'attendance' => $this->days($attendance[$student->id] ?? null), 'tests' => $tests,
                 'total' => round($got, 2), 'full' => round($full, 2), 'percent' => $full > 0 ? round($got / $full * 100, 1) : null,
             ];
+        })->all();
+    }
+
+    /**
+     * The class tests of the date range that these students have a mark (or an absence) in, gathered into one block.
+     *
+     * @return array<int,array<string,mixed>> student id => the block
+     */
+    private function classTests(SchoolClass $class, array $studentIds, string $from, string $to): array
+    {
+        $tests = DB::table('class_tests as t')->join('subjects as s', 's.id', '=', 't.subject_id')->where('t.class_id', $class->id)
+            ->whereBetween('t.date', [$from, $to])->orderBy('t.date')->orderBy('t.id')->get(['t.id', 't.title', 't.date', 't.full_marks', 's.name as subject'])->keyBy('id');
+
+        if ($tests->isEmpty()) {
+            return [];
+        }
+
+        $highest = DB::table('class_test_marks')->whereIn('class_test_id', $tests->keys()->all())->groupBy('class_test_id')->selectRaw('class_test_id, MAX(marks) top')->pluck('top', 'class_test_id');
+        $marks = DB::table('class_test_marks')->whereIn('class_test_id', $tests->keys()->all())->whereIn('student_id', $studentIds)->get()->groupBy('student_id');
+        $scale = \App\Models\ResultPolicy::forYear((string) $class->academic_year)->scale()->load('rows');
+
+        return $marks->map(function ($mine) use ($tests, $highest, $scale) {
+            $mine = $mine->keyBy('class_test_id');
+            $subjects = [];
+            $got = 0.0;
+            $full = 0.0;
+
+            foreach ($tests as $id => $t) {
+                if (! $m = $mine[$id] ?? null) {
+                    continue;
+                }
+
+                $mark = $m->marks === null ? null : (float) $m->marks;
+                $of = (float) $t->full_marks;
+                $grade = $mark === null ? null : $scale->gradeFor($mark / $of * 100);
+                $subjects[] = ['name' => "{$t->subject}: {$t->title} (" . \Illuminate\Support\Carbon::parse($t->date)->format('d M') . ')',
+                    'full' => $of, 'mark' => $mark, 'absent' => (bool) $m->absent, 'grade' => $grade['grade'] ?? null, 'fail' => (bool) ($grade['is_fail'] ?? $m->absent),
+                    'highest' => isset($highest[$id]) ? (float) $highest[$id] : null];
+
+                if ($mark !== null) {
+                    $got += $mark;
+                    $full += $of;
+                }
+            }
+
+            return ['id' => self::CLASS_TESTS, 'name' => 'Class Tests', 'subjects' => $subjects, 'total' => round($got, 2), 'full' => round($full, 2),
+                'percent' => $full > 0 ? round($got / $full * 100, 1) : 0.0];
         })->all();
     }
 

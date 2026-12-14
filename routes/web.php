@@ -253,6 +253,9 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     // EXAM MODULE (exam setup, admit cards, seat plan, marks, results)
     require __DIR__ . '/exams.php';
 
+    // CLASS TESTS (made and marked by the subject teacher)
+    require __DIR__ . '/class_tests.php';
+
     // HOMEWORK (given day by day from the routine)
     require __DIR__ . '/homework.php';
 

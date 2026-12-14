@@ -44,7 +44,7 @@ const tone = (p) => (p === null || p === undefined ? '' : p < 60 ? 'text-red-600
 
         <p v-if="!classId" class="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">Choose a class to see its students.</p>
         <template v-else>
-            <p v-if="!available.length" class="mb-3 text-sm text-orange-700 dark:text-orange-400">No test marks for this class yet. Make the class test under Create Exam and Config, then enter the marks under Mark Entry.</p>
+            <p v-if="!available.length" class="mb-3 text-sm text-orange-700 dark:text-orange-400">No test marks for this class yet. Teachers make class tests and enter the marks under Class Test in the menu.</p>
             <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <table class="data-table min-w-[720px]">
                     <thead><tr><th>Roll</th><th>Name</th><th class="num">Class days</th><th class="num">Present</th><th class="num">Attendance</th><th v-for="e in shown()" :key="e.id" class="num">{{ e.name }}</th><th class="num">Overall</th><th><span class="sr-only">Actions</span></th></tr></thead>

@@ -87,6 +87,11 @@ return [
             'calendar.close'  => ['label' => 'Declare an emergency closure and make-up days',               'scoped' => false],
         ],
 
+        'Class Test' => [
+            'classtest.own'    => ['label' => 'Make class tests and enter marks for own subjects',        'scoped' => false],
+            'classtest.manage' => ['label' => "See every teacher's class tests, and make or change them", 'scoped' => false],
+        ],
+
         'Homework' => [
             'homework.own'    => ['label' => 'Give homework for own routine classes',                  'scoped' => false],
             'homework.manage' => ['label' => "See every teacher's homework, and give or change it",    'scoped' => false],
@@ -212,6 +217,7 @@ return [
                 'routine.view',
                 'teaching.own',
                 'homework.own',
+                'classtest.own',
                 'calendar.view',
             ],
         ],
@@ -222,6 +228,7 @@ return [
             'abilities' => [
                 'teaching.own', 'teaching.view_all', 'teaching.approve', 'teaching.review', 'teaching.syllabus', 'teaching.edit_past',
                 'homework.own', 'homework.manage',
+                'classtest.own', 'classtest.manage',
                 'classes.view', 'students.view', 'routine.view',
                 'calendar.view', 'calendar.manage', 'calendar.close',
                 'attendance.view', 'attendance.reports', 'attendance.export', 'attendance.print', 'attendance.leave', 'attendance.leave_approve',
@@ -236,6 +243,7 @@ return [
             'description' => 'Sets up exams and result rules, oversees marking and publishes results.',
             'abilities' => [
                 'exams.manage', 'exams.publish',
+                'classtest.manage',
                 'results.view', 'results.enter', 'results.lock', 'results.unlock', 'results.compile',
                 'students.view', 'classes.view',
             ],

@@ -145,6 +145,14 @@ Demo data (adds to the current school, safe to repeat): `php artisan db:seed --c
 
 Tests: `php artisan test --filter=Teaching`
 
+## Class Test
+
+Sidebar → **Class Test**. A teacher picks a class and subject of their own, a name, date and full marks, and writes the
+marks on the next screen. `classtest.manage` (Admin, Head Teacher, Exam controller) covers every class. The marks show
+as "Class Tests" in Exam Module → Student Performance. They are separate from the exams and never enter a result.
+
+Tests: `php artisan test --filter=ClassTest`
+
 ## Homework
 
 Sidebar → **Homework**. A day lists the subjects each class has in the routine (published, else draft) and the Academic

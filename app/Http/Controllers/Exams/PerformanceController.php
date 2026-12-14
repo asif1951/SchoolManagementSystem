@@ -92,6 +92,11 @@ class PerformanceController extends Controller
         $from > $to && [$from, $to] = [$to, $from];
 
         $available = $class ? $this->performance->exams($class) : collect();
+
+        if ($class && \Illuminate\Support\Facades\DB::table('class_tests')->where('class_id', $class->id)->whereBetween('date', [$from, $to])->exists()) {
+            $available = $available->toBase()->push((object) ['id' => Performance::CLASS_TESTS, 'name' => 'Class Tests']);
+        }
+
         $picked = $available->pluck('id')->intersect(array_map('intval', (array) $request->input('exams', [])))->values()->all();
 
         return [

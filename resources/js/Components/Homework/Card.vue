@@ -1,5 +1,5 @@
 <script setup>
-import { field } from '@/Components/Homework/ui'
+import { field } from '@/lib/ui'
 import { toast } from '@/toast'
 import { computed, nextTick, ref, watch } from 'vue'
 

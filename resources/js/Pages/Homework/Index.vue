@@ -1,7 +1,7 @@
 <script setup>
 import Card from '@/Components/Homework/Card.vue'
 import Frame from '@/Components/Homework/Frame.vue'
-import { button, empty, field, label, panel } from '@/Components/Homework/ui'
+import { button, empty, field, label, panel } from '@/lib/ui'
 import Pager from '@/Components/Pager.vue'
 import { router } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
