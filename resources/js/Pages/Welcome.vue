@@ -9,7 +9,7 @@ import VerticalTicker from '@/Components/Home/VerticalTicker.vue'
 import { useTheme } from '@/composables/useTheme'
 import { usePublicLang } from '@/composables/usePublicLang'
 
-// the map is its own small file, so the home page does not wait for it
+// the map behind the statistics is its own small file, so the home page does not wait for it
 const BangladeshMap = defineAsyncComponent(() => import('@/Components/Home/BangladeshMap.vue'))
 
 const props = defineProps({
@@ -400,28 +400,26 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
             <!-- statistics and visitor counter -->
             <div class="grid gap-4 lg:grid-cols-12">
-                <section class="figures rounded-xl px-3 py-7 text-center text-white lg:col-span-8">
+                <section class="figures relative isolate overflow-hidden rounded-xl px-3 py-7 text-center text-white sm:flex sm:min-h-[27rem] sm:flex-col sm:justify-center sm:py-10 lg:col-span-8 [text-shadow:0_1px_6px_rgba(11,31,72,0.95)]">
+                    <BangladeshMap class="pointer-events-none absolute inset-0 -z-10 h-full w-full py-2" />
                     <h2 class="text-2xl font-extrabold uppercase tracking-widest text-[#e8b949]">{{ t('Statistics') }}</h2>
                     <p class="text-sm text-white/80">{{ t('At a glance our organization') }}</p>
                     <dl class="mt-6 grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-4">
-                        <div v-for="[label, value] in figures" :key="label" class="flex h-28 w-28 flex-col items-center justify-center rounded-full border-2 border-[#e8b949] bg-white/10">
+                        <div v-for="[label, value] in figures" :key="label" class="flex h-28 w-28 flex-col items-center justify-center rounded-full border-2 border-[#e8b949] bg-[#0b1f48]/65 shadow-lg backdrop-blur-[2px] transition duration-300 hover:-translate-y-1 hover:bg-[#0b1f48]/90">
                             <dd class="text-2xl font-extrabold">{{ num(value) }}</dd>
                             <dt class="text-xs text-white/80">{{ t(label) }}</dt>
                         </div>
                     </dl>
                 </section>
-                <section :class="card" class="lg:col-span-4">
+                <section :class="card" class="flex flex-col lg:col-span-4">
                     <h2 class="border-b border-slate-200 py-3 text-center text-lg font-bold dark:border-slate-800">{{ t('Visitor Counter') }}</h2>
-                    <table class="w-full text-sm">
+                    <table class="w-full flex-1 text-sm">
                         <tbody>
                             <tr v-for="label in visitors" :key="label" class="border-b border-slate-100 last:border-0 dark:border-slate-800"><td class="px-5 py-2.5">{{ t(label) }}</td><td class="px-5 py-2.5 text-right font-semibold">—</td></tr>
                         </tbody>
                     </table>
                 </section>
             </div>
-
-            <!-- where the school is -->
-            <BangladeshMap />
         </main>
 
         <!-- Gallery Lightbox -->

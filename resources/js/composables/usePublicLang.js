@@ -48,8 +48,6 @@ const bn = {
     'Achievement': 'অর্জন', 'View Details': 'বিস্তারিত দেখুন', 'Search achievements...': 'অর্জন খুঁজুন...', 'All years': 'সব বছর', 'Showing': 'দেখানো হচ্ছে', 'of': '/', 'Photos': 'টি ছবি', 'Grid': 'গ্রিড', 'List': 'তালিকা',
     'No achievement found.': 'কোনো অর্জন পাওয়া যায়নি।', 'No achievement has been added yet.': 'এখনো কোনো অর্জন যুক্ত হয়নি।', 'More achievements': 'আরও অর্জন', 'All achievements': 'সব অর্জন',
     'Previous': 'আগের', 'Next': 'পরের', 'Close': 'বন্ধ করুন', 'Home': 'হোম',
-    // map
-    'Bangladesh': 'বাংলাদেশ', 'Map of Bangladesh': 'বাংলাদেশের মানচিত্র', 'We are here': 'আমরা এখানে', 'Open in Google Maps': 'গুগল ম্যাপে দেখুন', 'Zakiganj, Sylhet': 'জকিগঞ্জ, সিলেট',
     // footer
     'Quick Links': 'প্রয়োজনীয় লিংক', 'Follow Us': 'আমাদের অনুসরণ করুন', 'Social links will appear here once added.': 'সোশ্যাল লিংক যুক্ত করলে এখানে দেখাবে।',
     'All Rights Reserved.': 'সর্বস্বত্ব সংরক্ষিত।', 'Developed By': 'নির্মাণে',
