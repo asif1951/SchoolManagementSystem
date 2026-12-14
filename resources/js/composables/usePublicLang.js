@@ -42,7 +42,7 @@ const bn = {
     'Photo Gallery': 'ফটো গ্যালারি', 'No photo has been added yet.': 'এখনো কোনো ছবি যুক্ত হয়নি।',
     'Our Teachers & Staff': 'আমাদের শিক্ষক ও কর্মচারী', 'Teacher': 'শিক্ষক', 'Call': 'কল', 'Email': 'ইমেইল',
     'Teachers will appear here once added from the admin panel.': 'অ্যাডমিন প্যানেল থেকে শিক্ষক যুক্ত করলে এখানে দেখাবে।',
-    'Statistics': 'পরিসংখ্যান', 'At a glance our organization': 'এক নজরে আমাদের প্রতিষ্ঠান', 'Students': 'শিক্ষার্থী', 'Teachers': 'শিক্ষক', 'Classes': 'শ্রেণি', 'Years': 'বছর',
+    'Statistics': 'পরিসংখ্যান', 'Our school family in numbers': 'সংখ্যায় আমাদের বিদ্যালয় পরিবার', 'Students': 'শিক্ষার্থী', 'Teachers': 'শিক্ষক', 'Classes': 'শ্রেণি', 'Years': 'বছর',
     'Visitor Counter': 'ভিজিটর সংখ্যা', 'Today': 'আজ', 'This Week': 'এই সপ্তাহে', 'This Month': 'এই মাসে', 'This Year': 'এই বছরে', 'Total': 'মোট',
     // achievements
     'Achievement': 'অর্জন', 'View Details': 'বিস্তারিত দেখুন', 'Search achievements...': 'অর্জন খুঁজুন...', 'All years': 'সব বছর', 'Showing': 'দেখানো হচ্ছে', 'of': '/', 'Photos': 'টি ছবি', 'Grid': 'গ্রিড', 'List': 'তালিকা',

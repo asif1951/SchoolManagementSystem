@@ -78,6 +78,37 @@ const figures = computed(() => [
     ['Years', props.stats?.yearsOfExcellence ?? 0],
 ])
 
+// the figures count up from zero each time the page is opened, once they come into view
+const statsBox = ref(null)
+const counted = ref(0)           // how far the counting has come, 0 to 1
+let watcher = null
+let frame = 0
+const countUp = () => {
+    const start = performance.now()
+    const tick = (now) => {
+        const p = Math.min(1, (now - start) / 2000)
+        counted.value = 1 - (1 - p) ** 2      // quick at first, gently at the end
+        if (p < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+}
+onMounted(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+        counted.value = 1
+        return
+    }
+    watcher = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return
+        watcher.disconnect()
+        countUp()
+    }, { threshold: 0.3 })
+    watcher.observe(statsBox.value)
+})
+onBeforeUnmount(() => {
+    watcher?.disconnect()
+    cancelAnimationFrame(frame)
+})
+
 const facebook = computed(() => (school.value.facebook_url
     ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(school.value.facebook_url)}&tabs=timeline&width=380&height=360&small_header=true&adapt_container_width=true`
     : null))
@@ -400,13 +431,13 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
             <!-- statistics and visitor counter -->
             <div class="grid gap-4 lg:grid-cols-12">
-                <section class="figures relative isolate overflow-hidden rounded-xl px-3 py-7 text-center text-white sm:flex sm:min-h-[27rem] sm:flex-col sm:justify-center sm:py-10 lg:col-span-8 [text-shadow:0_1px_6px_rgba(11,31,72,0.95)]">
+                <section ref="statsBox" class="figures relative isolate overflow-hidden rounded-xl px-3 py-7 text-center text-white sm:flex sm:min-h-[27rem] sm:flex-col sm:justify-center sm:py-10 lg:col-span-8 [text-shadow:0_1px_6px_rgba(11,31,72,0.95)]">
                     <BangladeshMap class="pointer-events-none absolute inset-0 -z-10 h-full w-full py-2" />
                     <h2 class="text-2xl font-extrabold uppercase tracking-widest text-[#e8b949]">{{ t('Statistics') }}</h2>
-                    <p class="text-sm text-white/80">{{ t('At a glance our organization') }}</p>
+                    <p class="text-sm text-white/80">{{ t('Our school family in numbers') }}</p>
                     <dl class="mt-6 grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-4">
                         <div v-for="[label, value] in figures" :key="label" class="flex h-28 w-28 flex-col items-center justify-center rounded-full border-2 border-[#e8b949] bg-[#0b1f48]/65 shadow-lg backdrop-blur-[2px] transition duration-300 hover:-translate-y-1 hover:bg-[#0b1f48]/90">
-                            <dd class="text-2xl font-extrabold">{{ num(value) }}</dd>
+                            <dd class="text-2xl font-extrabold tabular-nums">{{ num(Math.round(value * counted)) }}</dd>
                             <dt class="text-xs text-white/80">{{ t(label) }}</dt>
                         </div>
                     </dl>
