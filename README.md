@@ -145,6 +145,14 @@ Demo data (adds to the current school, safe to repeat): `php artisan db:seed --c
 
 Tests: `php artisan test --filter=Teaching`
 
+## Homework
+
+Sidebar → **Homework**. A day lists the subjects each class has in the routine (published, else draft) and the Academic
+Calendar; the teacher writes the homework on the card and saves. A teacher gives it for their own periods (from 7 days
+back to 30 days ahead); `homework.manage` (Admin, Head Teacher) for anyone's and any date.
+
+Tests: `php artisan test --filter=Homework`
+
 ## Academic Calendar
 
 Every date of the school year in one place (menu: **Academic Calendar**), in the English and Bangla calendars. Holidays,

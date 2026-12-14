@@ -253,6 +253,9 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
     // EXAM MODULE (exam setup, admit cards, seat plan, marks, results)
     require __DIR__ . '/exams.php';
 
+    // HOMEWORK (given day by day from the routine)
+    require __DIR__ . '/homework.php';
+
     // ACADEMIC CALENDAR (who may do what is checked in the controller)
     Route::prefix('calendar')->name('calendar.')->controller(\App\Http\Controllers\CalendarController::class)->group(function () {
         Route::get('/', 'index')->name('index');

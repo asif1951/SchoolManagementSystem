@@ -87,6 +87,11 @@ return [
             'calendar.close'  => ['label' => 'Declare an emergency closure and make-up days',               'scoped' => false],
         ],
 
+        'Homework' => [
+            'homework.own'    => ['label' => 'Give homework for own routine classes',                  'scoped' => false],
+            'homework.manage' => ['label' => "See every teacher's homework, and give or change it",    'scoped' => false],
+        ],
+
         'Teaching Plan' => [
             'teaching.own'        => ['label' => 'Own teaching plans, daily log and lesson plans',              'scoped' => false],
             'teaching.view_all'   => ['label' => "See every teacher's plans, logs, progress and reports",       'scoped' => false],
@@ -206,6 +211,7 @@ return [
                 'fees.view_dues:own',
                 'routine.view',
                 'teaching.own',
+                'homework.own',
                 'calendar.view',
             ],
         ],
@@ -215,6 +221,7 @@ return [
             'description' => 'Follows the teaching of the whole school: plans, daily logs and progress; approves and reviews.',
             'abilities' => [
                 'teaching.own', 'teaching.view_all', 'teaching.approve', 'teaching.review', 'teaching.syllabus', 'teaching.edit_past',
+                'homework.own', 'homework.manage',
                 'classes.view', 'students.view', 'routine.view',
                 'calendar.view', 'calendar.manage', 'calendar.close',
                 'attendance.view', 'attendance.reports', 'attendance.export', 'attendance.print', 'attendance.leave', 'attendance.leave_approve',
