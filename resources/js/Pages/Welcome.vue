@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3'
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
 import PublicNavbar from '@/Components/PublicNavbar.vue'
 import PublicFooter from '@/Components/PublicFooter.vue'
 import HomeBox from '@/Components/Home/HomeBox.vue'
@@ -8,6 +8,9 @@ import AchievementCard from '@/Components/Achievements/Card.vue'
 import VerticalTicker from '@/Components/Home/VerticalTicker.vue'
 import { useTheme } from '@/composables/useTheme'
 import { usePublicLang } from '@/composables/usePublicLang'
+
+// the map is its own small file, so the home page does not wait for it
+const BangladeshMap = defineAsyncComponent(() => import('@/Components/Home/BangladeshMap.vue'))
 
 const props = defineProps({
     canLogin:       { type: Boolean, default: false },
@@ -416,6 +419,9 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                     </table>
                 </section>
             </div>
+
+            <!-- where the school is -->
+            <BangladeshMap />
         </main>
 
         <!-- Gallery Lightbox -->
