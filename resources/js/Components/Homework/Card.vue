@@ -1,4 +1,5 @@
 <script setup>
+import { field } from '@/Components/Homework/ui'
 import { toast } from '@/toast'
 import { computed, nextTick, ref, watch } from 'vue'
 
@@ -22,9 +23,10 @@ const reset = () => {
 watch(() => `${props.date}|${props.card.key}|${props.card.homework?.id}|${props.card.homework?.body}|${props.card.homework?.due_on}`, reset, { immediate: true })
 
 const showForm = computed(() => props.card.can_write && (editing.value || !props.card.homework))
+const where = computed(() => [props.card.periods.join(', '), props.card.teacher].filter(Boolean).join(' — '))
 const day = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
 
-const starters = ['Read page ', 'Solve exercise ', 'Write ', 'Learn by heart ']
+const starters = [['Read page', 'Read page '], ['Exercise', 'Solve exercise '], ['Write', 'Write '], ['Memorise', 'Learn by heart ']]
 const start = async (text) => {
     body.value = body.value ? `${body.value.replace(/\s*$/, '')}\n${text}` : text
     await nextTick()
@@ -65,57 +67,58 @@ const remove = async () => {
         busy.value = false
     }
 }
-
-const field = 'rounded-lg border-slate-300 bg-white text-sm text-slate-900 focus:border-brand-600 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100'
 </script>
 
 <template>
-    <article :class="['flex flex-col rounded-xl border bg-white p-4 shadow-sm dark:bg-slate-900', card.homework ? 'border-green-300 dark:border-green-900' : 'border-slate-200 dark:border-slate-800']">
-        <header class="mb-3 flex items-start justify-between gap-2">
-            <div class="min-w-0">
-                <h2 class="truncate text-base font-semibold text-slate-900 dark:text-white">{{ card.subject }}</h2>
-                <p class="text-sm text-slate-500 dark:text-slate-400">{{ card.class }}</p>
-                <p class="text-xs text-slate-400 dark:text-slate-500">{{ [card.periods.join(', '), card.teacher].filter(Boolean).join(' — ') }}</p>
+    <article :class="['flex h-full min-w-0 flex-col overflow-hidden rounded-xl border bg-white shadow-sm dark:bg-slate-900', card.homework ? 'border-green-300 dark:border-green-900' : 'border-slate-200 dark:border-slate-800']">
+        <header :class="['flex items-center gap-3 border-b px-4 py-3', card.homework ? 'border-green-100 bg-green-50 dark:border-green-950 dark:bg-green-950/40' : 'border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40']">
+            <span aria-hidden="true" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-100 text-base font-bold text-brand-800 dark:bg-brand-900/60 dark:text-brand-200">{{ card.subject.charAt(0) }}</span>
+            <div class="min-w-0 flex-1">
+                <h2 class="truncate text-sm font-semibold text-slate-900 dark:text-white" :title="card.subject">{{ card.subject }}</h2>
+                <p class="truncate text-xs text-slate-600 dark:text-slate-300" :title="card.class">{{ card.class }}</p>
+                <p class="truncate text-xs text-slate-400 dark:text-slate-500" :title="where">{{ where || '—' }}</p>
             </div>
-            <span :class="['shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', card.homework ? 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300']">
-                {{ card.homework ? '✓ Given' : 'Not given' }}
+            <span :class="['shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', card.homework ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300']">
+                {{ card.homework ? '✓ Given' : 'Pending' }}
             </span>
         </header>
 
-        <form v-if="showForm" class="flex flex-1 flex-col gap-2" @submit.prevent="save">
-            <p v-if="card.previous" class="line-clamp-2 rounded-md bg-slate-50 px-2 py-1 text-xs text-slate-500 dark:bg-slate-950 dark:text-slate-400" :title="card.previous.body">
-                Last ({{ day(card.previous.date) }}): {{ card.previous.body }}
-            </p>
-            <textarea ref="box" v-model="body" rows="3" maxlength="2000" :aria-label="`Homework of ${card.subject}, ${card.class}`" placeholder="Write the homework…"
-                      :class="['w-full flex-1', field]" @keydown.ctrl.enter.prevent="save" @keydown.meta.enter.prevent="save" />
-            <div class="flex flex-wrap gap-1">
-                <button v-for="s in starters" :key="s" type="button" class="rounded-full border border-slate-200 px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" @click="start(s)">+ {{ s.trim() }}</button>
+        <!-- the writing box starts at the same height on every card; what differs sits above the buttons at the bottom -->
+        <form v-if="showForm" class="flex flex-1 flex-col gap-2 p-4" @submit.prevent="save">
+            <textarea ref="box" v-model="body" rows="4" maxlength="2000" :aria-label="`Homework of ${card.subject}, ${card.class}`" placeholder="Write the homework…"
+                      class="w-full flex-1 resize-none rounded-lg border-slate-300 bg-white text-sm text-slate-900 focus:border-brand-600 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                      @keydown.ctrl.enter.prevent="save" @keydown.meta.enter.prevent="save" />
+            <div class="grid grid-cols-4 gap-1">
+                <button v-for="[name, text] in starters" :key="name" type="button" class="truncate rounded-md border border-slate-200 px-1 py-1 text-xs text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800" @click="start(text)">{{ name }}</button>
             </div>
-            <label class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                Due date
-                <input v-model="due" type="date" :min="date" :class="['py-1', field]" />
-            </label>
+            <p v-if="card.previous" class="truncate text-xs text-slate-500 dark:text-slate-400" :title="card.previous.body">
+                <span class="font-semibold">Last ({{ day(card.previous.date) }}):</span> {{ card.previous.body }}
+            </p>
             <div v-if="card.sections.length" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <span class="text-slate-500 dark:text-slate-400">Give the same to:</span>
-                <label v-for="s in card.sections" :key="s.id" class="flex items-center gap-1">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Also give to:</span>
+                <label v-for="s in card.sections" :key="s.id" class="flex cursor-pointer items-center gap-1">
                     <input v-model="also" type="checkbox" :value="s.id" class="rounded border-slate-300 text-brand-700 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950" />{{ s.label }}
                 </label>
             </div>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span class="w-14 shrink-0">Due date</span>
+                <input v-model="due" type="date" :min="date" :class="field" />
+            </label>
             <div class="flex gap-2">
-                <button type="submit" :disabled="busy" class="flex-1 rounded-lg bg-brand-700 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60">{{ busy ? 'Saving…' : 'Save homework' }}</button>
-                <button v-if="card.homework" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-700" @click="reset">Cancel</button>
+                <button type="submit" :disabled="busy" class="h-10 flex-1 rounded-lg bg-brand-700 px-3 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60">{{ busy ? 'Saving…' : 'Save homework' }}</button>
+                <button v-if="card.homework" type="button" class="h-10 rounded-lg border border-slate-300 px-4 text-sm font-medium dark:border-slate-700" @click="reset">Cancel</button>
             </div>
         </form>
 
-        <div v-else-if="card.homework" class="flex flex-1 flex-col gap-2">
-            <p class="flex-1 whitespace-pre-line break-words text-sm">{{ card.homework.body }}</p>
-            <p v-if="card.homework.due_on" class="text-xs text-slate-500 dark:text-slate-400">Due: {{ day(card.homework.due_on) }}</p>
-            <div v-if="card.can_write" class="flex gap-2">
-                <button type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" @click="editing = true">Edit</button>
-                <button type="button" :disabled="busy" class="rounded-lg px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950" @click="remove">Delete</button>
-            </div>
+        <div v-else class="flex flex-1 flex-col gap-3 p-4">
+            <p :class="['flex-1 whitespace-pre-line break-words text-sm', card.homework ? '' : 'text-slate-400']">{{ card.homework?.body ?? 'No homework given.' }}</p>
+            <template v-if="card.homework">
+                <p v-if="card.homework.due_on" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Due: {{ day(card.homework.due_on) }}</p>
+                <div v-if="card.can_write" class="grid grid-cols-2 gap-2">
+                    <button type="button" class="h-10 rounded-lg border border-slate-300 text-sm font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" @click="editing = true">Edit</button>
+                    <button type="button" :disabled="busy" class="h-10 rounded-lg border border-red-200 text-sm font-medium text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950" @click="remove">Delete</button>
+                </div>
+            </template>
         </div>
-
-        <p v-else class="text-sm text-slate-400">No homework given.</p>
     </article>
 </template>

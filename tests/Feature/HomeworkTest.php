@@ -82,6 +82,24 @@ class HomeworkTest extends TestCase
         $this->assertSame(2, Homework::count());
     }
 
+    public function test_the_day_is_filtered_and_paged_on_the_server(): void
+    {
+        foreach (range(1, 13) as $n) {
+            $class = $this->makeClass("Class {$n}", 'P', 2026, ['subjects' => ['English']]);
+            $this->routineOn($class, 'English', $this->other, [0], 0);
+            app(RoutineService::class)->clearAll($class);
+            app(RoutineService::class)->setCell($class, 0, app(RoutineService::class)->periodsForClass($class)->first()->id, 'English', null, null);
+        }
+
+        // 13 classes without a teacher plus the maths class: two pages for the admin
+        $this->actingAs($this->admin)->get(route('homework'))->assertInertia(fn (Assert $p) => $p->has('cards', 12)
+            ->where('pager.total', 14)->where('pager.last_page', 2)->where('summary.total', 14));
+        $this->actingAs($this->admin)->get(route('homework', ['page' => 2]))->assertInertia(fn (Assert $p) => $p->has('cards', 2));
+        $this->actingAs($this->admin)->get(route('homework', ['subject' => $this->math->id]))->assertInertia(fn (Assert $p) => $p->has('cards', 1)
+            ->where('pager.total', 1)->where('cards.0.subject', 'Mathematics'));
+        $this->actingAs($this->admin)->get(route('homework', ['status' => 'given']))->assertInertia(fn (Assert $p) => $p->has('cards', 0)->where('summary.total', 14));
+    }
+
     public function test_the_published_routine_is_followed(): void
     {
         $svc = app(RoutineService::class);

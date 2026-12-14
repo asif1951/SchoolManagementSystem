@@ -111,7 +111,7 @@ class HomeworkService
     /**
      * The day's screen: one page of cards, and the totals of everything that matches.
      *
-     * @param  array{teacher:?int,class:?int,status:string}  $filters
+     * @param  array{teacher:?int,class:?int,subject:?int,status:string}  $filters
      */
     public function day(User $user, string $date, array $filters, int $page, int $perPage = 12): array
     {
@@ -123,7 +123,9 @@ class HomeworkService
         $visible = $all->when($teacher, fn ($c) => $c->filter(fn ($e) => $this->mine($e, $teacher)));
         $classIds = $visible->pluck('class_id')->unique()->values();
         $classes = $this->classes($all->pluck('class_id')->unique()->values()->all());
-        $visible = $visible->when($filters['class'], fn ($c) => $c->where('class_id', $filters['class']));
+        $subjectIds = $visible->pluck('subject_id')->unique()->values()->all();
+        $visible = $visible->when($filters['class'], fn ($c) => $c->where('class_id', $filters['class']))
+            ->when($filters['subject'], fn ($c) => $c->where('subject_id', $filters['subject']));
 
         $total = $visible->count();
         $given = $visible->whereNotNull('row')->count();
@@ -177,7 +179,8 @@ class HomeworkService
         return [
             'cards' => $cards,
             'summary' => ['total' => $total, 'given' => $given],
-            'pages' => ['page' => $page, 'last' => $last],
+            'paging' => ['page' => $page, 'per_page' => $perPage, 'count' => $sorted->count()],
+            'subjectOptions' => DB::table('subjects')->whereIn('id', $subjectIds)->orderBy('name')->get(['id', 'name'])->all(),
             'classOptions' => $classIds->map(fn ($id) => ['id' => $id, 'label' => $classes[$id]['label'] ?? '?'])
                 ->sort(fn ($a, $b) => SchoolClass::compareNames($a['label'], $b['label']))->values()->all(),
         ];

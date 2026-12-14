@@ -9,6 +9,7 @@ use App\Services\AcademicCalendar;
 use App\Services\Homework\HomeworkService;
 use App\Support\Lists;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -39,8 +40,15 @@ class HomeworkController extends Controller
         $date = $this->date($request->input('date')) ?? $today;
         $manages = HomeworkService::manages($user);
         $status = in_array($request->input('status'), ['pending', 'given'], true) ? $request->input('status') : '';
-        $filters = ['teacher' => $manages ? ($request->integer('teacher') ?: null) : null, 'class' => $request->integer('class') ?: null, 'status' => $status];
+        $filters = ['teacher' => $manages ? ($request->integer('teacher') ?: null) : null, 'class' => $request->integer('class') ?: null,
+            'subject' => $request->integer('subject') ?: null, 'status' => $status];
         $day = $calendar->day($date);
+        $data = $this->homework->day($user, $date, $filters, $request->integer('page', 1));
+        $paging = $data['paging'];
+        // the same pager as the other lists of the system: its links keep the date and the filters
+        $pager = (new LengthAwarePaginator($data['cards'], $paging['count'], $paging['per_page'], $paging['page'],
+            ['path' => route('homework'), 'query' => $request->except('page')]))->toArray();
+        unset($data['paging'], $pager['data']);
 
         return Inertia::render('Homework/Index', [
             'date' => $date,
@@ -50,7 +58,8 @@ class HomeworkController extends Controller
             'hasRecord' => $user->employeeId() > 0,
             'teachers' => $manages ? \App\Models\Hr\Employee::teacherOptions()->all() : [],
             'filters' => $filters,
-            ...$this->homework->day($user, $date, $filters, $request->integer('page', 1)),
+            ...$data,
+            'pager' => $pager,
         ]);
     }
 
