@@ -16,7 +16,7 @@ onMounted(initTheme)
 <template>
     <Head :title="title" />
     <div class="school-page min-h-screen overflow-x-clip bg-[#eef1f8] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
-        <PublicNavbar />
+        <PublicNavbar :ticker="false" />
 
         <div v-if="banner" class="border-b-[3px] border-[#e8b949] bg-gradient-to-r from-[#0b1f48] to-[#1d448f] text-white">
             <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-4 sm:px-6 sm:py-6 lg:px-[50px]">

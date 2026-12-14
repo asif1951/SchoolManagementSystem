@@ -5,6 +5,9 @@ import { useTheme } from '@/composables/useTheme'
 import menu from './publicMenu'
 import { usePublicLang } from '@/composables/usePublicLang'
 
+// a page can do without the strip of latest notices under the menu
+defineProps({ ticker: { type: Boolean, default: true } })
+
 const page = usePage()
 const { lang, setLang, t, num, locale } = usePublicLang()
 const { theme, toggleTheme, initTheme } = useTheme()
@@ -164,7 +167,7 @@ const quiet = 'whitespace-nowrap font-semibold text-white/85 transition hover:te
             </ul>
         </nav>
 
-        <div class="mx-auto mt-3 w-full w-full px-3 sm:px-6 lg:px-[50px]">
+        <div v-if="ticker" class="mx-auto mt-3 w-full px-3 sm:px-6 lg:px-[50px]">
             <div class="flex items-stretch overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
                 <span class="flex shrink-0 items-center gap-2 bg-[#12306b] px-3 py-2.5 text-[11px] font-bold uppercase tracking-wide text-white sm:px-4 sm:text-xs">
                     <span>🔔</span> {{ t('Latest Notices') }}
