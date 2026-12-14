@@ -26,7 +26,8 @@ class Achievement extends Model
     {
         return [
             'id' => $this->id, 'title' => $this->title, 'date' => $this->date->toDateString(),
-            'excerpt' => Str::limit(trim((string) preg_replace('/\s+/u', ' ', (string) $this->body)), 220),
+            // the marks for bold text and tables are not part of the words
+            'excerpt' => Str::limit(trim((string) preg_replace('/\s+/u', ' ', str_replace(['**', '|'], ['', ' '], (string) $this->body))), 220),
             'cover' => $this->photos[0] ?? null, 'count' => count($this->photos ?? []),
         ];
     }

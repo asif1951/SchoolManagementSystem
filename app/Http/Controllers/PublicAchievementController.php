@@ -33,7 +33,6 @@ class PublicAchievementController extends Controller
 
         return Inertia::render('PublicAchievement', [
             'achievement' => ['id' => $a->id, 'title' => $a->title, 'date' => $a->date->toDateString(), 'body' => $a->body, 'photos' => $a->photos ?? []],
-            'others' => Achievement::query()->where('published', true)->where('id', '!=', $a->id)->orderByDesc('date')->orderByDesc('id')->limit(5)->get()->map->card(),
         ]);
     }
 }

@@ -130,7 +130,8 @@ const errors = computed(() => Object.values(form.errors))
                             </div>
                         </div>
                     </div>
-                    <label class="block"><span :class="label">Details</span><textarea v-model="form.body" rows="6" maxlength="20000" placeholder="Who, where and what was won…" class="w-full rounded-lg border-slate-300 bg-white text-sm focus:border-brand-600 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950" /></label>
+                    <label class="block"><span :class="label">Details</span><textarea v-model="form.body" rows="6" maxlength="20000" placeholder="Who, where and what was won…" class="w-full rounded-lg border-slate-300 bg-white text-sm focus:border-brand-600 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950" />
+                        <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">Bold: **like this**. Table: one row on each line with | between the columns, the first row is the heading (Name | Class | Position).</span></label>
                     <label class="flex items-center gap-2 text-sm"><input v-model="form.published" type="checkbox" class="rounded"> Show on the website</label>
                 </div>
                 <footer class="flex items-center justify-end gap-2 border-t border-slate-200 p-3 dark:border-slate-800">
