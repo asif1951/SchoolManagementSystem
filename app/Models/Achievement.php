@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /** One achievement of the school. */
 class Achievement extends Model
 {
-    public const HOME_CACHE = 'home.achievements.v2';
+    public const HOME_CACHE = 'home.achievements.v3';
 
     protected $fillable = ['title', 'date', 'body', 'photos', 'published', 'created_by'];
 
@@ -35,6 +35,6 @@ class Achievement extends Model
     public static function latestForHome(): array
     {
         return Cache::remember(self::HOME_CACHE, 300, fn () => static::query()->where('published', true)
-            ->orderByDesc('date')->orderByDesc('id')->limit(3)->get()->map->card()->all());
+            ->orderByDesc('date')->orderByDesc('id')->limit(6)->get()->map->card()->all());
     }
 }
