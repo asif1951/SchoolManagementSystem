@@ -43,6 +43,31 @@ class TranslationController extends Controller
         return back()->with('success', 'The Bangla was saved.');
     }
 
+    /** what still has no Bangla, for the browser of the office to translate when the server itself cannot reach Google */
+    public function pending()
+    {
+        return response()->json(Translation::query()->whereNull('bn')->orderBy('tries')->orderBy('id')->limit(30)->get(['id', 'source']));
+    }
+
+    /** the Bangla the browser got from Google; kept only for lines still empty, so the office's own words are never replaced */
+    public function fill(Request $request)
+    {
+        $items = $request->validate([
+            'items' => ['required', 'array', 'max:60'],
+            'items.*.id' => ['required', 'integer'],
+            'items.*.bn' => ['required', 'string', 'max:5000'],
+        ])['items'];
+
+        $saved = 0;
+        foreach ($items as $item) {
+            $bn = trim(preg_replace('/\s*[\r\n]+\s*/u', ' ', $item['bn']));
+            $saved += $bn === '' ? 0 : Translation::query()->whereKey($item['id'])->whereNull('bn')->update(['bn' => $bn, 'manual' => false, 'updated_at' => now()]);
+        }
+        \Illuminate\Support\Facades\Cache::forget('translations.problem');
+
+        return response()->json(['saved' => $saved, 'left' => Translation::query()->whereNull('bn')->count()]);
+    }
+
     /** back to the machine's translation */
     public function reset(Translation $translation)
     {

@@ -122,6 +122,20 @@ class TranslationTest extends TestCase
         $this->actingAs($user)->get('/website-management/translations')->assertForbidden();
     }
 
+    public function test_the_browser_of_the_office_can_hand_in_the_bangla_without_replacing_corrections(): void
+    {
+        $user = User::factory()->create(['role' => 'admin', 'status' => 'active']);
+        $waiting = Translation::create(['hash' => sha1('Hello'), 'source' => 'Hello']);
+        $own = Translation::create(['hash' => sha1('Bye'), 'source' => 'Bye', 'bn' => 'আমার', 'manual' => true]);
+
+        $this->actingAs($user)->getJson(route('website-management.translations.pending'))->assertOk()->assertJsonCount(1)->assertJsonPath('0.source', 'Hello');
+        $this->actingAs($user)->postJson(route('website-management.translations.fill'), ['items' => [['id' => $waiting->id, 'bn' => 'নমস্কার'], ['id' => $own->id, 'bn' => 'অন্য']]])
+            ->assertOk()->assertJsonPath('saved', 1)->assertJsonPath('left', 0);
+
+        $this->assertSame('নমস্কার', $waiting->fresh()->bn);
+        $this->assertSame('আমার', $own->fresh()->bn);
+    }
+
     public function test_a_line_that_failed_is_asked_for_again_later_never_given_up(): void
     {
         config(['services.translate.enabled' => true]);

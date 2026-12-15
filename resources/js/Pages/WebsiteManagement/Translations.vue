@@ -4,7 +4,8 @@ import { useFilters } from '@/composables/useFilters'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { button, empty, field, label, panel, primary } from '@/lib/ui'
 import { Head, router, useForm } from '@inertiajs/vue3'
-import { computed, ref } from 'vue'
+import { toast } from '@/toast'
+import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps({ filters: Object, rows: Object, waiting: Number, problem: String })
 
@@ -20,7 +21,46 @@ const reset = (row) => window.confirm('Replace your Bangla with the automatic tr
     && router.delete(route('website-management.translations.reset', row.id), { preserveScroll: true })
 
 const running = ref(false)
-const run = () => router.post(route('website-management.translations.run'), {}, { preserveScroll: true, onStart: () => { running.value = true }, onFinish: () => { running.value = false } })
+
+// Google answers a browser even where it refuses the server, so this browser translates what the server could not and sends it back
+const viaBrowser = async () => {
+    const ask = async (text) => {
+        const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=bn&dt=t&q=' + encodeURIComponent(text.replace(/(\p{L})\1{3,}/gu, ' $& ').replace(/ {2,}/g, ' ').trim()))
+        const d = await r.json()
+        return (d[0] || []).map((p) => p[0] || '').join('').trim()
+    }
+    let saved = 0
+    for (let round = 0; round < 12; round++) {
+        const { data: rows } = await window.axios.get(route('website-management.translations.pending'))
+        if (!rows.length) break
+        const items = []
+        for (let i = 0; i < rows.length; i += 6) {
+            const part = await Promise.all(rows.slice(i, i + 6).map((row) => ask(row.source).then((bn) => ({ id: row.id, bn })).catch(() => null)))
+            items.push(...part.filter((x) => x && x.bn))
+        }
+        if (!items.length) break
+        const { data } = await window.axios.post(route('website-management.translations.fill'), { items })
+        saved += data.saved
+        if (!data.left) break
+    }
+    return saved
+}
+
+const run = async () => {
+    running.value = true
+    try {
+        const saved = await viaBrowser()
+        if (saved) toast(`${saved} line(s) translated.`)
+        router.reload({ only: ['rows', 'waiting', 'problem'] })
+    } catch (e) {
+        toast('Translation did not finish. Try again in a minute.', 'error')
+    } finally {
+        running.value = false
+    }
+}
+
+// opening this page is enough: what is waiting is translated at once
+onMounted(() => { if (props.waiting) run() })
 </script>
 
 <template>

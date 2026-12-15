@@ -187,6 +187,8 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::delete('/campus-tour/{place}', [\App\Http\Controllers\CampusTourController::class, 'destroy'])->name('campus-tour.destroy');
 
         Route::get('/translations', [\App\Http\Controllers\TranslationController::class, 'index'])->name('translations');
+        Route::get('/translations/pending', [\App\Http\Controllers\TranslationController::class, 'pending'])->middleware('throttle:60,1')->name('translations.pending');
+        Route::post('/translations/fill', [\App\Http\Controllers\TranslationController::class, 'fill'])->middleware('throttle:60,1')->name('translations.fill');
         Route::post('/translations/run', [\App\Http\Controllers\TranslationController::class, 'run'])->middleware('throttle:10,1')->name('translations.run');
         Route::put('/translations/{translation}', [\App\Http\Controllers\TranslationController::class, 'update'])->name('translations.update');
         Route::delete('/translations/{translation}', [\App\Http\Controllers\TranslationController::class, 'reset'])->middleware('throttle:30,1')->name('translations.reset');
