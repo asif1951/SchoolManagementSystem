@@ -62,7 +62,7 @@ class AchievementTest extends TestCase
         $this->get(route('achievements', ['page' => 2]))->assertInertia(fn (Assert $p) => $p->has('rows.data', 3));
         $this->get(route('achievements', ['year' => 2025]))->assertInertia(fn (Assert $p) => $p->where('rows.total', 1));
         $this->get(route('achievements', ['search' => 'Award 3']))->assertInertia(fn (Assert $p) => $p->where('rows.total', 1));
-        $this->get('/')->assertInertia(fn (Assert $p) => $p->has('achievements', 6)->where('achievements.0.title', 'Award 14'));
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->has('achievements', 3)->where('achievements.0.title', 'Award 14'));
         $this->get(route('achievements.show', Achievement::where('title', 'Award 1')->value('id')))->assertOk();
         $this->get(route('achievements.show', $hidden->id))->assertNotFound();
 

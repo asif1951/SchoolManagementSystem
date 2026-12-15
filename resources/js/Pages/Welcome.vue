@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
 })
 
 const facebook = computed(() => (school.value.facebook_url
-    ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(school.value.facebook_url)}&tabs=timeline&width=380&height=400&small_header=true&adapt_container_width=true`
+    ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(school.value.facebook_url)}&tabs=timeline&width=380&height=260&small_header=true&adapt_container_width=true`
     : null))
 
 const whatsappLink = (phone) => {
@@ -330,12 +330,12 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
             <!-- achievements | facebook and upcoming events: the three end on the same line -->
             <div class="grid gap-4 lg:grid-cols-12">
-                <section class="flex flex-col lg:col-span-8">
+                <section class="lg:col-span-8">
                     <div :class="heading">
                         <h2 :class="headingText">🏆 {{ t('Achievements') }}</h2>
                         <Link href="/achievements" :class="more">{{ t('View All') }} »</Link>
                     </div>
-                    <div v-if="achievements.length" class="grid flex-1 auto-rows-fr gap-3 sm:grid-cols-3">
+                    <div v-if="achievements.length" class="grid gap-3 sm:grid-cols-3">
                         <AchievementCard v-for="a in achievements" :key="a.id" :item="a" compact />
                     </div>
                     <p v-else :class="card" class="p-4 text-sm text-slate-500">{{ t('No achievement has been added yet.') }}</p>
@@ -343,13 +343,13 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                 <div class="space-y-4 lg:col-span-4">
                     <HomeBox :title="t('Facebook Page')" icon="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z">
-                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[400px] w-full border-0 bg-white" allow="encrypted-media" />
+                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[260px] w-full border-0 bg-white" allow="encrypted-media" />
                         <p v-else class="p-4 text-sm text-slate-500">{{ t("Add the school's Facebook page link in Website Management → Settings to show it here.") }}</p>
                     </HomeBox>
 
                     <!-- one event after the other, like the notices -->
                     <HomeBox :title="t('Upcoming Events')" icon="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
-                        <VerticalTicker v-if="upcoming.length" :items="upcoming" height="15rem">
+                        <VerticalTicker v-if="upcoming.length" :items="upcoming" height="10.5rem">
                             <template #default="{ item: event }">
                                 <button type="button" class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800" @click="openEventModal(event)">
                                     <span class="w-12 shrink-0 overflow-hidden rounded-md text-center shadow-sm ring-1 ring-slate-200 dark:ring-slate-700">
