@@ -4,7 +4,7 @@ const list = (...labels) => labels.map((label) => ({ label }))
 
 export default [
     { label: 'Home', href: '/' },
-    { label: 'About', items: [...list('About Us', 'History'), { label: 'Our Vision & Mission', href: '/vision-mission' }, ...list('Founder & Donor List'), { label: 'Campus Tour', href: '/campus-tour' }, { label: 'Achievements', href: '/achievements' }, { label: 'Honorable Chairman', href: '/honorable-chairman' }, ...list('Governing Body', 'Ex Governing Body', 'Our Principal', 'Our Ex Principals', 'Administrators')] },
+    { label: 'About', items: [...list('About Us', 'History'), { label: 'Our Vision & Mission', href: '/vision-mission' }, ...list('Founder & Donor List'), { label: 'Campus Tour', href: '/campus-tour' }, { label: 'Achievements', href: '/achievements' }, { label: 'Honorable Chairman', href: '/honorable-chairman' }, ...list('Governing Body', 'Ex Governing Body'), { label: 'Our Principal', href: '/our-principal' }, ...list('Our Ex Principals', 'Administrators')] },
     { label: 'Information', items: list('Teaching Permission & Recognition Letter', 'Nationalization', 'Statistics Report', 'Govt. Approval Letter', 'MPO Information', 'Citizen Charter') },
     { label: 'Academic', items: list('Class Schedule', 'Academic Calendar', 'Syllabus', 'Book List', 'Our Teachers', 'Our Former Teachers', 'Staff', 'Academic Rules', 'Attendance Sheet', 'Leave Information', 'Holiday List') },
     { label: 'Admission', items: list('Why Study Here', 'How to Apply', 'Admission Test', 'Admission Policy', 'Registration System', 'Admission Notice', 'Admission Result') },

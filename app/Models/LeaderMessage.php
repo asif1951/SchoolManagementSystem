@@ -10,8 +10,15 @@ use Illuminate\Support\Str;
 class LeaderMessage extends Model
 {
     public const CHAIRMAN = 'chairman';
+    public const PRINCIPAL = 'principal';
 
-    private const HOME_CACHE = 'home.chairman.v1';
+    /** the leaders the website has a page for: role => who, page title, public address, office screen */
+    public const KINDS = [
+        self::CHAIRMAN => ['person' => 'Chairman', 'title' => 'Honorable Chairman', 'url' => '/honorable-chairman', 'edit' => '/website-management/chairman'],
+        self::PRINCIPAL => ['person' => 'Principal', 'title' => 'Our Principal', 'url' => '/our-principal', 'edit' => '/website-management/principal'],
+    ];
+
+    private const HOME_CACHE = 'home.leaders.v1';
 
     protected $fillable = ['role', 'name', 'designation', 'photo', 'message'];
 
@@ -21,17 +28,14 @@ class LeaderMessage extends Model
         static::deleted(fn () => Cache::forget(self::HOME_CACHE));
     }
 
-    /** the short form the home page shows, or null while nothing is written */
-    public static function chairmanForHome(): ?array
+    /** the short form the home page shows for each leader written so far, by role */
+    public static function forHome(): array
     {
         // an empty array is remembered too, so a school without a message does not ask every time
-        return Cache::remember(self::HOME_CACHE, 300, function () {
-            $m = static::query()->where('role', self::CHAIRMAN)->first();
-
-            return $m ? [
+        return Cache::remember(self::HOME_CACHE, 300, fn () => static::query()->whereIn('role', array_keys(self::KINDS))->get()
+            ->mapWithKeys(fn ($m) => [$m->role => [
                 'name' => $m->name, 'photo' => $m->photo,
                 'excerpt' => Str::limit(trim((string) preg_replace('/\s+/u', ' ', str_replace(['**', '|'], ['', ' '], (string) $m->message))), 110),
-            ] : [];
-        }) ?: null;
+            ]])->all());
     }
 }

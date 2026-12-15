@@ -84,7 +84,8 @@ Route::post('/contact', [ContactMessageController::class, 'store'])
     ->name('contact.store');
 
 Route::get('/about', [PublicAboutController::class, 'index'])->name('about');
-Route::get('/honorable-chairman', [\App\Http\Controllers\ChairmanController::class, 'show'])->name('chairman');
+Route::get('/honorable-chairman', [\App\Http\Controllers\LeaderMessageController::class, 'show'])->defaults('role', 'chairman')->name('chairman');
+Route::get('/our-principal', [\App\Http\Controllers\LeaderMessageController::class, 'show'])->defaults('role', 'principal')->name('principal');
 Route::get('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'show'])->name('campus-tour');
 Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'show'])->name('vision-mission');
 
@@ -193,8 +194,10 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::put('/translations/{translation}', [\App\Http\Controllers\TranslationController::class, 'update'])->name('translations.update');
         Route::delete('/translations/{translation}', [\App\Http\Controllers\TranslationController::class, 'reset'])->middleware('throttle:30,1')->name('translations.reset');
 
-        Route::get('/chairman', [\App\Http\Controllers\ChairmanController::class, 'edit'])->name('chairman');
-        Route::post('/chairman', [\App\Http\Controllers\ChairmanController::class, 'update'])->name('chairman.update');
+        Route::get('/chairman', [\App\Http\Controllers\LeaderMessageController::class, 'edit'])->defaults('role', 'chairman')->name('chairman');
+        Route::post('/chairman', [\App\Http\Controllers\LeaderMessageController::class, 'update'])->defaults('role', 'chairman')->name('chairman.update');
+        Route::get('/principal', [\App\Http\Controllers\LeaderMessageController::class, 'edit'])->defaults('role', 'principal')->name('principal');
+        Route::post('/principal', [\App\Http\Controllers\LeaderMessageController::class, 'update'])->defaults('role', 'principal')->name('principal.update');
 
         Route::get('/events', [WebsiteEventController::class, 'index'])->name('events');
         Route::post('/events', [WebsiteEventController::class, 'store'])->name('events.store');

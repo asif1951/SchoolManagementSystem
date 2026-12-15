@@ -13,7 +13,7 @@ import { usePublicLang } from '@/composables/usePublicLang'
 const BangladeshMap = defineAsyncComponent(() => import('@/Components/Home/BangladeshMap.vue'))
 
 const props = defineProps({
-    chairman: { type: Object, default: null },
+    leaders: { type: Object, default: () => ({}) },
     canLogin:       { type: Boolean, default: false },
     canRegister:    { type: Boolean, default: false },
     laravelVersion: { type: String,  required: true },
@@ -67,7 +67,7 @@ const strip = computed(() => {
 })
 
 // ---- blocks whose own data is not built yet --------------------------------------------------------
-const messages = [{ heading: "Chairman's Message", role: 'Chairman' }, { heading: "Principal's Message", role: 'Principal' }]
+const messages = [{ heading: "Chairman's Message", role: 'Chairman', key: 'chairman', href: '/honorable-chairman' }, { heading: "Principal's Message", role: 'Principal', key: 'principal', href: '/our-principal' }]
 const reasons = ['Experienced and dedicated teachers', 'Modern learning facilities', 'Safe and friendly environment']
 const otherNotices = ['Admission Notice', 'Exam Routine', 'Holiday List', 'Job Circular', 'Syllabus', 'Book List']
 const visitors = ['Today', 'This Week', 'This Month', 'This Year', 'Total']
@@ -267,14 +267,14 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                 <div class="grid content-start gap-4 sm:grid-cols-2 lg:col-span-4 lg:flex lg:flex-col">
                     <HomeBox v-for="m in messages" :key="m.role" :title="t(m.heading)">
-                        <!-- what the office has written for the chairman -->
-                        <div v-if="m.role === 'Chairman' && chairman" class="flex gap-3 p-3">
-                            <img v-if="chairman.photo" :src="storage(chairman.photo)" :alt="chairman.name" loading="lazy" decoding="async" class="h-20 w-16 shrink-0 rounded-md border-2 border-[#e8b949] object-cover">
+                        <!-- what the office has written for this leader -->
+                        <div v-if="leaders[m.key]" class="flex gap-3 p-3">
+                            <img v-if="leaders[m.key].photo" :src="storage(leaders[m.key].photo)" :alt="leaders[m.key].name" loading="lazy" decoding="async" class="h-20 w-16 shrink-0 rounded-md border-2 border-[#e8b949] object-cover">
                             <div class="min-w-0">
-                                <p class="break-words text-sm font-bold text-slate-900 dark:text-white">{{ chairman.name }}</p>
+                                <p class="break-words text-sm font-bold text-slate-900 dark:text-white">{{ leaders[m.key].name }}</p>
                                 <p class="text-[11px] font-bold uppercase tracking-wider text-[#92700f] dark:text-[#e8b949]">{{ t(m.role) }}</p>
-                                <p v-if="chairman.excerpt" class="mt-1 line-clamp-3 break-words border-l-2 border-[#e8b949] pl-2 text-xs italic text-slate-600 dark:text-slate-300">{{ chairman.excerpt }}</p>
-                                <Link href="/honorable-chairman" :class="more" class="mt-1 inline-block">{{ t('Read More') }} →</Link>
+                                <p v-if="leaders[m.key].excerpt" class="mt-1 line-clamp-3 break-words border-l-2 border-[#e8b949] pl-2 text-xs italic text-slate-600 dark:text-slate-300">{{ leaders[m.key].excerpt }}</p>
+                                <Link :href="m.href" :class="more" class="mt-1 inline-block">{{ t('Read More') }} →</Link>
                             </div>
                         </div>
                         <div v-else class="flex gap-3 p-3">
@@ -285,8 +285,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                                 <p class="text-sm font-bold text-slate-900 dark:text-white">{{ t(`${m.role}'s name`) }}</p>
                                 <p class="text-[11px] font-bold uppercase tracking-wider text-[#92700f] dark:text-[#e8b949]">{{ t(m.role) }}</p>
                                 <p class="mt-1 border-l-2 border-[#e8b949] pl-2 text-xs italic text-slate-600 dark:text-slate-300">{{ t(`The ${m.role.toLowerCase()}'s message will be added here.`) }}</p>
-                                <Link v-if="m.role === 'Chairman'" href="/honorable-chairman" :class="more" class="mt-1 inline-block">{{ t('Read More') }} →</Link>
-                                <button v-else type="button" :class="more" class="mt-1">{{ t('Read More') }} →</button>
+                                <Link :href="m.href" :class="more" class="mt-1 inline-block">{{ t('Read More') }} →</Link>
                             </div>
                         </div>
                     </HomeBox>
