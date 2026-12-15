@@ -56,7 +56,7 @@ const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
                     </div>
                     <p class="text-sm leading-relaxed text-white/70">
                         {{ school?.short_description
-                            || (school?.name || 'Our school') + ' is a trusted institution, committed to providing quality education and building a brighter future for every child.'
+                            || (school?.name || t('Our school')) + ' ' + t('is a trusted institution, committed to providing quality education and building a brighter future for every child.')
                         }}
                     </p>
                 </div>
@@ -99,7 +99,7 @@ const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
                                 </svg>
                             </span>
                             <a :href="`tel:${(contact?.phone || school?.phone).replace(/\s+/g,'')}`" class="min-w-0 break-words hover:text-white">
-                                {{ contact?.phone || school?.phone }}
+                                {{ num(contact?.phone || school?.phone) }}
                             </a>
                         </li>
 

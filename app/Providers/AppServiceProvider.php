@@ -24,6 +24,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // the public website's writing is translated to Bangla as soon as it is saved
+        foreach (array_keys(\App\Services\Translator::sources()) as $model) {
+            $model::saved(fn ($row) => \App\Services\Translator::saved($row));
+        }
+
         // No Vite::prefetch: it made every visitor, the public site's included, download the scripts of all 200+ pages.
         // Each page loads its own files when opened, and the browser keeps them for a year.
 

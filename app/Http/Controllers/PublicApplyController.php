@@ -21,7 +21,9 @@ class PublicApplyController extends Controller
 
         return Inertia::render('PublicApply', [
             'session'    => $session,
-            'classNames' => SchoolClass::sortNames(SchoolClass::where('academic_year', $session)->where('status', 'active')->distinct()->pluck('class_name')),
+            'classNames' => $names = SchoolClass::sortNames(SchoolClass::where('academic_year', $session)->where('status', 'active')->distinct()->pluck('class_name')),
+            // what is shown: translated for a BNG visitor, while the form still sends the class's own name
+            'classLabels' => $names->map(fn ($n) => ['value' => $n, 'label' => $n])->values(),
             'done'       => session('applied'),
         ]);
     }

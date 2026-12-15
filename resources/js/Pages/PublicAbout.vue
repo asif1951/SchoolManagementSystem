@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3'
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import PublicNavbar from '@/Components/PublicNavbar.vue'
 import PublicFooter from '@/Components/PublicFooter.vue'
+import { usePublicLang } from '@/composables/usePublicLang'
 import { useTheme } from '@/composables/useTheme'
 
 const props = defineProps({
@@ -18,6 +19,7 @@ const page = usePage()
 const school = computed(() => page.props.school ?? {})
 const contact = computed(() => page.props.contact ?? {})
 const { initTheme } = useTheme()
+const { t, num } = usePublicLang()
 
 // ============================================================
 // FOOTER DATA
@@ -218,16 +220,16 @@ onBeforeUnmount(() => {
 
             <div class="relative mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24 text-center">
                 <p class="about-anim-up text-xs sm:text-sm font-bold text-[#93C5FD] uppercase tracking-[0.2em] mb-3" style="animation-delay: 0.05s">
-                    About Our School
+                    {{ t('About Our School') }}
                 </p>
                 <h1 class="about-anim-up text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight" style="animation-delay: 0.15s">
-                    {{ about?.title || school?.name || 'Our Story' }}
+                    {{ about?.title || school?.name || t('Our Story') }}
                 </h1>
                 <p v-if="about?.subtitle" class="about-anim-up mx-auto mt-4 max-w-2xl text-sm sm:text-base text-white/85 leading-relaxed" style="animation-delay: 0.25s">
                     {{ about.subtitle }}
                 </p>
                 <p v-else class="about-anim-up mx-auto mt-4 max-w-2xl text-sm sm:text-base text-white/85 leading-relaxed" style="animation-delay: 0.25s">
-                    Discover our journey, our mission, and the values that shape every child who walks through our doors.
+                    {{ t('Discover our journey, our mission, and the values that shape every child who walks through our doors.') }}
                 </p>
             </div>
         </section>
@@ -256,10 +258,10 @@ onBeforeUnmount(() => {
                             </div>
                             <div class="min-w-0">
                                 <p class="text-[#0B376B] dark:text-white text-2xl sm:text-3xl font-extrabold leading-none tabular-nums">
-                                    {{ counts[i] }}{{ stat.suffix }}
+                                    {{ num(counts[i]) }}{{ stat.suffix }}
                                 </p>
                                 <p class="mt-1.5 text-[11px] sm:text-sm text-slate-600 dark:text-slate-200 font-medium">
-                                    {{ stat.label }}
+                                    {{ t(stat.label) }}
                                 </p>
                             </div>
                         </div>
@@ -290,8 +292,8 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div class="float-slow absolute bottom-0 right-0 sm:right-2 rounded-2xl bg-[#0B376B] px-5 py-4 text-white shadow-xl ring-1 ring-white/10">
-                            <p class="text-3xl font-extrabold leading-none text-[#F5B82E]">{{ stats?.yearsOfExcellence ?? 0 }}+</p>
-                            <p class="mt-1 text-xs font-medium text-white/80">Years of Excellence</p>
+                            <p class="text-3xl font-extrabold leading-none text-[#F5B82E]">{{ num(stats?.yearsOfExcellence ?? 0) }}+</p>
+                            <p class="mt-1 text-xs font-medium text-white/80">{{ t('Years of Excellence') }}</p>
                         </div>
                     </div>
 
@@ -299,18 +301,18 @@ onBeforeUnmount(() => {
                     <div class="order-1 lg:order-2">
                         <p v-reveal class="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold bg-[#0055B6]/10 dark:bg-[#60A5FA]/15 text-[#0055B6] dark:text-[#60A5FA]">
                             <span class="h-2 w-2 rounded-full bg-[#F5B82E]"></span>
-                            About Our School
+                            {{ t('About Our School') }}
                         </p>
 
                         <h2 v-reveal="100" class="text-[#0B376B] dark:text-white mt-4 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight">
-                            {{ about?.title || 'Building a Better Future' }}
+                            {{ about?.title || t('Building a Better Future') }}
                             <span v-if="about?.subtitle" class="block text-[#0055B6] dark:text-[#60A5FA]">
                                 {{ about.subtitle }}
                             </span>
                         </h2>
 
                         <p v-reveal="200" class="mt-5 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                            {{ about?.description || school?.short_description || 'Our school is committed to providing a safe, supportive and inspiring learning environment where every student can grow, learn and achieve their dreams.' }}
+                            {{ about?.description || school?.short_description || t('Our school is committed to providing a safe, supportive and inspiring learning environment where every student can grow, learn and achieve their dreams.') }}
                         </p>
 
                         <div v-reveal="300" class="mt-8 flex flex-wrap items-center gap-3">
@@ -318,7 +320,7 @@ onBeforeUnmount(() => {
                                 href="/contact"
                                 class="about-brand-btn about-btn-shine inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold text-white shadow-lg transition hover:brightness-110 active:scale-95"
                             >
-                                Contact Us
+                                {{ t('Contact Us') }}
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                                 </svg>
@@ -327,7 +329,7 @@ onBeforeUnmount(() => {
                                 href="/teachers"
                                 class="inline-flex items-center gap-2 rounded-full border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-7 py-3.5 text-sm font-bold text-[#0055B6] dark:text-[#60A5FA] transition hover:border-[#0055B6]/40 dark:hover:border-[#60A5FA]/50 hover:bg-[#0055B6]/5 dark:hover:bg-[#60A5FA]/10 active:scale-95"
                             >
-                                Meet Our Teachers
+                                {{ t('Meet Our Teachers') }}
                             </Link>
                         </div>
                     </div>
@@ -346,10 +348,10 @@ onBeforeUnmount(() => {
                 <div v-reveal class="text-center max-w-2xl mx-auto mb-12">
                     <p class="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold bg-[#0055B6]/10 dark:bg-[#60A5FA]/15 text-[#0055B6] dark:text-[#60A5FA]">
                         <span class="h-2 w-2 rounded-full bg-[#F5B82E]"></span>
-                        What Drives Us
+                        {{ t('What Drives Us') }}
                     </p>
                     <h2 class="text-[#0B376B] dark:text-white mt-4 text-3xl sm:text-4xl font-extrabold leading-tight">
-                        Our Mission, Vision &amp; Values
+                        {{ t('Our Mission, Vision & Values') }}
                     </h2>
                 </div>
 
@@ -360,7 +362,7 @@ onBeforeUnmount(() => {
                         <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5B82E] text-[#0B376B] transition group-hover:rotate-12">
                             <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                         </span>
-                        <h3 class="mt-4 text-lg font-bold">Our Mission</h3>
+                        <h3 class="mt-4 text-lg font-bold">{{ t('Our Mission') }}</h3>
                         <p class="mt-2 text-sm text-white/90 leading-relaxed whitespace-pre-line">{{ about.mission }}</p>
                     </div>
 
@@ -369,7 +371,7 @@ onBeforeUnmount(() => {
                         <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0055B6]/10 dark:bg-[#60A5FA]/15 group-hover:bg-[#0055B6] dark:group-hover:bg-[#0055B6] transition group-hover:rotate-12">
                             <svg class="h-6 w-6 text-[#0055B6] dark:text-[#60A5FA] group-hover:text-white dark:group-hover:text-white transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                         </span>
-                        <h3 class="text-[#0B376B] dark:text-white mt-4 text-lg font-bold">Our Vision</h3>
+                        <h3 class="text-[#0B376B] dark:text-white mt-4 text-lg font-bold">{{ t('Our Vision') }}</h3>
                         <p class="mt-2 text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ about.vision }}</p>
                     </div>
 
@@ -378,7 +380,7 @@ onBeforeUnmount(() => {
                         <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5B82E] text-[#0B376B] transition group-hover:rotate-12">
                             <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
                         </span>
-                        <h3 class="text-[#0B376B] dark:text-white mt-4 text-lg font-bold">Our Values</h3>
+                        <h3 class="text-[#0B376B] dark:text-white mt-4 text-lg font-bold">{{ t('Our Values') }}</h3>
                         <p class="mt-2 text-sm text-slate-700 dark:text-slate-200 leading-relaxed whitespace-pre-line">{{ about.core_values }}</p>
                     </div>
                 </div>
@@ -393,10 +395,10 @@ onBeforeUnmount(() => {
                 <div v-reveal class="max-w-3xl mx-auto text-center">
                     <p class="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold bg-[#0055B6]/10 dark:bg-[#60A5FA]/15 text-[#0055B6] dark:text-[#60A5FA]">
                         <span class="h-2 w-2 rounded-full bg-[#F5B82E]"></span>
-                        Our Journey
+                        {{ t('Our Journey') }}
                     </p>
                     <h2 class="text-[#0B376B] dark:text-white mt-4 text-3xl sm:text-4xl font-extrabold leading-tight">
-                        School History
+                        {{ t('School History') }}
                     </h2>
                     <p class="mt-6 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line text-left sm:text-center">
                         {{ about.history }}
@@ -415,13 +417,13 @@ onBeforeUnmount(() => {
                     <div>
                         <p class="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold bg-white dark:bg-slate-800 text-[#0055B6] dark:text-[#60A5FA] shadow-sm">
                             <span class="h-2 w-2 rounded-full bg-[#F5B82E]"></span>
-                            Meet Our Team
+                            {{ t('Meet Our Team') }}
                         </p>
                         <h2 class="text-[#0B376B] dark:text-white mt-4 text-3xl sm:text-4xl font-extrabold leading-tight">
-                            Our Teachers
+                            {{ t('Our Teachers') }}
                         </h2>
                         <p class="mt-2 text-sm sm:text-base text-slate-700 dark:text-slate-200">
-                            Experienced and dedicated team members.
+                            {{ t('Experienced and dedicated team members.') }}
                         </p>
                     </div>
 
@@ -429,7 +431,7 @@ onBeforeUnmount(() => {
                         href="/teachers"
                         class="about-brand-btn shrink-0 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110 active:scale-95"
                     >
-                        View All Teachers
+                        {{ t('View All Teachers') }}
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                         </svg>
@@ -481,7 +483,7 @@ onBeforeUnmount(() => {
                                 {{ teacher.name }}
                             </h3>
                             <p class="mt-0.5 truncate text-xs font-bold leading-4 text-[#B45309] dark:text-[#F5B82E]">
-                                {{ teacher.designation || 'Teacher' }}
+                                {{ teacher.designation || t('Teacher') }}
                             </p>
 
                             <!-- Fixed-height slots: keep alignment even when data is missing -->
@@ -489,7 +491,7 @@ onBeforeUnmount(() => {
                                 {{ teacher.qualification || '\u00A0' }}
                             </p>
                             <p class="h-4 truncate text-[10px] leading-4 text-slate-500 dark:text-slate-400">
-                                {{ teacher.department ? `${teacher.department} Department` : '\u00A0' }}
+                                {{ teacher.department ? `${teacher.department} ${t('Department')}` : '\u00A0' }}
                             </p>
 
                             <!-- Contact buttons (always at the bottom, fixed height) -->
@@ -558,17 +560,17 @@ onBeforeUnmount(() => {
                 <div class="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"></div>
                 <div class="relative">
                     <h2 class="text-2xl sm:text-4xl font-extrabold text-white leading-tight">
-                        Want your child to learn with us?
+                        {{ t('Want your child to learn with us?') }}
                     </h2>
                     <p class="mx-auto mt-3 max-w-xl text-sm sm:text-base text-white/80">
-                        Visit our campus, meet our teachers and see how we help every child grow.
+                        {{ t('Visit our campus, meet our teachers and see how we help every child grow.') }}
                     </p>
                     <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
                         <Link href="/contact" class="about-btn-shine inline-flex items-center justify-center rounded-full bg-[#F5B82E] px-8 py-3.5 text-sm sm:text-base font-bold text-[#1f2937] shadow-lg transition hover:brightness-105 active:scale-95">
-                            Contact Us
+                            {{ t('Contact Us') }}
                         </Link>
                         <Link href="/" class="inline-flex items-center justify-center rounded-full border-2 border-white/60 px-8 py-3.5 text-sm sm:text-base font-bold text-white transition hover:bg-white/10 hover:border-white active:scale-95">
-                            Back to Home
+                            {{ t('Back to Home') }}
                         </Link>
                     </div>
                 </div>

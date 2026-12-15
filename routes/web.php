@@ -63,6 +63,9 @@ use Illuminate\Support\Facades\Route;
 // ============================================================
 // PUBLIC ROUTES
 // ============================================================
+// the public pages that follow the ENG / BNG switch for what the school wrote as well
+Route::middleware('bangla')->group(function () {
+
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::get('/teachers', [TeacherController::class, 'publicIndex'])->name('teachers');
@@ -70,7 +73,7 @@ Route::get('/teachers', [TeacherController::class, 'publicIndex'])->name('teache
 Route::get('/achievements', [\App\Http\Controllers\PublicAchievementController::class, 'index'])->name('achievements');
 Route::get('/achievements/{achievement}', [\App\Http\Controllers\PublicAchievementController::class, 'show'])->whereNumber('achievement')->name('achievements.show');
 
-Route::get('/result', [\App\Http\Controllers\Exams\PublicController::class, 'index'])->name('result');
+Route::get('/result', [\App\Http\Controllers\Exams\PublicController::class, 'index'])->middleware('bangla')->name('result');
 Route::post('/result/fetch', [\App\Http\Controllers\Exams\PublicController::class, 'fetch'])
     ->middleware('throttle:10,1')
     ->name('result.fetch');
@@ -85,6 +88,8 @@ Route::get('/honorable-chairman', [\App\Http\Controllers\ChairmanController::cla
 Route::get('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'show'])->name('campus-tour');
 Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'show'])->name('vision-mission');
 
+});
+
 // QR verification page — unguessable token, rate limited, minimal data.
 Route::get('/student/{token}/verify', [StudentController::class, 'verify'])
     ->middleware('throttle:30,1')
@@ -96,11 +101,11 @@ Route::get('/student/{token}/verify', [StudentController::class, 'verify'])
 // (admin has every ability; other roles get them from Roles & Permissions)
 // ============================================================
 // the public online admission form (no login): rate-limited, with a honeypot
-Route::get('/apply', [PublicApplyController::class, 'show'])->name('apply.show');
+Route::get('/apply', [PublicApplyController::class, 'show'])->middleware('bangla')->name('apply.show');
 Route::post('/apply', [PublicApplyController::class, 'store'])->middleware('throttle:5,10')->name('apply.store');
 
 // the admission form landing page: new admission, update of details, re-admission (approved by the office)
-Route::get('/admission', [PublicAdmissionController::class, 'show'])->name('admission.show');
+Route::get('/admission', [PublicAdmissionController::class, 'show'])->middleware('bangla')->name('admission.show');
 Route::get('/admission/print', [PublicAdmissionController::class, 'print'])->middleware('throttle:30,1')->name('admission.print');
 Route::post('/admission/verify', [PublicAdmissionController::class, 'verify'])->middleware('throttle:10,10')->name('admission.verify');
 Route::post('/admission/forget', [PublicAdmissionController::class, 'forget'])->name('admission.forget');
@@ -180,6 +185,11 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'store'])->name('campus-tour.store');
         Route::post('/campus-tour/{place}', [\App\Http\Controllers\CampusTourController::class, 'update'])->name('campus-tour.update');
         Route::delete('/campus-tour/{place}', [\App\Http\Controllers\CampusTourController::class, 'destroy'])->name('campus-tour.destroy');
+
+        Route::get('/translations', [\App\Http\Controllers\TranslationController::class, 'index'])->name('translations');
+        Route::post('/translations/run', [\App\Http\Controllers\TranslationController::class, 'run'])->middleware('throttle:10,1')->name('translations.run');
+        Route::put('/translations/{translation}', [\App\Http\Controllers\TranslationController::class, 'update'])->name('translations.update');
+        Route::delete('/translations/{translation}', [\App\Http\Controllers\TranslationController::class, 'reset'])->middleware('throttle:30,1')->name('translations.reset');
 
         Route::get('/chairman', [\App\Http\Controllers\ChairmanController::class, 'edit'])->name('chairman');
         Route::post('/chairman', [\App\Http\Controllers\ChairmanController::class, 'update'])->name('chairman.update');

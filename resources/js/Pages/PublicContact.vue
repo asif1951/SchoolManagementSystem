@@ -3,6 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import PublicNavbar from '@/Components/PublicNavbar.vue'
 import PublicFooter from '@/Components/PublicFooter.vue'
+import { usePublicLang } from '@/composables/usePublicLang'
 import { useTheme } from '@/composables/useTheme'
 
 const props = defineProps({
@@ -15,6 +16,7 @@ const props = defineProps({
 const page = usePage()
 const school = computed(() => page.props.school ?? {})
 const { initTheme } = useTheme()
+const { t, num } = usePublicLang()
 
 // ============================================================
 // BRAND COLORS
@@ -100,7 +102,7 @@ const submit = () => {
     errorMsg.value = ''
 
     if (!form.value.name.trim() || !form.value.email.trim() || !form.value.message.trim()) {
-        errorMsg.value = 'Please fill in your name, email and message.'
+        errorMsg.value = t('Please fill in your name, email and message.')
         return
     }
 
@@ -114,7 +116,7 @@ const submit = () => {
             form.value = { name: '', email: '', phone: '', subject: '', message: '' }
         },
         onError: (errors) => {
-            errorMsg.value = Object.values(errors)[0] || 'Could not send your message. Please try again.'
+            errorMsg.value = Object.values(errors)[0] || t('Could not send your message. Please try again.')
         },
         onFinish: () => {
             sending.value = false
@@ -208,19 +210,19 @@ onBeforeUnmount(() => {
 
             <div class="relative mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-20 sm:pb-28">
                 <nav class="flex items-center gap-2 text-xs sm:text-sm font-medium text-white/80 mb-4">
-                    <Link href="/" class="hover:text-white transition">Home</Link>
+                    <Link href="/" class="hover:text-white transition">{{ t('Home') }}</Link>
                     <svg class="h-3 w-3 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                     </svg>
-                    <span class="text-white font-semibold">Contact</span>
+                    <span class="text-white font-semibold">{{ t('Contact') }}</span>
                 </nav>
 
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-tight">
-                    Contact Us
+                    {{ t('Contact Us') }}
                 </h1>
                 <p class="mt-3 max-w-xl text-sm sm:text-base text-white/90 leading-relaxed">
-                    We are always here to help. Feel free to reach out<br class="hidden sm:block" />
-                    for any queries, suggestions or support.
+                    {{ t('We are always here to help. Feel free to reach out') }}<br class="hidden sm:block" />
+                    {{ t('for any queries, suggestions or support.') }}
                 </p>
             </div>
         </section>
@@ -237,15 +239,15 @@ onBeforeUnmount(() => {
 
                         <p class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#1883DB] dark:text-[#60A5FA]">
                             <span class="h-px w-6 bg-[#1883DB] dark:bg-[#60A5FA]"></span>
-                            Get in Touch
+                            {{ t('Get in Touch') }}
                         </p>
 
                         <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold text-[#0B376B] dark:text-slate-100 leading-tight">
-                            Our Contact Information
+                            {{ t('Our Contact Information') }}
                         </h2>
                         <p class="mt-2 text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                            You can reach us through the following contact details<br class="hidden sm:block" />
-                            or visit our school during office hours.
+                            {{ t('You can reach us through the following contact details') }}<br class="hidden sm:block" />
+                            {{ t('or visit our school during office hours.') }}
                         </p>
 
                         <div class="mt-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -259,9 +261,9 @@ onBeforeUnmount(() => {
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">Our Address</p>
+                                    <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">{{ t('Our Address') }}</p>
                                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed break-words">
-                                        {{ contactInfo.address || 'Address will appear here once added.' }}
+                                        {{ contactInfo.address || t('Address will appear here once added.') }}
                                     </p>
                                 </div>
                             </div>
@@ -274,12 +276,12 @@ onBeforeUnmount(() => {
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">Phone</p>
+                                    <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">{{ t('Phone') }}</p>
                                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 break-words">
-                                        {{ contactInfo.phone || '—' }}
+                                        {{ num(contactInfo.phone || '—') }}
                                     </p>
                                     <p v-if="contactInfo.alternative_phone" class="text-xs text-slate-500 dark:text-slate-400 break-words">
-                                        {{ contactInfo.alternative_phone }}
+                                        {{ num(contactInfo.alternative_phone) }}
                                     </p>
                                 </div>
                             </div>
@@ -292,7 +294,7 @@ onBeforeUnmount(() => {
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">Email</p>
+                                    <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">{{ t('Email') }}</p>
                                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 break-all">
                                         {{ contactInfo.email || '—' }}
                                     </p>
@@ -310,9 +312,9 @@ onBeforeUnmount(() => {
                                     </svg>
                                 </span>
                                 <div class="min-w-0">
-                                    <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">Office Hours</p>
+                                    <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">{{ t('Office Hours') }}</p>
                                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 leading-relaxed whitespace-pre-line break-words">
-                                        {{ contactInfo.office_hours || 'Saturday - Thursday\n9:00 AM - 3:00 PM' }}
+                                        {{ contactInfo.office_hours || t('Saturday - Thursday\n9:00 AM - 3:00 PM') }}
                                     </p>
                                 </div>
                             </div>
@@ -353,7 +355,7 @@ onBeforeUnmount(() => {
                                             {{ contactInfo.address }}
                                         </p>
                                         <span class="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-[#0055B6] dark:text-[#60A5FA] group-hover:underline">
-                                            View larger map
+                                            {{ t('View larger map') }}
                                             <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
                                             </svg>
@@ -367,7 +369,7 @@ onBeforeUnmount(() => {
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                                     </svg>
                                 </span>
-                                <p class="mt-3 text-sm font-semibold text-slate-500 dark:text-slate-400">Map will appear here once added.</p>
+                                <p class="mt-3 text-sm font-semibold text-slate-500 dark:text-slate-400">{{ t('Map will appear here once added.') }}</p>
                             </div>
                         </div>
                     </div>
@@ -382,16 +384,16 @@ onBeforeUnmount(() => {
                                 </svg>
                             </span>
                             <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#1883DB] dark:text-[#60A5FA]">
-                                Send Us a Message
+                                {{ t('Send Us a Message') }}
                             </p>
                         </div>
 
                         <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold text-[#0B376B] dark:text-slate-100 leading-tight">
-                            Get In Touch
+                            {{ t('Get In Touch') }}
                         </h2>
                         <p class="mt-2 text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                            Have a question or need assistance? Fill out the form below<br class="hidden sm:block" />
-                            and we'll get back to you as soon as possible.
+                            {{ t('Have a question or need assistance? Fill out the form below') }}<br class="hidden sm:block" />
+                            {{ t("and we'll get back to you as soon as possible.") }}
                         </p>
 
                         <Transition name="fade">
@@ -400,8 +402,8 @@ onBeforeUnmount(() => {
                                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
                                 </span>
                                 <div>
-                                    <p class="text-sm font-bold text-green-800 dark:text-green-300">Message sent successfully!</p>
-                                    <p class="mt-0.5 text-xs text-green-700 dark:text-green-400">We'll get back to you within 24 hours.</p>
+                                    <p class="text-sm font-bold text-green-800 dark:text-green-300">{{ t('Message sent successfully!') }}</p>
+                                    <p class="mt-0.5 text-xs text-green-700 dark:text-green-400">{{ t("We'll get back to you within 24 hours.") }}</p>
                                 </div>
                             </div>
                         </Transition>
@@ -423,7 +425,7 @@ onBeforeUnmount(() => {
                                     <input
                                         v-model="form.name"
                                         type="text"
-                                        placeholder="Your Name *"
+                                        :placeholder="t('Your Name *')"
                                         class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-11 pr-4 py-3 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-[#0055B6] focus:ring-2 focus:ring-[#0055B6]/20"
                                     />
                                 </div>
@@ -437,7 +439,7 @@ onBeforeUnmount(() => {
                                     <input
                                         v-model="form.email"
                                         type="email"
-                                        placeholder="Your Email *"
+                                        :placeholder="t('Your Email *')"
                                         class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-11 pr-4 py-3 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-[#0055B6] focus:ring-2 focus:ring-[#0055B6]/20"
                                     />
                                 </div>
@@ -454,8 +456,8 @@ onBeforeUnmount(() => {
                                     class="w-full appearance-none rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-11 pr-10 py-3 text-sm text-slate-800 dark:text-slate-100 outline-none transition focus:border-[#0055B6] focus:ring-2 focus:ring-[#0055B6]/20"
                                     :class="!form.subject ? 'text-slate-400 dark:text-slate-500' : ''"
                                 >
-                                    <option value="" disabled>Subject</option>
-                                    <option v-for="opt in subjectOptions" :key="opt" :value="opt">{{ opt }}</option>
+                                    <option value="" disabled>{{ t('Subject') }}</option>
+                                    <option v-for="opt in subjectOptions" :key="opt" :value="opt">{{ t(opt) }}</option>
                                 </select>
                                 <span class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
                                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -473,7 +475,7 @@ onBeforeUnmount(() => {
                                 <textarea
                                     v-model="form.message"
                                     rows="5"
-                                    placeholder="Your Message *"
+                                    :placeholder="t('Your Message *')"
                                     class="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-11 pr-4 py-3 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 outline-none transition focus:border-[#0055B6] focus:ring-2 focus:ring-[#0055B6]/20 resize-y"
                                 ></textarea>
                             </div>
@@ -489,7 +491,7 @@ onBeforeUnmount(() => {
                                 <svg v-else class="h-4 w-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                                 </svg>
-                                {{ sending ? 'Sending…' : 'Send Message' }}
+                                {{ t(sending ? 'Sending…' : 'Send Message') }}
                             </button>
                         </form>
 
@@ -500,18 +502,18 @@ onBeforeUnmount(() => {
                                 </svg>
                             </span>
                             <div class="min-w-0">
-                                <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">Need immediate help?</p>
+                                <p class="text-sm font-bold text-[#0B376B] dark:text-slate-100">{{ t('Need immediate help?') }}</p>
                                 <p class="mt-0.5 text-xs text-slate-600 dark:text-slate-400 break-words">
-                                    Call us at
+                                    {{ t('Call us at') }}
                                     <a
                                         v-if="contactInfo.phone"
                                         :href="telLink(contactInfo.phone)"
                                         class="font-semibold text-[#0055B6] dark:text-[#60A5FA] hover:underline"
                                     >
-                                        {{ contactInfo.phone }}
+                                        {{ num(contactInfo.phone) }}
                                     </a>
-                                    <span v-else class="font-semibold">the school phone</span>
-                                    during office hours.
+                                    <span v-else class="font-semibold">{{ t('the school phone') }}</span>
+                                    {{ t('during office hours.') }}
                                 </p>
                             </div>
                         </div>

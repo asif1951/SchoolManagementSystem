@@ -30,4 +30,7 @@ rm -f bootstrap/cache/packages.php bootstrap/cache/services.php
 "$PHP" artisan queue:restart
 "$PHP" artisan up
 
+# the Bangla of anything new on the website; the site is already live and a failure here changes nothing
+"$PHP" artisan translate:site || echo "Translation skipped; it is retried every hour."
+
 echo "Deployed $(date '+%Y-%m-%d %H:%M:%S')"

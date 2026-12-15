@@ -29,6 +29,13 @@ Artisan::command('accounts:ledger-demo', function () {
     app(\App\Services\Accounts\LedgerDemo::class)->run($this);
 })->purpose('Show the ledger rules working, leaving no data behind');
 
+// the Bangla of the public website: whatever is new or could not be translated earlier
+Artisan::command('translate:site', function () {
+    $this->info(\App\Services\TranslateSite::run() . ' line(s) translated.');
+})->purpose('Translate the writing of the public website to Bangla');
+
+\Illuminate\Support\Facades\Schedule::command('translate:site')->hourly()->withoutOverlapping(10);
+
 // SMS: scheduled messages go out, lost ones are queued again, delivery is asked for (every minute)
 Artisan::command('sms:upkeep', function (\App\Services\Sms\Upkeep $u) {
     $this->info(json_encode($u->run()));

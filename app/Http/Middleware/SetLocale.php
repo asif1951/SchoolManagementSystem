@@ -14,6 +14,14 @@ class SetLocale
     {
         $locale = $request->session()->get('locale');
 
+        // the admission forms follow the public website's ENG / BNG: the admission page has only that switch
+        $public = $request->cookie('publicLang');
+        if ($request->is('admission', 'admission/*')) {
+            $locale = $public ?: $locale;
+        } elseif ($request->is('apply')) {
+            $locale = $locale ?: $public;
+        }
+
         if (in_array($locale, self::LOCALES, true)) {
             app()->setLocale($locale);
         }

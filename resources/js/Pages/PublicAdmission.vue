@@ -1,6 +1,5 @@
 <script setup>
 import AdmissionFields from '@/Components/StudentModule/AdmissionFields.vue'
-import LanguageSwitch from '@/Components/StudentModule/LanguageSwitch.vue'
 import PublicNavbar from '@/Components/PublicNavbar.vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import { computed, ref, watchEffect } from 'vue'
@@ -73,11 +72,10 @@ const err = 'mt-1 text-xs text-red-600 dark:text-red-400'
             <header class="mb-5 flex items-start justify-between gap-3">
                 <div>
                     <p v-if="school.name" class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ school.name }}</p>
-                    <h1 class="text-2xl font-semibold text-slate-900 dark:text-white">{{ settings.title }}<span v-if="settings.title_bn" class="ml-2 text-lg font-normal text-slate-500">{{ settings.title_bn }}</span></h1>
+                    <h1 class="text-2xl font-semibold text-slate-900 dark:text-white">{{ (page.props.locale === 'bn' && settings.title_bn) || settings.title }}<span v-if="settings.title_bn && page.props.locale !== 'bn'" class="ml-2 text-lg font-normal text-slate-500">{{ settings.title_bn }}</span></h1>
                     <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ t('session') }}: {{ session }}</p>
                     <p v-if="settings.intro" class="mt-2 whitespace-pre-line text-sm text-slate-600 dark:text-slate-400">{{ settings.intro }}</p>
                 </div>
-                <LanguageSwitch />
             </header>
 
             <section v-if="done" class="rounded-md border border-l-4 border-slate-200 border-l-green-600 bg-white p-5 dark:border-slate-700 dark:bg-slate-900" role="status">

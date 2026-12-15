@@ -1,9 +1,9 @@
 <script setup>
 import { Link, usePage, router } from '@inertiajs/vue3'
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useTheme } from '@/composables/useTheme'
 import menu from './publicMenu'
-import { usePublicLang } from '@/composables/usePublicLang'
+import { awaitTranslation, syncLang, usePublicLang } from '@/composables/usePublicLang'
 
 // a page can do without the strip of latest notices under the menu
 defineProps({ ticker: { type: Boolean, default: true } })
@@ -18,7 +18,7 @@ const schoolLogo = computed(() => (school.value.logo ? `/storage/${school.value.
 const logoBroken = ref(false)
 // one phone number and one email beside the name
 const contacts = computed(() => [
-    { label: 'Call Us', value: school.value.phone, href: `tel:${String(school.value.phone ?? '').replace(/\s+/g, '')}`, icon: 'M3 5a2 2 0 012-2h3.3a1 1 0 011 .7l1.5 4.5a1 1 0 01-.5 1.2l-2.3 1.1a11 11 0 005.5 5.5l1.1-2.3a1 1 0 011.2-.5l4.5 1.5a1 1 0 01.7 1V19a2 2 0 01-2 2h-1C9.7 21 3 14.3 3 6V5z' },
+    { label: 'Call Us', value: school.value.phone && num(school.value.phone), href: `tel:${String(school.value.phone ?? '').replace(/\s+/g, '')}`, icon: 'M3 5a2 2 0 012-2h3.3a1 1 0 011 .7l1.5 4.5a1 1 0 01-.5 1.2l-2.3 1.1a11 11 0 005.5 5.5l1.1-2.3a1 1 0 011.2-.5l4.5 1.5a1 1 0 01.7 1V19a2 2 0 01-2 2h-1C9.7 21 3 14.3 3 6V5z' },
     { label: 'Email Us', value: school.value.email, href: `mailto:${school.value.email}`, icon: 'M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
 ].filter((c) => c.value))
 const user = computed(() => page.props.auth?.user)
@@ -32,6 +32,13 @@ const facts = computed(() => [
 // ---- latest notices, one after another -------------------------------------------------------------
 const notices = computed(() => page.props.latestNotices ?? [])
 
+let retry = null
+watch(() => page.props.translationPending, (pending) => {
+    clearTimeout(retry)
+    if (pending && typeof window !== 'undefined') retry = awaitTranslation()
+}, { immediate: true })
+onBeforeUnmount(() => clearTimeout(retry))
+
 // ---- menus -----------------------------------------------------------------------------------------
 const open = ref(null)           // desktop dropdown, or the user's own menu ('user')
 const mobile = ref(false)
@@ -44,6 +51,7 @@ const logout = () => { closeAll(); router.post(route('logout')) }
 
 onMounted(() => {
     initTheme()
+    syncLang()
     document.addEventListener('click', onClickOutside)
     document.addEventListener('keydown', onKey)
 })

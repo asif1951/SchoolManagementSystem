@@ -3,6 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { ref, computed, watch, onMounted } from 'vue'
 import PublicNavbar from '@/Components/PublicNavbar.vue'
 import PublicFooter from '@/Components/PublicFooter.vue'
+import { usePublicLang } from '@/composables/usePublicLang'
 import { useTheme } from '@/composables/useTheme'
 
 const props = defineProps({
@@ -22,6 +23,7 @@ const contact = computed(() => page.props.contact ?? {})
 const displaySchoolName = computed(() => props.schoolName || school.value?.name || '')
 
 const { initTheme } = useTheme()
+const { t, num } = usePublicLang()
 onMounted(() => initTheme())
 
 // ============================================================
@@ -194,30 +196,30 @@ const avgExperience = computed(() => {
                     <!-- Breadcrumb -->
                     <div class="mb-5 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs sm:text-sm ring-1 ring-white/20 backdrop-blur-md">
                         <Link :href="route('home')" class="text-[#93C5FD] hover:text-white transition font-medium">
-                            Home
+                            {{ t('Home') }}
                         </Link>
                         <svg class="h-3.5 w-3.5 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                         </svg>
-                        <span class="font-semibold text-white">Teachers &amp; Staff</span>
+                        <span class="font-semibold text-white">{{ t('Teachers & Staff') }}</span>
                     </div>
 
                     <div class="mb-4 flex items-center gap-3">
                         <span class="h-[3px] w-10 rounded-full bg-gradient-to-r from-[#F5B82E] to-[#FFD97A]"></span>
                         <p class="text-xs sm:text-sm font-bold text-[#F5B82E] uppercase tracking-[0.25em]">
-                            Meet Our Team
+                            {{ t('Meet Our Team') }}
                         </p>
                     </div>
 
                     <h1 class="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-black text-white leading-[1.05] tracking-tight drop-shadow-lg">
-                        Our
-                        <span class="bg-gradient-to-r from-[#93C5FD] via-white to-[#FFD97A] bg-clip-text text-transparent">Teachers</span>
-                        &amp; Staff
+                        {{ t('Our') }}
+                        <span class="bg-gradient-to-r from-[#93C5FD] via-white to-[#FFD97A] bg-clip-text text-transparent">{{ t('Teachers') }}</span>
+                        {{ t('& Staff') }}
                     </h1>
 
                     <p class="mt-5 sm:mt-6 max-w-xl border-l-4 border-[#F5B82E] pl-4 text-sm sm:text-base lg:text-lg text-white/90 leading-relaxed">
-                        Dedicated educators, inspiring minds,<br class="hidden sm:block" />
-                        building a brighter future.
+                        {{ t('Dedicated educators, inspiring minds,') }}<br class="hidden sm:block" />
+                        {{ t('building a brighter future.') }}
                     </p>
                 </div>
             </div>
@@ -257,14 +259,14 @@ const avgExperience = computed(() => {
                                 </div>
 
                                 <h3 class="text-xl font-black text-white leading-tight mb-3">
-                                    Meet Our<br />
-                                    <span class="text-[#F5B82E]">Dedicated Team</span>
+                                    {{ t('Meet Our Team') }}<br />
+                                    <span class="text-[#F5B82E]">{{ t('Dedicated Team') }}</span>
                                 </h3>
 
                                 <div class="mb-3 h-[3px] w-12 rounded-full bg-gradient-to-r from-[#F5B82E] to-transparent"></div>
 
                                 <p class="text-xs leading-relaxed text-white/80">
-                                    Our teachers are not just educators, they are mentors, guides and inspiration for every student. With their experience, passion and commitment, they help shape the future of our children.
+                                    {{ t('Our teachers are not just educators, they are mentors, guides and inspiration for every student. With their experience, passion and commitment, they help shape the future of our children.') }}
                                 </p>
                             </div>
                         </div>
@@ -278,8 +280,8 @@ const avgExperience = computed(() => {
                                     </svg>
                                 </div>
                                 <div>
-                                    <p class="text-2xl font-black text-[#0B376B] dark:text-slate-100 leading-none">{{ totalTeachers }}+</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">Total Teachers</p>
+                                    <p class="text-2xl font-black text-[#0B376B] dark:text-slate-100 leading-none">{{ num(totalTeachers) }}+</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">{{ t('Total Teachers') }}</p>
                                 </div>
                             </div>
 
@@ -292,8 +294,8 @@ const avgExperience = computed(() => {
                                     </svg>
                                 </div>
                                 <div>
-                                    <p class="text-2xl font-black text-[#0B376B] dark:text-slate-100 leading-none">{{ totalDepartments }}</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">Departments</p>
+                                    <p class="text-2xl font-black text-[#0B376B] dark:text-slate-100 leading-none">{{ num(totalDepartments) }}</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">{{ t('Departments') }}</p>
                                 </div>
                             </div>
 
@@ -306,8 +308,8 @@ const avgExperience = computed(() => {
                                     </svg>
                                 </div>
                                 <div>
-                                    <p class="text-2xl font-black text-[#0B376B] dark:text-slate-100 leading-none">{{ avgExperience }}</p>
-                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">Years Average Experience</p>
+                                    <p class="text-2xl font-black text-[#0B376B] dark:text-slate-100 leading-none">{{ num(avgExperience) }}</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold mt-1">{{ t('Years Average Experience') }}</p>
                                 </div>
                             </div>
                         </div>
@@ -318,7 +320,7 @@ const avgExperience = computed(() => {
                             class="group relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-[#F5B82E] to-[#E89B0C] p-5 shadow-lg shadow-[#F5B82E]/30 dark:shadow-[#F5B82E]/10 transition hover:shadow-xl hover:shadow-[#F5B82E]/50 hover:scale-[1.02] active:scale-95"
                         >
                             <span class="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full bg-white/25 blur-xl"></span>
-                            <span class="relative text-sm font-black text-[#0B376B]">Why Choose Us</span>
+                            <span class="relative text-sm font-black text-[#0B376B]">{{ t('Why Choose Us') }}</span>
                             <span class="relative flex h-9 w-9 items-center justify-center rounded-full bg-[#0B376B] shadow-md">
                                 <svg class="h-4 w-4 text-white transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -334,13 +336,13 @@ const avgExperience = computed(() => {
                             <div>
                                 <div class="mb-2 flex items-center gap-2">
                                     <span class="h-[3px] w-8 rounded-full bg-gradient-to-r from-[#0055B6] to-[#F5B82E]"></span>
-                                    <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0055B6] dark:text-[#60A5FA]">Faculty</span>
+                                    <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#0055B6] dark:text-[#60A5FA]">{{ t('Faculty') }}</span>
                                 </div>
                                 <h2 class="text-2xl sm:text-3xl font-black text-[#0B376B] dark:text-slate-100 leading-tight">
-                                    Our Teachers
+                                    {{ t('Our Teachers') }}
                                 </h2>
                                 <p class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                                    Qualified, experienced and passionate educators.
+                                    {{ t('Qualified, experienced and passionate educators.') }}
                                 </p>
                             </div>
 
@@ -348,7 +350,7 @@ const avgExperience = computed(() => {
                                 <input
                                     v-model="search"
                                     type="text"
-                                    placeholder="Search teacher..."
+                                    :placeholder="t('Search teacher...')"
                                     class="w-full rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 py-3 pl-5 pr-12 text-sm text-slate-700 dark:text-slate-100 shadow-md shadow-slate-200/60 dark:shadow-black/20 outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-[#0055B6] dark:focus:border-[#60A5FA] focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-[#0055B6]/10 dark:focus:ring-[#60A5FA]/10"
                                 />
                                 <button
@@ -364,14 +366,14 @@ const avgExperience = computed(() => {
 
                         <div v-if="hasFilters" class="mb-6 flex items-center justify-between gap-3 rounded-xl bg-[#EBF4FF] dark:bg-slate-800 border border-[#0055B6]/10 dark:border-slate-700 px-4 py-2.5 transition-colors duration-300">
                             <p class="text-xs text-[#0055B6] dark:text-[#60A5FA] font-semibold">
-                                Showing {{ teachers.length }} result{{ teachers.length !== 1 ? 's' : '' }} with filters
+                                {{ t('Results found:') }} {{ num(teachers.length) }}
                             </p>
                             <button
                                 type="button"
                                 @click="clearFilters"
                                 class="text-xs font-bold text-[#0055B6] dark:text-[#60A5FA] hover:underline"
                             >
-                                Clear
+                                {{ t('Clear') }}
                             </button>
                         </div>
 
@@ -381,8 +383,8 @@ const avgExperience = computed(() => {
                         <!-- ============================================================ -->
                         <div v-if="featuredTeachers.length" class="mb-8 grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
                             <div
-                                v-for="(t, i) in featuredTeachers"
-                                :key="`featured-${t.id}`"
+                                v-for="(f, i) in featuredTeachers"
+                                :key="`featured-${f.id}`"
                                 class="fc-card group relative overflow-hidden rounded-[28px] p-[2px] shadow-2xl transition-all duration-500 hover:-translate-y-1"
                                 :class="i === 0 ? 'shadow-[#0055B6]/40 hover:shadow-[#1883DB]/50' : 'shadow-emerald-600/30 hover:shadow-emerald-400/50'"
                             >
@@ -411,7 +413,7 @@ const avgExperience = computed(() => {
 
                                     <!-- Giant watermark designation -->
                                     <span class="pointer-events-none absolute -bottom-3 left-4 select-none whitespace-nowrap text-[44px] sm:text-[84px] md:text-[60px] lg:text-[68px] font-black uppercase leading-none tracking-tighter text-white/[0.06]">
-                                        {{ t.designation || (i === 0 ? 'Chairman' : 'Principal') }}
+                                        {{ f.designation || t(i === 0 ? 'Chairman' : 'Principal') }}
                                     </span>
 
                                     <!-- Floating sparkles -->
@@ -426,15 +428,15 @@ const avgExperience = computed(() => {
                                         <!-- Photo -->
                                         <div class="relative h-full w-full overflow-hidden rounded-t-[999px] bg-white/10 ring-2 sm:ring-4 ring-white/30 backdrop-blur-sm">
                                             <img
-                                                v-if="t.photo"
-                                                :src="storageUrl(t.photo)"
-                                                :alt="t.name"
+                                                v-if="f.photo"
+                                                :src="storageUrl(f.photo)"
+                                                :alt="f.name"
                                                 class="h-full w-full object-cover object-top transition-transform duration-700 group-hover:scale-110"
                                                 loading="lazy"
                                                 @error="(e) => { e.target.src = placeholderImg }"
                                             />
                                             <div v-else class="flex h-full w-full items-center justify-center">
-                                                <span class="text-6xl font-black text-white/50">{{ t.name?.charAt(0)?.toUpperCase() }}</span>
+                                                <span class="text-6xl font-black text-white/50">{{ f.name?.charAt(0)?.toUpperCase() }}</span>
                                             </div>
                                             <div class="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/40 to-transparent"></div>
                                         </div>
@@ -452,38 +454,38 @@ const avgExperience = computed(() => {
                                         <!-- Gold designation ribbon -->
                                         <span class="inline-flex w-fit items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F5B82E] to-[#FFD97A] px-3 py-0.5 sm:px-3.5 sm:py-1 text-[9px] sm:text-xs font-black uppercase tracking-[0.15em] text-[#0B376B] shadow-lg shadow-[#F5B82E]/30">
                                             <span class="h-1.5 w-1.5 rounded-full bg-[#0B376B]"></span>
-                                            {{ t.designation || (i === 0 ? 'Chairman' : 'Principal') }}
+                                            {{ f.designation || t(i === 0 ? 'Chairman' : 'Principal') }}
                                         </span>
 
                                         <h3 class="mt-2 sm:mt-3 text-lg sm:text-3xl md:text-xl lg:text-2xl font-black leading-[1.1] tracking-tight text-white drop-shadow-lg">
-                                            {{ t.name }}
+                                            {{ f.name }}
                                         </h3>
 
                                         <div class="mt-2 hidden sm:block h-[3px] w-14 rounded-full bg-gradient-to-r from-[#F5B82E] to-transparent transition-all duration-500 group-hover:w-24"></div>
 
-                                        <p v-if="t.qualification" class="mt-1.5 sm:mt-2 truncate text-[11px] sm:text-xs text-white/75">
-                                            {{ t.qualification }}
+                                        <p v-if="f.qualification" class="mt-1.5 sm:mt-2 truncate text-[11px] sm:text-xs text-white/75">
+                                            {{ f.qualification }}
                                         </p>
 
                                         <!-- Contact pills -->
                                         <div class="mt-2.5 sm:mt-3 flex flex-wrap items-center gap-1.5 sm:gap-2">
                                             <a
-                                                v-if="t.phone"
-                                                :href="`tel:${t.phone}`"
-                                                :title="t.phone"
+                                                v-if="f.phone"
+                                                :href="`tel:${f.phone}`"
+                                                :title="f.phone"
                                                 aria-label="Call"
                                                 class="fc-pill relative inline-flex items-center justify-center gap-1.5 rounded-full bg-white/15 h-8 w-8 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white hover:text-[#0B376B]"
                                             >
                                                 <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                                                 </svg>
-                                                <span class="hidden sm:inline">{{ t.phone }}</span>
-                                                <span class="fc-tip sm:hidden">{{ t.phone }}</span>
+                                                <span class="hidden sm:inline">{{ num(f.phone) }}</span>
+                                                <span class="fc-tip sm:hidden">{{ num(f.phone) }}</span>
                                             </a>
 
                                             <a
-                                                v-if="t.phone"
-                                                :href="whatsappUrl(t.phone)"
+                                                v-if="f.phone"
+                                                :href="whatsappUrl(f.phone)"
                                                 target="_blank"
                                                 rel="noopener"
                                                 class="flex h-8 w-8 items-center justify-center rounded-full bg-[#25D366] text-white shadow-md shadow-[#25D366]/40 transition hover:-translate-y-0.5 hover:scale-110"
@@ -496,17 +498,17 @@ const avgExperience = computed(() => {
                                             </a>
 
                                             <a
-                                                v-if="t.email"
-                                                :href="`mailto:${t.email}`"
+                                                v-if="f.email"
+                                                :href="`mailto:${f.email}`"
                                                 aria-label="Email"
                                                 class="fc-pill relative inline-flex max-w-full items-center justify-center gap-1.5 rounded-full bg-white/15 h-8 w-8 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-md transition hover:-translate-y-0.5 hover:bg-white hover:text-[#0B376B]"
-                                                :title="t.email"
+                                                :title="f.email"
                                             >
                                                 <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                                                 </svg>
-                                                <span class="hidden truncate sm:inline">{{ t.email }}</span>
-                                                <span class="fc-tip sm:hidden">{{ t.email }}</span>
+                                                <span class="hidden truncate sm:inline">{{ f.email }}</span>
+                                                <span class="fc-tip sm:hidden">{{ f.email }}</span>
                                             </a>
                                         </div>
                                     </div>
@@ -521,10 +523,10 @@ const avgExperience = computed(() => {
                                 </svg>
                             </div>
                             <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">
-                                {{ hasFilters ? 'No teachers found' : 'No teachers available' }}
+                                {{ t(hasFilters ? 'No teachers found' : 'No teachers available') }}
                             </h3>
                             <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                                {{ hasFilters ? 'Try adjusting your search or filter criteria.' : 'Teachers will appear here once added.' }}
+                                {{ t(hasFilters ? 'Try adjusting your search or filter criteria.' : 'Teachers will appear here once added.') }}
                             </p>
                         </div>
 
@@ -573,7 +575,7 @@ const avgExperience = computed(() => {
                                         {{ teacher.name }}
                                     </h3>
                                     <p class="mt-0.5 truncate text-xs font-bold leading-4 text-[#E89B0C] dark:text-[#F5B82E]">
-                                        {{ teacher.designation || 'Teacher' }}
+                                        {{ teacher.designation || t('Teacher') }}
                                     </p>
 
                                     <!-- Fixed-height slots: keep alignment even when data is missing -->
@@ -581,7 +583,7 @@ const avgExperience = computed(() => {
                                         {{ teacher.qualification || '\u00A0' }}
                                     </p>
                                     <p class="h-4 truncate text-[10px] leading-4 text-slate-400 dark:text-slate-500">
-                                        {{ teacher.department ? `${teacher.department} Department` : '\u00A0' }}
+                                        {{ teacher.department ? `${teacher.department} ${t('Department')}` : '\u00A0' }}
                                     </p>
 
                                     <!-- Contact buttons (always at the bottom, fixed height) -->

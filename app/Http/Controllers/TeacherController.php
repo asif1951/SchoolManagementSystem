@@ -16,9 +16,12 @@ class TeacherController extends Controller
         $all = Employee::website();
         $search = mb_substr(trim((string) $request->input('search')), 0, 80);
         $department = (string) $request->input('department', 'all');
+        // typed in Bangla: the English writings whose translation holds these words are searched for too
+        $also = \App\Services\Translator::sourcesLike($search);
 
         $teachers = $all
-            ->when($search !== '', fn ($c) => $c->filter(fn ($t) => mb_stripos("{$t['name']} {$t['designation']} {$t['department']}", $search) !== false))
+            ->when($search !== '', fn ($c) => $c->filter(fn ($t) => mb_stripos("{$t['name']} {$t['designation']} {$t['department']}", $search) !== false
+                || array_intersect([$t['name'], $t['designation'], $t['department']], $also)))
             ->when($department !== '' && $department !== 'all', fn ($c) => $c->where('department', $department))
             ->values();
 

@@ -153,6 +153,15 @@ the three latest are on the home page. Every photo of any size is made small in 
 
 Tests: `php artisan test --filter=Achievement`
 
+## Bangla of the public website
+
+ENG / BNG on the public site changes its own words and what the school has written. The writing is translated once by
+Google Translate (no key; the text of public pages is sent to Google), kept in `translations`, and corrected under
+Website Management -> **Bangla Translations**. New records are translated when saved; `php artisan translate:site`
+(also hourly and after each deploy) does whatever is left. `TRANSLATE_ENABLED=false` switches the service off.
+
+Tests: `php artisan test --filter=Translation`
+
 ## Class Test
 
 Sidebar → **Class Test**. A teacher picks a class and subject of their own, a name, date and full marks, and writes the

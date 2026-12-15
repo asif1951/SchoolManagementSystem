@@ -15,8 +15,9 @@ class PublicAchievementController extends Controller
         $search = trim(mb_substr((string) $request->input('search', ''), 0, 100));
         $year = preg_match('/^\d{4}$/', (string) $request->input('year')) ? (string) $request->input('year') : '';
         $like = '%' . addcslashes($search, '%_\\') . '%';
+        $also = \App\Services\Translator::sourcesLike($search);
         $query = Achievement::query()->where('published', true)
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('body', 'like', $like)))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('body', 'like', $like)->orWhereIn('title', $also)))
             ->when($year !== '', fn ($q) => $q->whereBetween('date', ["{$year}-01-01", "{$year}-12-31"]))
             ->orderByDesc('date')->orderByDesc('id');
 

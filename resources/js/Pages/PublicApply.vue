@@ -6,6 +6,7 @@ import { useT } from '@/composables/useT'
 defineProps({
     session: { type: String, default: '' },
     classNames: { type: Array, default: () => [] },
+    classLabels: { type: Array, default: () => [] },
     done: { type: Object, default: null },
 })
 
@@ -49,7 +50,7 @@ const err = 'mt-1 text-xs text-red-600 dark:text-red-400'
                 </div>
 
                 <div><label :class="label" for="class_name">{{ t('apply_class') }} *</label>
-                    <select id="class_name" v-model="form.class_name" :class="input" required><option value="">—</option><option v-for="c in classNames" :key="c" :value="c">{{ c }}</option></select>
+                    <select id="class_name" v-model="form.class_name" :class="input" required><option value="">—</option><option v-for="c in classLabels" :key="c.value" :value="c.value">{{ c.label }}</option></select>
                     <p v-if="form.errors.class_name" :class="err" role="alert">{{ form.errors.class_name }}</p></div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -57,7 +58,7 @@ const err = 'mt-1 text-xs text-red-600 dark:text-red-400'
                     <div><label :class="label" for="name_bn">{{ t('name_bn') }}</label><input id="name_bn" v-model="form.name_bn" type="text" maxlength="255" :class="input" /></div>
                     <div><label :class="label" for="dob">{{ t('dob') }} *</label><input id="dob" v-model="form.dob" type="date" :max="new Date().toISOString().slice(0, 10)" :class="input" required /><p v-if="form.errors.dob" :class="err" role="alert">{{ form.errors.dob }}</p></div>
                     <div><label :class="label" for="gender">{{ t('gender') }} *</label>
-                        <select id="gender" v-model="form.gender" :class="input" required><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select>
+                        <select id="gender" v-model="form.gender" :class="input" required><option value="">—</option><option value="Male">{{ t('male') }}</option><option value="Female">{{ t('female') }}</option><option value="Other">{{ t('other') }}</option></select>
                         <p v-if="form.errors.gender" :class="err" role="alert">{{ form.errors.gender }}</p></div>
                     <div><label :class="label" for="brn">BRN</label><input id="brn" v-model="form.brn" type="text" inputmode="numeric" maxlength="40" :class="input" /><p v-if="form.errors.brn" :class="err" role="alert">{{ form.errors.brn }}</p></div>
                     <div><label :class="label" for="religion">{{ t('religion') }}</label><input id="religion" v-model="form.religion" type="text" maxlength="40" :class="input" /></div>

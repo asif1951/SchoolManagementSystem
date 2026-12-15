@@ -352,6 +352,7 @@ const navigation = [
             { name: 'Achievements', icon: 'events', route: '/website-management/achievements' },
             { name: 'Contact Information', icon: 'contact-info', route: '/website-management/contact-info' },
             { name: 'Messages', icon: 'messages', route: '/website-management/messages' },
+            { name: 'Bangla Translations', icon: 'about-school', route: '/website-management/translations' },
         ]
     },
     { name: 'Gallery', icon: 'gallery', route: '/gallery', ability: 'gallery.manage' },

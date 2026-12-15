@@ -23,8 +23,9 @@ class CampusTourController extends Controller
             'category' => in_array($request->input('category'), CampusPlace::CATEGORIES, true) ? $request->input('category') : '',
         ];
         $like = '%' . addcslashes($f['search'], '%_\\') . '%';
+        $also = \App\Services\Translator::sourcesLike($f['search']);
         $query = CampusPlace::query()
-            ->when($f['search'] !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('body', 'like', $like)))
+            ->when($f['search'] !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('body', 'like', $like)->orWhereIn('title', $also)))
             ->when($f['category'] !== '', fn ($q) => $q->where('category', $f['category']))
             ->orderBy('position')->orderBy('id');
 

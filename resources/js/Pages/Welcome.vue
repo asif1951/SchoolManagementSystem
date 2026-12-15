@@ -371,7 +371,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                                     </span>
                                     <span class="min-w-0">
                                         <span class="block truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{{ event.title }}</span>
-                                        <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ [event.location, event.event_time].filter(Boolean).join(' · ') }}</span>
+                                        <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ [event.location, event.event_time && num(event.event_time)].filter(Boolean).join(' · ') }}</span>
                                     </span>
                                 </button>
                             </li>
@@ -520,7 +520,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                         <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wide ring-1 ring-white/20">
                             <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-                            Notice
+                            {{ t('Notice') }}
                         </span>
 
                         <h3 class="mt-2.5 sm:mt-3 pr-10 text-lg sm:text-xl font-extrabold leading-snug">
@@ -538,7 +538,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                Published {{ formatDate(noticeModal.created_at) }}
+                                {{ t('Published') }} {{ formatDate(noticeModal.created_at) }}
                             </span>
                         </div>
                     </div>
@@ -552,7 +552,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                             {{ noticeModal.description }}
                         </div>
                         <p v-else class="text-sm text-slate-500 dark:text-slate-400 italic">
-                            No description available for this notice.
+                            {{ t('No description available for this notice.') }}
                         </p>
                     </div>
 
@@ -563,7 +563,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                             class="inline-flex items-center justify-center rounded-full bg-brand px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#1d448f]/20 transition hover:brightness-110 active:scale-95 cursor-pointer"
                             @click="closeNoticeModal"
                         >
-                            Close
+                            {{ t('Close') }}
                         </button>
                     </div>
                 </div>
@@ -598,7 +598,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                         <span class="inline-flex items-center gap-2 rounded-full bg-white/60 px-3 py-1 text-xs font-bold uppercase tracking-wide ring-1 ring-black/10">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#1d448f]"></span>
-                            Event
+                            {{ t('Event') }}
                         </span>
 
                         <h3 class="mt-2.5 sm:mt-3 pr-10 text-lg sm:text-xl font-extrabold leading-snug">
@@ -616,7 +616,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                {{ eventModal.event_time }}
+                                {{ num(eventModal.event_time) }}
                             </span>
                             <span v-if="eventModal.location" class="inline-flex items-center gap-1.5">
                                 <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -637,13 +637,13 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                             {{ eventModal.description }}
                         </div>
                         <p v-else class="text-sm text-slate-500 dark:text-slate-400 italic">
-                            No description available for this event.
+                            {{ t('No description available for this event.') }}
                         </p>
 
                         <!-- Event Images Gallery -->
                         <div v-if="eventImages(eventModal).length > 0" class="mt-5">
                             <p class="mb-2 text-xs sm:text-sm font-bold text-[#12306b] dark:text-white">
-                                Photos ({{ eventImages(eventModal).length }})
+                                {{ num(eventImages(eventModal).length) }} {{ t('Photos') }}
                             </p>
                             <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
                                 <button
@@ -677,7 +677,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                             class="inline-flex items-center justify-center rounded-full bg-brand px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#1d448f]/20 transition hover:brightness-110 active:scale-95 cursor-pointer"
                             @click="closeEventModal"
                         >
-                            Close
+                            {{ t('Close') }}
                         </button>
                     </div>
                 </div>

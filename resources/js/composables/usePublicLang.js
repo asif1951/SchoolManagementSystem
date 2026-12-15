@@ -1,7 +1,9 @@
+import { router } from '@inertiajs/vue3'
 import { ref } from 'vue'
 
-// English / Bangla for the public website's own words. What the school writes itself (notices, about text,
-// names) is shown as it was written. The choice is remembered in this browser.
+// English / Bangla for the public website. The website's own words are here; what the school writes (notices,
+// about text, names) comes translated from the server, which reads the choice from the `publicLang` cookie.
+// The choice is remembered in this browser.
 const stored = typeof window !== 'undefined' ? window.localStorage.getItem('publicLang') : null
 const lang = ref(stored === 'bn' ? 'bn' : 'en')
 
@@ -53,13 +55,68 @@ const bn = {
     // footer
     'Quick Links': 'প্রয়োজনীয় লিংক', 'Follow Us': 'আমাদের অনুসরণ করুন', 'Social links will appear here once added.': 'সোশ্যাল লিংক যুক্ত করলে এখানে দেখাবে।',
     'All Rights Reserved.': 'সর্বস্বত্ব সংরক্ষিত।', 'Developed By': 'নির্মাণে',
+    'is a trusted institution, committed to providing quality education and building a brighter future for every child.': 'একটি আস্থার শিক্ষা প্রতিষ্ঠান, যা প্রতিটি শিশুর মানসম্মত শিক্ষা ও উজ্জ্বল ভবিষ্যৎ গড়তে প্রতিশ্রুতিবদ্ধ।',
+    'Our school': 'আমাদের বিদ্যালয়',
+    // popups
+    'Published': 'প্রকাশিত', 'No description available for this notice.': 'এই নোটিশের কোনো বিবরণ নেই।', 'No description available for this event.': 'এই অনুষ্ঠানের কোনো বিবরণ নেই।',
+    // about
+    'About Our School': 'আমাদের বিদ্যালয় সম্পর্কে', 'Our Story': 'আমাদের গল্প', 'Discover our journey, our mission, and the values that shape every child who walks through our doors.': 'আমাদের পথচলা, লক্ষ্য আর সেই মূল্যবোধ জানুন, যা প্রতিটি শিশুকে গড়ে তোলে।',
+    'Total Students': 'মোট শিক্ষার্থী', 'Total Teachers': 'মোট শিক্ষক', 'Years of Excellence': 'গৌরবের বছর', 'Building a Better Future': 'উন্নত ভবিষ্যৎ গড়ার প্রত্যয়',
+    'Our school is committed to providing a safe, supportive and inspiring learning environment where every student can grow, learn and achieve their dreams.': 'আমাদের বিদ্যালয় এমন একটি নিরাপদ, সহায়ক ও অনুপ্রেরণাদায়ক পরিবেশ দিতে প্রতিশ্রুতিবদ্ধ, যেখানে প্রতিটি শিক্ষার্থী বেড়ে উঠতে, শিখতে ও স্বপ্ন পূরণ করতে পারে।',
+    'Contact Us': 'যোগাযোগ করুন', 'Meet Our Teachers': 'আমাদের শিক্ষকদের জানুন', 'What Drives Us': 'যা আমাদের এগিয়ে নেয়', 'Our Mission, Vision & Values': 'আমাদের লক্ষ্য, স্বপ্ন ও মূল্যবোধ', 'Our Values': 'আমাদের মূল্যবোধ',
+    'Our Journey': 'আমাদের পথচলা', 'School History': 'বিদ্যালয়ের ইতিহাস', 'Meet Our Team': 'আমাদের দলকে জানুন', 'Experienced and dedicated team members.': 'অভিজ্ঞ ও আন্তরিক সদস্যবৃন্দ।',
+    'Want your child to learn with us?': 'আপনার সন্তানকে আমাদের এখানে পড়াতে চান?', 'Visit our campus, meet our teachers and see how we help every child grow.': 'ক্যাম্পাস ঘুরে দেখুন, শিক্ষকদের সাথে কথা বলুন এবং জানুন আমরা কীভাবে প্রতিটি শিশুকে গড়ে তুলি।',
+    'Back to Home': 'হোমে ফিরুন',
+    // teachers
+    'Teachers & Staff': 'শিক্ষক ও কর্মচারী', 'Our': 'আমাদের', '& Staff': 'ও কর্মচারী', 'Dedicated educators, inspiring minds,': 'নিবেদিত শিক্ষক, অনুপ্রেরণার উৎস,', 'building a brighter future.': 'উজ্জ্বল ভবিষ্যৎ গড়ছেন।',
+    'Dedicated Team': 'নিবেদিত দল', 'Our teachers are not just educators, they are mentors, guides and inspiration for every student. With their experience, passion and commitment, they help shape the future of our children.': 'আমাদের শিক্ষকরা শুধু পাঠদান করেন না; তাঁরা প্রতিটি শিক্ষার্থীর পরামর্শক, পথপ্রদর্শক ও অনুপ্রেরণা। অভিজ্ঞতা, আন্তরিকতা ও নিষ্ঠা দিয়ে তাঁরা আমাদের সন্তানদের ভবিষ্যৎ গড়েন।',
+    'Departments': 'বিভাগ', 'Department': 'বিভাগ', 'Years Average Experience': 'বছর গড় অভিজ্ঞতা', 'Why Choose Us': 'কেন আমাদের বেছে নেবেন', 'Faculty': 'শিক্ষকমণ্ডলী', 'Qualified, experienced and passionate educators.': 'যোগ্য, অভিজ্ঞ ও আন্তরিক শিক্ষকবৃন্দ।',
+    'Search teacher...': 'শিক্ষক খুঁজুন...', 'Results found:': 'পাওয়া গেছে:', 'Clear': 'মুছুন', 'No teachers found': 'কোনো শিক্ষক পাওয়া যায়নি', 'No teachers available': 'কোনো শিক্ষক নেই', 'Try adjusting your search or filter criteria.': 'অন্যভাবে খুঁজে দেখুন।', 'Teachers will appear here once added.': 'শিক্ষক যুক্ত করলে এখানে দেখাবে।',
+    // contact
+    'We are always here to help. Feel free to reach out': 'আমরা সবসময় সাহায্যের জন্য প্রস্তুত। যেকোনো প্রশ্ন,', 'for any queries, suggestions or support.': 'পরামর্শ বা সহায়তার জন্য যোগাযোগ করুন।',
+    'Get in Touch': 'যোগাযোগ রাখুন', 'Our Contact Information': 'আমাদের যোগাযোগের তথ্য', 'You can reach us through the following contact details': 'নিচের ঠিকানায় আমাদের সাথে যোগাযোগ করতে পারেন', 'or visit our school during office hours.': 'অথবা অফিস চলাকালীন বিদ্যালয়ে আসুন।',
+    'Our Address': 'আমাদের ঠিকানা', 'Address will appear here once added.': 'ঠিকানা যুক্ত করলে এখানে দেখাবে।', 'Phone': 'ফোন', 'Office Hours': 'অফিস সময়', 'Saturday - Thursday\n9:00 AM - 3:00 PM': 'শনিবার - বৃহস্পতিবার\nসকাল ৯টা - বিকাল ৩টা',
+    'View larger map': 'বড় মানচিত্রে দেখুন', 'Map will appear here once added.': 'মানচিত্র যুক্ত করলে এখানে দেখাবে।', 'Send Us a Message': 'আমাদের বার্তা পাঠান', 'Get In Touch': 'যোগাযোগ করুন',
+    "Have a question or need assistance? Fill out the form below": 'কোনো প্রশ্ন বা সহায়তা দরকার? নিচের ফর্মটি পূরণ করুন,', "and we'll get back to you as soon as possible.": 'আমরা যত দ্রুত সম্ভব উত্তর দেব।',
+    'Message sent successfully!': 'বার্তা পাঠানো হয়েছে!', "We'll get back to you within 24 hours.": '২৪ ঘণ্টার মধ্যে আমরা যোগাযোগ করব।', 'Your Name *': 'আপনার নাম *', 'Your Email *': 'আপনার ইমেইল *', 'Your Message *': 'আপনার বার্তা *', 'Subject': 'বিষয়',
+    'General Inquiry': 'সাধারণ জিজ্ঞাসা', 'Academic / Result': 'একাডেমিক / ফলাফল', 'Fees & Payment': 'ফি ও পেমেন্ট', 'Complaint': 'অভিযোগ', 'Send Message': 'বার্তা পাঠান', 'Sending…': 'পাঠানো হচ্ছে…',
+    'Please fill in your name, email and message.': 'আপনার নাম, ইমেইল ও বার্তা লিখুন।', 'Could not send your message. Please try again.': 'বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।', 'Need immediate help?': 'জরুরি সাহায্য দরকার?', 'Call us at': 'অফিস সময়ে কল করুন:', 'the school phone': 'বিদ্যালয়ের ফোনে', 'during office hours.': ' ',
+    // result
+    'Examination Result': 'পরীক্ষার ফলাফল', 'Enter the student ID and date of birth to see a published result.': 'প্রকাশিত ফলাফল দেখতে শিক্ষার্থী আইডি ও জন্মতারিখ দিন।', 'No result has been published yet.': 'এখনো কোনো ফলাফল প্রকাশিত হয়নি।',
+    'Year': 'বছর', 'Examination': 'পরীক্ষা', 'Student ID': 'শিক্ষার্থী আইডি', 'Date of birth': 'জন্মতারিখ', 'Show result': 'ফলাফল দেখুন', 'Searching…': 'খোঁজা হচ্ছে…', 'Too many attempts. Please wait a minute and try again.': 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।', 'The result could not be loaded.': 'ফলাফল আনা যায়নি।',
+    'pass': 'উত্তীর্ণ', 'fail': 'অনুত্তীর্ণ', 'incomplete': 'অসম্পূর্ণ', 'Pass': 'উত্তীর্ণ', 'Fail': 'অনুত্তীর্ণ', 'Passed': 'উত্তীর্ণ', 'Failed': 'অনুত্তীর্ণ', 'Incomplete': 'অসম্পূর্ণ',
+    'Print': 'প্রিন্ট', 'roll': 'রোল', 'GPA': 'জিপিএ', 'Grade': 'গ্রেড', 'Position': 'অবস্থান', 'Marks': 'নম্বর', 'Full': 'পূর্ণমান', 'Point': 'পয়েন্ট', 'Absent': 'অনুপস্থিত', 'optional': 'ঐচ্ছিক',
+}
+
+const hasCookie = (value) => document.cookie.split('; ').includes(`publicLang=${value}`)
+const writeCookie = (value) => { document.cookie = `publicLang=${value}; path=/; max-age=31536000; SameSite=Lax` }
+const reload = () => router.reload({ preserveScroll: true, preserveState: true })
+
+// the server has not finished translating something on this page: ask again shortly, twice at most
+let asked = { url: '', times: 0 }
+export function awaitTranslation() {
+    const url = window.location.href
+    if (asked.url !== url) asked = { url, times: 0 }
+    if (asked.times >= 2) return null
+    return setTimeout(() => { asked.times++; reload() }, 2500)
+}
+
+// a choice remembered before the server could read it
+export function syncLang() {
+    if (lang.value === 'bn' && !hasCookie('bn')) {
+        writeCookie('bn')
+        reload()
+    }
 }
 
 export function usePublicLang() {
     const t = (text) => (lang.value === 'bn' ? bn[text] ?? text : text)
     const setLang = (value) => {
-        lang.value = value
+        if (lang.value === value) return
+        lang.value = value          // the website's own words change at once
         window.localStorage.setItem('publicLang', value)
+        writeCookie(value)
+        reload()                    // and what the school wrote arrives a moment later
     }
     // figures and dates in the chosen language
     const num = (value) => (lang.value === 'bn' ? String(value).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]) : String(value))

@@ -24,9 +24,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // delivery receipts come from the SMS gateways' servers, not from a page of ours
         $middleware->validateCsrfTokens(except: ['sms/receipt/*']);
 
+        // the public site's language is a plain cookie the page itself writes
+        $middleware->encryptCookies(except: ['publicLang']);
+
         // ✅ Role middleware alias register
         $middleware->alias([
             'role'   => RoleMiddleware::class,
+            'bangla' => \App\Http\Middleware\TranslatePublicPage::class,
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
         ]);
     })
