@@ -7,6 +7,7 @@ use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Tighten\Ziggy\BladeRouteGenerator;
 
 /**
  * A visitor who chose BNG on the public website gets what the school wrote in Bangla too: the page's data is
@@ -47,6 +48,8 @@ class TranslatePublicPage
             $page = $view->getData()['page'];
             $props = json_decode((string) json_encode($page['props']));
             $page['props'] = (array) $this->translate($props);
+            // the view is rendered a second time, and Ziggy prints the whole route list only the first time
+            BladeRouteGenerator::$generated = false;
             $response->setContent($view->with('page', $page)->render());
             $response->original = $view;      // still a view to whoever asks, not a string
         }

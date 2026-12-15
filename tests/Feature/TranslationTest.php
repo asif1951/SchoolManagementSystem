@@ -38,6 +38,11 @@ class TranslationTest extends TestCase
         $this->assertSame('মেলা ২০২৬ info2@school.test www.a1.test', Translator::digits('মেলা 2026 info2@school.test www.a1.test'));
     }
 
+    public function test_a_full_bangla_page_still_carries_the_route_list(): void
+    {
+        $this->withUnencryptedCookie('publicLang', 'bn')->get('/')->assertOk()->assertSee('const Ziggy', false);
+    }
+
     public function test_the_reload_of_the_button_is_translated_too(): void
     {
         $this->google();
