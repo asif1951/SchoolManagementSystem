@@ -35,6 +35,6 @@ class Achievement extends Model
     public static function latestForHome(): array
     {
         return Cache::remember(self::HOME_CACHE, 300, fn () => static::query()->where('published', true)
-            ->orderByDesc('date')->orderByDesc('id')->limit(3)->get()->map->card()->all());
+            ->orderByDesc('date')->orderByDesc('id')->limit(6)->get()->map->card()->all());
     }
 }

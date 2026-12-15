@@ -82,52 +82,8 @@ class HomeController extends Controller
         // ============================================================
         // ✅ EVENTS — backend pagination
         // ============================================================
-        $eventsPerPage = 5;
-        $eventsPage    = (int) request()->get('events_page', 1);
-        if ($eventsPage < 1) $eventsPage = 1;
-
-        if (class_exists(WebsiteEvent::class)) {
-            $eventsPaginator = WebsiteEvent::whereIn('status', ['upcoming', 'ongoing'])
-                ->where('event_date', '>=', now()->subDays(30)->toDateString())
-                ->orderBy('event_date', 'asc')
-                ->paginate(
-                    $eventsPerPage,
-                    ['id', 'title', 'event_date', 'event_time', 'location', 'event_image', 'status'],
-                    'events_page',
-                    $eventsPage
-                )
-                ->withQueryString();
-        } else {
-            $eventsPaginator = new \Illuminate\Pagination\LengthAwarePaginator(
-                [],
-                0,
-                $eventsPerPage,
-                $eventsPage,
-                ['path' => request()->url(), 'pageName' => 'events_page']
-            );
-        }
-
-        $events = [
-            'data' => collect($eventsPaginator->items())->map(fn ($e) => [
-                'id'          => $e->id,
-                'title'       => $e->title,
-                'event_date'  => $e->event_date ? \Carbon\Carbon::parse($e->event_date)->format('Y-m-d') : null,
-                'event_time'  => $e->event_time,
-                'location'    => $e->location,
-                'event_image' => $e->event_image,
-                'status'      => $e->status,
-            ])->values(),
-            'meta' => [
-                'current_page'  => $eventsPaginator->currentPage(),
-                'last_page'     => $eventsPaginator->lastPage(),
-                'per_page'      => $eventsPaginator->perPage(),
-                'total'         => $eventsPaginator->total(),
-                'from'          => $eventsPaginator->firstItem(),
-                'to'            => $eventsPaginator->lastItem(),
-                'prev_page_url' => $eventsPaginator->previousPageUrl(),
-                'next_page_url' => $eventsPaginator->nextPageUrl(),
-            ],
-        ];
+        // events whose day has passed are the news; the others are still to come (kept for the day, cleared when one is saved)
+        $events = WebsiteEvent::forHome();
 
         // ✅ Teachers — the first four people HR shows on the website (Employee::website() already returns arrays)
         $teachers = Cache::remember('home.teachers.v2', 60, fn () => Employee::website()->take(4)
@@ -225,8 +181,8 @@ class HomeController extends Controller
             // ✅ Paginated notices { data, meta }
             'notices' => $notices,
 
-            // ✅ Paginated events { data, meta }
-            'events' => $events,
+            'newsEvents' => $events['past'],
+            'upcomingEvents' => $events['upcoming'],
 
             'teachers' => $teachers,
 

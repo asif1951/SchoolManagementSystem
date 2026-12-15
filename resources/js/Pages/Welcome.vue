@@ -22,7 +22,8 @@ const props = defineProps({
     hero:           { type: Object, default: null },
     about:          { type: Object, default: null },
     notices:        { type: Object, default: () => ({ data: [], meta: {} }) },
-    events:         { type: Object, default: () => ({ data: [], meta: {} }) },
+    newsEvents:     { type: Array,  default: () => [] },
+    upcomingEvents: { type: Array,  default: () => [] },
     teachers:       { type: Array,  default: () => [] },
     teachersCount:  { type: Number, default: 0 },
     stats:          { type: Object, default: () => ({}) },
@@ -43,11 +44,11 @@ const day = (d) => (d ? num(String(new Date(d).getDate()).padStart(2, '0')) : '-
 const month = (d) => (d ? new Date(d).toLocaleDateString(locale(), { month: 'short' }).toUpperCase() : '')
 
 const notices = computed(() => (props.notices?.data ?? []).filter((n) => n?.title))
-const events = computed(() => (props.events?.data ?? []).filter((e) => e?.title).slice(0, 3))
+const events = computed(() => props.newsEvents.filter((e) => e?.title))
 const galleryImages = computed(() => (props.galleries?.data ?? []).filter((g) => g?.image)
     .map((g) => ({ id: g.id, src: storage(g.image), title: g.title || 'Gallery image' })))
 
-const upcoming = computed(() => (props.events?.data ?? []).filter((e) => e?.title))
+const upcoming = computed(() => props.upcomingEvents.filter((e) => e?.title))
 
 // ---- the photo slider ------------------------------------------------------------------------------
 const slides = computed(() => [
@@ -110,7 +111,7 @@ onBeforeUnmount(() => {
 })
 
 const facebook = computed(() => (school.value.facebook_url
-    ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(school.value.facebook_url)}&tabs=timeline&width=380&height=360&small_header=true&adapt_container_width=true`
+    ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(school.value.facebook_url)}&tabs=timeline&width=380&height=400&small_header=true&adapt_container_width=true`
     : null))
 
 const whatsappLink = (phone) => {
@@ -327,66 +328,65 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                 </HomeBox>
             </div>
 
-            <!-- achievements, news and events | other notices, facebook -->
+            <!-- achievements | facebook and upcoming events: the three end on the same line -->
             <div class="grid gap-4 lg:grid-cols-12">
-                <div class="space-y-4 lg:col-span-8">
-                    <section>
-                        <div :class="heading">
-                            <h2 :class="headingText">🏆 {{ t('Achievements') }}</h2>
-                            <Link href="/achievements" :class="more">{{ t('View All') }} »</Link>
-                        </div>
-                        <div v-if="achievements.length" class="grid gap-3 sm:grid-cols-3">
-                            <AchievementCard v-for="a in achievements" :key="a.id" :item="a" compact />
-                        </div>
-                        <p v-else :class="card" class="p-4 text-sm text-slate-500">{{ t('No achievement has been added yet.') }}</p>
-                    </section>
-
-                    <section>
-                        <div :class="heading">
-                            <h2 :class="headingText">📰 {{ t('News & Events') }}</h2>
-                            <button type="button" :class="more">{{ t('View All') }} »</button>
-                        </div>
-                        <div v-if="events.length" class="grid gap-3 sm:grid-cols-3">
-                            <article v-for="event in events" :key="event.id" :class="card">
-                                <button type="button" class="block w-full text-left" @click="openEventModal(event)">
-                                    <span class="relative block aspect-[4/3] bg-slate-200 dark:bg-slate-800">
-                                        <img v-if="eventCover(event)" :src="eventCover(event)" :alt="event.title" loading="lazy" class="h-full w-full object-cover">
-                                        <span class="absolute left-2 top-2 rounded-full bg-[#12306b] px-2.5 py-0.5 text-[10px] font-bold text-white">{{ formatDate(event.event_date) }}</span>
-                                    </span>
-                                    <span class="block p-3"><span class="block truncate text-sm font-semibold">{{ event.title }}</span><span :class="more" class="mt-1">{{ t('Read More') }} →</span></span>
-                                </button>
-                            </article>
-                        </div>
-                        <p v-else :class="card" class="p-4 text-sm text-slate-500">{{ t('No news or event yet.') }}</p>
-                    </section>
-
-                </div>
+                <section class="flex flex-col lg:col-span-8">
+                    <div :class="heading">
+                        <h2 :class="headingText">🏆 {{ t('Achievements') }}</h2>
+                        <Link href="/achievements" :class="more">{{ t('View All') }} »</Link>
+                    </div>
+                    <div v-if="achievements.length" class="grid flex-1 auto-rows-fr gap-3 sm:grid-cols-3">
+                        <AchievementCard v-for="a in achievements" :key="a.id" :item="a" compact />
+                    </div>
+                    <p v-else :class="card" class="p-4 text-sm text-slate-500">{{ t('No achievement has been added yet.') }}</p>
+                </section>
 
                 <div class="space-y-4 lg:col-span-4">
                     <HomeBox :title="t('Facebook Page')" icon="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z">
-                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[360px] w-full border-0 bg-white" allow="encrypted-media" />
+                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[400px] w-full border-0 bg-white" allow="encrypted-media" />
                         <p v-else class="p-4 text-sm text-slate-500">{{ t("Add the school's Facebook page link in Website Management → Settings to show it here.") }}</p>
                     </HomeBox>
 
+                    <!-- one event after the other, like the notices -->
                     <HomeBox :title="t('Upcoming Events')" icon="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
-                        <ul v-if="upcoming.length">
-                            <li v-for="event in upcoming" :key="event.id" class="border-b border-slate-100 last:border-0 dark:border-slate-800">
+                        <VerticalTicker v-if="upcoming.length" :items="upcoming" height="15rem">
+                            <template #default="{ item: event }">
                                 <button type="button" class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800" @click="openEventModal(event)">
                                     <span class="w-12 shrink-0 overflow-hidden rounded-md text-center shadow-sm ring-1 ring-slate-200 dark:ring-slate-700">
                                         <span class="block bg-[#b91c1c] py-0.5 text-sm font-bold text-white">{{ day(event.event_date) }}</span>
                                         <span class="block bg-white text-[10px] font-bold text-[#92700f] dark:bg-slate-800">{{ month(event.event_date) }}</span>
                                     </span>
                                     <span class="min-w-0">
-                                        <span class="block truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{{ event.title }}</span>
+                                        <span class="line-clamp-1 text-[13px] font-semibold text-slate-800 dark:text-slate-100">{{ event.title }}</span>
                                         <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ [event.location, event.event_time && num(event.event_time)].filter(Boolean).join(' · ') }}</span>
+                                        <span :class="more" class="mt-0.5">{{ t('Find More') }} →</span>
                                     </span>
                                 </button>
-                            </li>
-                        </ul>
-                        <p v-else class="p-4 text-sm text-slate-500">{{ t('No upcoming event.') }}</p>
+                            </template>
+                        </VerticalTicker>
+                        <p v-else class="h-24 p-4 text-sm text-slate-500">{{ t('No upcoming event.') }}</p>
                     </HomeBox>
                 </div>
             </div>
+
+            <!-- events already held, in one row the width of the page -->
+            <section>
+                <div :class="heading">
+                    <h2 :class="headingText">📰 {{ t('News & Events') }}</h2>
+                </div>
+                <div v-if="events.length" class="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0">
+                    <article v-for="event in events" :key="event.id" :class="card" class="w-64 shrink-0 snap-start sm:w-72 lg:w-auto">
+                        <button type="button" class="block w-full text-left" @click="openEventModal(event)">
+                            <span class="relative block aspect-[4/3] bg-slate-200 dark:bg-slate-800">
+                                <img v-if="eventCover(event)" :src="eventCover(event)" :alt="event.title" loading="lazy" decoding="async" class="h-full w-full object-cover">
+                                <span class="absolute left-2 top-2 rounded-full bg-[#12306b] px-2.5 py-0.5 text-[10px] font-bold text-white">{{ formatDate(event.event_date) }}</span>
+                            </span>
+                            <span class="block p-3"><span class="line-clamp-2 block min-h-[2.5rem] text-sm font-semibold leading-snug">{{ event.title }}</span><span :class="more" class="mt-1">{{ t('Read More') }} →</span></span>
+                        </button>
+                    </article>
+                </div>
+                <p v-else :class="card" class="p-4 text-sm text-slate-500">{{ t('No news or event yet.') }}</p>
+            </section>
 
             <!-- photo gallery, running from right to left -->
             <section :class="card" class="p-3 sm:p-4">

@@ -36,7 +36,7 @@ class PublicPagesTest extends TestCase
         foreach ([1, 2] as $visit) {                                                     // the second one reads the cache
             $this->get('/')->assertOk()->assertInertia(fn (Page $p) => $p->component('Welcome')
                 ->where('hero', null)->where('about', null)->where('teachers', [])->where('teachersCount', 0)
-                ->has('notices.data', 0)->has('events.data', 0)->has('galleries.data', 0)
+                ->has('notices.data', 0)->has('newsEvents', 0)->has('upcomingEvents', 0)->has('galleries.data', 0)
                 ->where('stats.students', 0)->where('stats.teachers', 0)->where('stats.classes', 0)->has('stats.yearsOfExcellence'));
             $this->get('/about')->assertOk()->assertInertia(fn (Page $p) => $p->component('PublicAbout')->where('about', null)->has('teachers', 0));
             $this->get('/teachers')->assertOk()->assertInertia(fn (Page $p) => $p->component('Teachers')->has('teachers', 0)->where('hero', null));
@@ -62,7 +62,7 @@ class PublicPagesTest extends TestCase
                 ->where('teachers.0', fn ($t) => collect($t)->keys()->sort()->values()->all() === collect(self::TEACHER_KEYS)->sort()->values()->all())
                 ->where('hero.title', 'Welcome')->where('hero.button1.page', 'result')->where('hero.button1.show', true)->where('hero.button2.show', false)
                 ->where('about.title', 'About us')->where('about.mission', 'Teach well')->where('about.vision', null)
-                ->where('notices.data.0.title', 'Holiday')->where('events.data.0.title', 'Sports')->where('galleries.data.0.title', 'Day one')->where('stats.teachers', 6));
+                ->where('notices.data.0.title', 'Holiday')->where('upcomingEvents.0.title', 'Sports')->has('newsEvents', 0)->where('galleries.data.0.title', 'Day one')->where('stats.teachers', 6));
             $this->get('/about')->assertOk()->assertInertia(fn (Page $p) => $p->has('teachers', 4)->where('teachers.0.name', 'Teacher 1')->where('about.title', 'About us'));
             $this->get('/teachers')->assertOk()->assertInertia(fn (Page $p) => $p->has('teachers', 5)->has('featured', 2));
         }
