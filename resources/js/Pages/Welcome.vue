@@ -360,9 +360,17 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                         <p v-else :class="card" class="p-4 text-sm text-slate-500">{{ t('No news or event yet.') }}</p>
                     </section>
 
+                </div>
+
+                <div class="space-y-4 lg:col-span-4">
+                    <HomeBox :title="t('Facebook Page')" icon="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z">
+                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[360px] w-full border-0 bg-white" allow="encrypted-media" />
+                        <p v-else class="p-4 text-sm text-slate-500">{{ t("Add the school's Facebook page link in Website Management → Settings to show it here.") }}</p>
+                    </HomeBox>
+
                     <HomeBox :title="t('Upcoming Events')" icon="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
-                        <ul v-if="upcoming.length" class="grid sm:grid-cols-2">
-                            <li v-for="event in upcoming" :key="event.id" class="border-b border-slate-100 dark:border-slate-800">
+                        <ul v-if="upcoming.length">
+                            <li v-for="event in upcoming" :key="event.id" class="border-b border-slate-100 last:border-0 dark:border-slate-800">
                                 <button type="button" class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800" @click="openEventModal(event)">
                                     <span class="w-12 shrink-0 overflow-hidden rounded-md text-center shadow-sm ring-1 ring-slate-200 dark:ring-slate-700">
                                         <span class="block bg-[#b91c1c] py-0.5 text-sm font-bold text-white">{{ day(event.event_date) }}</span>
@@ -376,13 +384,6 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                             </li>
                         </ul>
                         <p v-else class="p-4 text-sm text-slate-500">{{ t('No upcoming event.') }}</p>
-                    </HomeBox>
-                </div>
-
-                <div class="space-y-4 lg:col-span-4">
-                    <HomeBox :title="t('Facebook Page')" icon="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z">
-                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[360px] w-full border-0 bg-white" allow="encrypted-media" />
-                        <p v-else class="p-4 text-sm text-slate-500">{{ t("Add the school's Facebook page link in Website Management → Settings to show it here.") }}</p>
                     </HomeBox>
                 </div>
             </div>
