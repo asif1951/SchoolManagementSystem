@@ -55,7 +55,12 @@ class TranslationController extends Controller
     public function run()
     {
         $done = \App\Services\TranslateSite::run(60);
+        $left = Translation::query()->whereNull('bn')->count();
 
-        return back()->with('success', $done ? "{$done} line(s) translated." : 'Nothing new was translated.');
+        if ($done === 0 && $left > 0) {
+            return back()->with('error', 'Google Translate did not answer from this server' . (Translator::$problem ? ' (' . Translator::$problem . ')' : '') . ". {$left} line(s) are waiting; they are tried again by themselves.");
+        }
+
+        return back()->with('success', $done ? "{$done} line(s) translated" . ($left ? ", {$left} still waiting." : '.') : 'Everything is translated.');
     }
 }

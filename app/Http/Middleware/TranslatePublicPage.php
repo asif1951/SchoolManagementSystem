@@ -15,13 +15,11 @@ use Tighten\Ziggy\BladeRouteGenerator;
  */
 class TranslatePublicPage
 {
-    /** the fields that hold writing; ids, slugs, choices a form sends back, phones and addresses of mail are not here */
-    private const FIELDS = [
-        'title', 'subtitle', 'description', 'excerpt', 'body', 'message', 'history', 'mission', 'vision', 'core_values',
-        'name', 'designation', 'department', 'qualification', 'experience', 'bio', 'location', 'text', 'address',
-        'motto', 'short_description', 'office_hours', 'image_alt', 'schoolName', 'hero_title', 'hero_subtitle', 'hero_image_alt', 'button1_text', 'button2_text', 'label', 'intro',
-    ];
-
+    /**
+     * What is never translated, by the name of the field. Everything else the page carries that reads as writing is:
+     * the school keeps adding things, and a list of the words to translate would always be one behind.
+     */
+    private const KEEP_FIELDS = '/(^|_)(id|ids|url|urls|href|link|links|src|image|images|photo|photos|cover|thumbnail|video|path|file|files|email|phone|mobile|token|hash|slug|code|locale|status|type|kind|kinds|role|page|route|key|keys|icon|color|colour|date|dates|at|time|order|position|count|total|year|years|session|sessions|options|fields|classNames|online_kinds|category|categories|meta|filters|version|component|csrf|eiin|institution_code|established_year)$/i';
     /** parts of a page that are about the visitor or the machinery, not the school's writing */
     private const SKIP = ['auth', 'filters', 'i18n', 'flash', 'errors'];
 
@@ -85,20 +83,37 @@ class TranslatePublicPage
         return $this->plain($props);
     }
 
-    private function walk(object|array &$node, Closure $change, int $depth = 0): void
+    private function walk(object|array &$node, Closure $change, int $depth = 0, string $field = ''): void
     {
         foreach ($node as $key => &$value) {
-            if (($depth === 0 && in_array($key, self::SKIP, true)) || in_array($key, self::PRIVATE, true)) {
+            // the items of a list are named after the list
+            $name = is_int($key) ? $field : (string) $key;
+            if ($depth === 0 && in_array($key, self::SKIP, true)) {
+                continue;
+            }
+            if (in_array($key, self::PRIVATE, true) || ($name !== '' && preg_match(self::KEEP_FIELDS, $name))) {
                 continue;
             }
             if (is_object($value) || is_array($value)) {
-                $this->walk($value, $change, $depth + 1);
-            } elseif (is_string($value) && in_array($key, self::FIELDS, true)) {
+                $this->walk($value, $change, $depth + 1, $name);
+            } elseif (is_string($value) && $this->isWriting($value)) {
                 $value = $change($value);
             }
         }
     }
 
+    /** words meant to be read: not an address, a path, a date, a number, or a one-word setting such as "published" */
+    private function isWriting(string $value): bool
+    {
+        $v = trim($value);
+
+        return $v !== ''
+            && preg_match('/[A-Za-z]{2}/', $v)
+            && ! preg_match('/^[a-z0-9_.\-]+$/', $v)
+            && ! preg_match('~^\d{4}-\d{2}-\d{2}([T ][\d:.]+Z?)?$~', $v)
+            && ! (preg_match('~^\S+$~', $v) && str_contains($v, '/'))
+            && ! preg_match('~^(https?://|mailto:|tel:)~i', $v);
+    }
     /** arrays again (the root view reads them so), but an empty object stays an object */
     private function plain(mixed $value): mixed
     {

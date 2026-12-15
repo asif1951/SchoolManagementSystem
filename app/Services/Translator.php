@@ -32,7 +32,11 @@ final class Translator
     /** a longer paragraph is sent sentence by sentence */
     private const LONG = 1200;
 
-    private const MAX_TRIES = 5;
+    /** a page asks the browser to come back for the Bangla only while the first few tries are running */
+    private const PAGE_TRIES = 3;
+
+    /** why the last attempt failed, for whoever pressed the button */
+    public static ?string $problem = null;
 
     /** lines, table cells and the bold marks of the school's writing are kept exactly; only the words between them go */
     private const BREAKS = '/(\r\n|\r|\n|\||\*\*)/';
@@ -122,7 +126,7 @@ final class Translator
                 $seen[$row->hash] = true;
                 if ($row->bn !== null) {
                     $bangla[$byHash[$row->hash]] = self::digits($row->bn);
-                } elseif ($row->tries < self::MAX_TRIES) {
+                } elseif ($row->tries < self::PAGE_TRIES) {
                     $waiting = true;
                 }
             }
@@ -156,9 +160,12 @@ final class Translator
 
         $done = 0;
         try {
-            $rows = Translation::query()->whereNull('bn')->where('tries', '<', self::MAX_TRIES)
-                ->where(fn ($q) => $q->whereNull('tried_at')->orWhere('tried_at', '<', now()->subMinutes(2)))
-                ->orderBy('tries')->orderBy('id')->limit($limit)->get();
+            // a line that keeps failing is asked for less and less often (2, 4, 8 … minutes, at most 6 hours), but never given up
+            $rows = Translation::query()->whereNull('bn')
+                ->where(fn ($q) => $q->whereNull('tried_at')->orWhere('tried_at', '<', now()->subMinute()))
+                ->orderBy('tries')->orderBy('id')->limit($limit * 4)->get()
+                ->filter(fn (Translation $t) => $t->tried_at === null || $t->tried_at->lt(now()->subMinutes(min(360, 2 ** $t->tries))))
+                ->take($limit)->values();
 
             foreach ($rows->chunk(10) as $chunk) {
                 $chunk = $chunk->values();
@@ -197,12 +204,21 @@ final class Translator
     {
         $figures = array_combine(range(0, 9), ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯']);
 
-        return preg_replace_callback('/\S+/u', fn ($m) => preg_match('~@|://|www\.~', $m[0]) ? $m[0] : strtr($m[0], $figures), $text) ?? $text;
+        // a number on its own, not the digit inside a name or a code ("As1f", "2024kk")
+        return preg_replace_callback('/\S+/u', fn ($m) => preg_match('~@|://|www\.~', $m[0]) ? $m[0]
+            : (preg_replace_callback('/(?<![A-Za-z\d])\d+(?![A-Za-z\d])/', fn ($n) => strtr($n[0], $figures), $m[0]) ?? $m[0]), $text) ?? $text;
     }
 
     private static function read(mixed $answer): ?string
     {
+        if ($answer instanceof \Throwable) {
+            self::$problem = $answer->getMessage();
+
+            return null;
+        }
         if (! $answer instanceof \Illuminate\Http\Client\Response || ! $answer->successful()) {
+            self::$problem = $answer instanceof \Illuminate\Http\Client\Response ? 'Google answered with error ' . $answer->status() : 'no answer';
+
             return null;
         }
         $parts = $answer->json()[0] ?? null;

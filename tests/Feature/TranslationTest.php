@@ -35,7 +35,24 @@ class TranslationTest extends TestCase
 
     public function test_figures_turn_bangla_but_addresses_keep_theirs(): void
     {
-        $this->assertSame('মেলা ২০২৬ info2@school.test www.a1.test', Translator::digits('মেলা 2026 info2@school.test www.a1.test'));
+        $this->assertSame('মেলা ২০২৬ info2@school.test www.a1.test As1f 2024kk', Translator::digits('মেলা 2026 info2@school.test www.a1.test As1f 2024kk'));
+    }
+
+    public function test_every_written_field_is_translated_and_the_technical_ones_are_not(): void
+    {
+        $this->google();
+        \Illuminate\Support\Facades\Route::middleware('web', 'bangla')->get('/_probe', fn () => \Inertia\Inertia::render('X', [
+            'note' => 'Hello world', 'speech' => ['Good morning'], 'url' => 'https://a.test/Hello World', 'status' => 'Published',
+            'kind' => 'new', 'photo' => 'website/a/Cover Photo.webp', 'when' => '2026-10-15', 'tags' => ['update'], 'category' => 'Campus',
+        ]));
+        $version = (string) app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+        $ask = fn () => $this->withUnencryptedCookie('publicLang', 'bn')->get('/_probe', ['X-Inertia' => 'true', 'X-Inertia-Version' => $version]);
+
+        $ask();   // the first visit writes down what is new; the service answers after it
+        $ask()->assertJsonPath('props.note', 'bn:Hello world')->assertJsonPath('props.speech.0', 'bn:Good morning')
+            ->assertJsonPath('props.url', 'https://a.test/Hello World')->assertJsonPath('props.status', 'Published')
+            ->assertJsonPath('props.kind', 'new')->assertJsonPath('props.photo', 'website/a/Cover Photo.webp')
+            ->assertJsonPath('props.when', '2026-10-15')->assertJsonPath('props.tags.0', 'update')->assertJsonPath('props.category', 'Campus');
     }
 
     public function test_a_full_bangla_page_still_carries_the_route_list(): void
@@ -103,6 +120,16 @@ class TranslationTest extends TestCase
         $user = User::factory()->create(['role' => 'user', 'status' => 'active']);
 
         $this->actingAs($user)->get('/website-management/translations')->assertForbidden();
+    }
+
+    public function test_a_line_that_failed_is_asked_for_again_later_never_given_up(): void
+    {
+        config(['services.translate.enabled' => true]);
+        $row = Translation::create(['hash' => sha1('Hello'), 'source' => 'Hello', 'tries' => 9, 'tried_at' => now()->subHours(7)]);
+        Http::fake(['*' => Http::response([[['নমস্কার', 'Hello']]])]);
+
+        $this->assertSame(1, Translator::fill());
+        $this->assertSame('নমস্কার', $row->fresh()->bn);
     }
 
     public function test_a_service_that_does_not_answer_leaves_the_page_in_english(): void
