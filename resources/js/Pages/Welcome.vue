@@ -15,6 +15,7 @@ const BangladeshMap = defineAsyncComponent(() => import('@/Components/Home/Bangl
 const props = defineProps({
     leaders: { type: Object, default: () => ({}) },
     reasons: { type: Array, default: () => [] },
+    otherNotices: { type: Array, default: () => [] },
     canLogin:       { type: Boolean, default: false },
     canRegister:    { type: Boolean, default: false },
     laravelVersion: { type: String,  required: true },
@@ -69,7 +70,6 @@ const strip = computed(() => {
 
 // ---- blocks whose own data is not built yet --------------------------------------------------------
 const messages = [{ heading: "Chairman's Message", role: 'Chairman', key: 'chairman', href: '/honorable-chairman' }, { heading: "Principal's Message", role: 'Principal', key: 'principal', href: '/our-principal' }]
-const otherNotices = ['Admission Notice', 'Exam Routine', 'Holiday List', 'Job Circular', 'Syllabus', 'Book List']
 const visitors = ['Today', 'This Week', 'This Month', 'This Year', 'Total']
 
 const figures = computed(() => [
@@ -324,7 +324,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                         </template>
                     </VerticalTicker>
                     <p v-else class="h-72 p-4 text-sm text-slate-500">{{ t('No notice has been published yet.') }}</p>
-                    <div class="mt-auto flex justify-end p-2"><button type="button" :class="action">{{ t('View All Notices') }} »</button></div>
+                    <div class="mt-auto flex justify-end p-2"><Link href="/notices?section=main" :class="action">{{ t('View All Notices') }} »</Link></div>
                 </HomeBox>
             </div>
 
@@ -382,15 +382,16 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                 <div class="space-y-4 lg:col-span-4">
                     <HomeBox :title="t('Others Notice')" icon="M12 2l9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5">
-                        <VerticalTicker :items="otherNotices" height="11rem">
+                        <VerticalTicker v-if="otherNotices.length" :items="otherNotices" height="11rem">
                             <template #default="{ item }">
-                                <button type="button" class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800">
+                                <Link :href="`/notices/${item.id}`" class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800">
                                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#12306b] text-white">›</span>
-                                    <span class="truncate text-[13px] font-semibold text-slate-800 dark:text-slate-100">{{ t(item) }}</span>
-                                </button>
+                                    <span class="line-clamp-2 min-w-0 break-words text-[13px] font-semibold leading-snug text-slate-800 dark:text-slate-100">{{ item.title }}</span>
+                                </Link>
                             </template>
                         </VerticalTicker>
-                        <div class="flex justify-end p-2"><button type="button" :class="action">{{ t('View All') }} »</button></div>
+                        <p v-else class="h-44 p-4 text-sm text-slate-500">{{ t('No notice has been published yet.') }}</p>
+                        <div class="flex justify-end p-2"><Link href="/notices?section=other" :class="action">{{ t('View All') }} »</Link></div>
                     </HomeBox>
 
                     <HomeBox :title="t('Facebook Page')" icon="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z">
@@ -558,6 +559,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                     <!-- Footer -->
                     <div class="shrink-0 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex items-center justify-end gap-2">
+                        <Link :href="`/notices/${noticeModal.id}`" class="inline-flex items-center justify-center rounded-full border border-slate-300 px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-slate-700 transition hover:bg-white dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">{{ t('Open full page') }}</Link>
                         <button
                             type="button"
                             class="inline-flex items-center justify-center rounded-full bg-brand px-4 sm:px-6 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#1d448f]/20 transition hover:brightness-110 active:scale-95 cursor-pointer"

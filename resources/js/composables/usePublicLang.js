@@ -39,6 +39,7 @@ const bn = {
     'Experienced and dedicated teachers': 'অভিজ্ঞ ও আন্তরিক শিক্ষক', 'Modern learning facilities': 'আধুনিক শিক্ষা সুবিধা', 'Safe and friendly environment': 'নিরাপদ ও বন্ধুসুলভ পরিবেশ',
     'A short introduction to the school will appear here. Write it in Website Management → About School.': 'বিদ্যালয়ের সংক্ষিপ্ত পরিচিতি এখানে দেখাবে।',
     'Notices': 'নোটিশ বোর্ড', 'Others Notice': 'অন্যান্য নোটিশ', 'Facebook Page': 'ফেসবুক পেজ',
+    'Important': 'গুরুত্বপূর্ণ', 'File': 'ফাইল', 'All notices': 'সব নোটিশ', 'Latest notices': 'সাম্প্রতিক নোটিশ', 'No notice found.': 'কোনো নোটিশ পাওয়া যায়নি।', 'Search notices...': 'নোটিশ খুঁজুন...', 'Open full page': 'পুরো পাতা খুলুন',
     "Add the school's Facebook page link in Website Management → Settings to show it here.": 'ফেসবুক পেজের লিংক যুক্ত করলে এখানে দেখাবে।',
     'Achievement title': 'অর্জনের শিরোনাম', 'News & Events': 'সংবাদ ও অনুষ্ঠান', 'Upcoming Events': 'আসন্ন অনুষ্ঠান', 'No upcoming event.': 'কোনো আসন্ন অনুষ্ঠান নেই।', 'No news or event yet.': 'এখনো কোনো সংবাদ বা অনুষ্ঠান নেই।',
     'Photo Gallery': 'ফটো গ্যালারি', 'No photo has been added yet.': 'এখনো কোনো ছবি যুক্ত হয়নি।',
