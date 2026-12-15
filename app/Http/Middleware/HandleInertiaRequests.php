@@ -71,6 +71,8 @@ class HandleInertiaRequests extends Middleware
                 'phone'        => $school?->phone,
                 'email'        => $school?->email,
                 'address'      => $school?->address,
+                'office_hours' => $school?->office_hours,
+                'maps_url'     => $school?->google_maps_url,
                 'facebook_url' => $school?->facebook_url,
                 'youtube_url'  => $school?->youtube_url,
                 'instagram_url'=> $school?->instagram_url,

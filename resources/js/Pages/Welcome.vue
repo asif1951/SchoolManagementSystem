@@ -68,6 +68,24 @@ const strip = computed(() => {
 })
 
 // ---- blocks whose own data is not built yet --------------------------------------------------------
+// the places visitors look for most, one press away
+const quickLinks = [
+    { label: 'Online Admission', href: '/admission', icon: '🎓' },
+    { label: 'Check Result', href: '/result', icon: '📊' },
+    { label: 'Notices', href: '/notices', icon: '🔔' },
+    { label: 'Achievements', href: '/achievements', icon: '🏆' },
+    { label: 'Our Teachers', href: '/teachers', icon: '👩‍🏫' },
+    { label: 'Campus Tour', href: '/campus-tour', icon: '🏫' },
+    { label: 'Our Vision & Mission', href: '/vision-mission', icon: '🎯' },
+    { label: 'Contact', href: '/contact', icon: '✉️' },
+]
+// what the office wrote in Website Management → Settings and Contact Information; a line with nothing written is left out
+const contactLines = computed(() => [
+    { label: 'Address', value: school.value.address, icon: '📍' },
+    { label: 'Phone', value: school.value.phone, href: school.value.phone && `tel:${String(school.value.phone).replace(/\s+/g, '')}`, icon: '📞' },
+    { label: 'Email', value: school.value.email, href: school.value.email && `mailto:${school.value.email}`, icon: '✉️' },
+    { label: 'Office Hours', value: school.value.office_hours, icon: '🕘' },
+].filter((l) => l.value))
 const messages = [{ heading: "Chairman's Message", role: 'Chairman', key: 'chairman', href: '/honorable-chairman' }, { heading: "Principal's Message", role: 'Principal', key: 'principal', href: '/our-principal' }]
 const visitors = ['Today', 'This Week', 'This Month', 'This Year', 'Total']
 
@@ -383,6 +401,31 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                     <HomeBox :title="t('Facebook Page')" icon="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z">
                         <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[360px] w-full border-0 bg-white" allow="encrypted-media" />
                         <p v-else class="p-4 text-sm text-slate-500">{{ t("Add the school's Facebook page link in Website Management → Settings to show it here.") }}</p>
+                    </HomeBox>
+
+                    <HomeBox :title="t('Quick Links')" icon="M13.8 12H3m0 0l4-4m-4 4l4 4M21 5v14">
+                        <ul class="grid grid-cols-2 gap-2 p-3">
+                            <li v-for="q in quickLinks" :key="q.href">
+                                <Link :href="q.href" class="group flex h-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-[13px] font-semibold leading-tight text-slate-700 transition hover:border-[#e8b949] hover:bg-white hover:text-[#12306b] hover:shadow-sm dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-[#9dbbf5]">
+                                    <span class="text-lg leading-none transition-transform group-hover:scale-110" aria-hidden="true">{{ q.icon }}</span>
+                                    <span class="min-w-0 break-words">{{ t(q.label) }}</span>
+                                </Link>
+                            </li>
+                        </ul>
+                    </HomeBox>
+
+                    <HomeBox v-if="contactLines.length" :title="t('Contact Us')" icon="M3 5a2 2 0 012-2h3.3a1 1 0 011 .7l1.5 4.5a1 1 0 01-.5 1.2l-2.3 1.1a11 11 0 005.5 5.5l1.1-2.3a1 1 0 011.2-.5l4.5 1.5a1 1 0 01.7 1V19a2 2 0 01-2 2h-1C9.7 21 3 14.3 3 6V5z">
+                        <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+                            <li v-for="c in contactLines" :key="c.label" class="flex gap-3 px-4 py-2.5">
+                                <span class="mt-0.5 text-base leading-none" aria-hidden="true">{{ c.icon }}</span>
+                                <div class="min-w-0">
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#92700f] dark:text-[#e8b949]">{{ t(c.label) }}</p>
+                                    <a v-if="c.href" :href="c.href" class="break-words text-sm font-semibold text-slate-800 hover:underline dark:text-slate-100">{{ c.value }}</a>
+                                    <p v-else class="whitespace-pre-line break-words text-sm text-slate-700 dark:text-slate-200">{{ c.value }}</p>
+                                </div>
+                            </li>
+                        </ul>
+                        <div v-if="school.maps_url" class="p-3 pt-1"><a :href="school.maps_url" target="_blank" rel="noopener" :class="action" class="inline-block">{{ t('Get Directions') }} ↗</a></div>
                     </HomeBox>
                 </div>
             </div>
