@@ -6,7 +6,7 @@ import { button, empty, field, label, panel, primary } from '@/lib/ui'
 import { Head, router, useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 
-const props = defineProps({ filters: Object, rows: Object, waiting: Number })
+const props = defineProps({ filters: Object, rows: Object, waiting: Number, problem: String })
 
 const filters = useFilters('website-management.translations', props.filters)
 const filtered = computed(() => Object.values(filters).some((v) => v !== ''))
@@ -36,6 +36,7 @@ const run = () => router.post(route('website-management.translations.run'), {}, 
                         <div class="flex items-end"><button type="button" :class="[button, 'w-full whitespace-nowrap']" :disabled="!filtered" @click="clear">Clear filters</button></div>
                         <div class="flex items-end"><button type="button" :class="[primary, 'w-full whitespace-nowrap']" :disabled="running" @click="run">{{ running ? 'Translating…' : 'Translate new writing' }}</button></div>
                     </div>
+                    <p v-if="waiting && problem" class="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">Google Translate did not answer from this server: {{ problem }}</p>
                     <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">What visitors see when they press BNG on the website. New writing is translated on its own; correct a line here and your words are kept. {{ waiting }} waiting.</p>
                 </section>
 

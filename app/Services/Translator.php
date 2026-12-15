@@ -27,7 +27,8 @@ use Illuminate\Support\Facades\Http;
  */
 final class Translator
 {
-    private const ENDPOINT = 'https://translate.googleapis.com/translate_a/single';
+    /** the same service by two addresses: a server that is refused at one is often let in at the other */
+    private const ENDPOINTS = ['https://translate.googleapis.com/translate_a/single', 'https://translate.google.com/translate_a/single'];
 
     /** a longer paragraph is sent sentence by sentence */
     private const LONG = 1200;
@@ -159,6 +160,7 @@ final class Translator
         }
 
         $done = 0;
+        self::$problem = null;
         try {
             // a line that keeps failing is asked for less and less often (2, 4, 8 … minutes, at most 6 hours), but never given up
             $rows = Translation::query()->whereNull('bn')
@@ -169,12 +171,25 @@ final class Translator
 
             foreach ($rows->chunk(10) as $chunk) {
                 $chunk = $chunk->values();
-                $answers = Http::pool(fn (Pool $pool) => $chunk->map(fn (Translation $row) => $pool->connectTimeout(3)->timeout(8)->asForm()
-                    ->post(self::ENDPOINT . '?client=gtx&sl=en&tl=bn&dt=t', ['q' => self::readable($row->source)]))->all());
+                $results = [];
+                foreach (self::ENDPOINTS as $endpoint) {
+                    $todo = $chunk->filter(fn ($row, $i) => ! isset($results[$i]))->all();
+                    if (! $todo) {
+                        break;
+                    }
+                    $answers = Http::pool(fn (Pool $pool) => collect($todo)->map(fn (Translation $row) => $pool->connectTimeout(3)->timeout(8)->asForm()
+                        ->post($endpoint . '?client=gtx&sl=en&tl=bn&dt=t', ['q' => self::readable($row->source)]))->all());
+                    foreach (array_keys($todo) as $n => $i) {
+                        $bangla = self::read($answers[$n] ?? null);
+                        if ($bangla !== null) {
+                            $results[$i] = $bangla;
+                        }
+                    }
+                }
 
                 $failed = 0;
                 foreach ($chunk as $i => $row) {
-                    $bangla = self::read($answers[$i] ?? null);
+                    $bangla = $results[$i] ?? null;
                     // written only while still empty: the office may have typed its own meanwhile
                     Translation::query()->whereKey($row->id)->whereNull('bn')->update(
                         ['bn' => $bangla, 'tries' => $bangla === null ? $row->tries + 1 : $row->tries, 'tried_at' => now(), 'updated_at' => now()]
@@ -189,6 +204,8 @@ final class Translator
         } finally {
             $lock->release();
         }
+        // for the screen of the office: it can say why nothing is turning Bangla, long after the visit that failed
+        self::$problem ? Cache::put('translations.problem', self::$problem, now()->addDay()) : ($done ? Cache::forget('translations.problem') : null);
 
         return $done;
     }

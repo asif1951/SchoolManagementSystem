@@ -30,6 +30,7 @@ class TranslationController extends Controller
             'filters' => $f,
             'rows' => Lists::page($query, 20)->through(fn (Translation $t) => ['id' => $t->id, 'source' => $t->source, 'bn' => $t->bn, 'manual' => $t->manual]),
             'waiting' => Translation::query()->whereNull('bn')->count(),
+            'problem' => \Illuminate\Support\Facades\Cache::get('translations.problem'),
         ]);
     }
 
