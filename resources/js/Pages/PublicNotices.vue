@@ -13,16 +13,13 @@ const day = (d) => (d ? num(String(new Date(d).getDate()).padStart(2, '0')) : '-
 const month = (d) => (d ? new Date(d).toLocaleDateString(locale(), { month: 'short' }).toUpperCase() : '')
 const year = (d) => (d ? num(new Date(d).getFullYear()) : '')
 
-const tabs = [['', 'All'], ['main', 'Notices'], ['other', 'Others Notice']]
 const control = 'h-10 rounded-lg border-slate-300 bg-slate-50 py-0 text-sm focus:border-[#12306b] focus:ring-[#12306b] dark:border-slate-700 dark:bg-slate-950'
 </script>
 
 <template>
     <Frame :title="t('Notices')" :heading="t('Notices')" href="/notices">
         <section class="mb-5 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4 md:flex-row md:items-center md:justify-between dark:border-slate-800 dark:bg-slate-900">
-            <div class="inline-flex w-full rounded-lg bg-slate-100 p-1 md:w-auto dark:bg-slate-800" role="group">
-                <button v-for="[key, label] in tabs" :key="key" type="button" :aria-pressed="filters.section === key" class="flex-1 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-semibold md:flex-none" :class="filters.section === key ? 'bg-[#12306b] text-white shadow' : 'text-slate-500 dark:text-slate-400'" @click="filters.section = key">{{ t(label) }}</button>
-            </div>
+            <p class="whitespace-nowrap text-sm text-slate-500 dark:text-slate-400">{{ t('Showing') }} <b class="text-slate-900 dark:text-white">{{ num(rows.data.length) }}</b> {{ t('of') }} <b class="text-slate-900 dark:text-white">{{ num(rows.total) }}</b></p>
             <input v-model="filters.search" type="search" maxlength="100" :placeholder="t('Search notices...')" :aria-label="t('Search notices...')" :class="[control, 'w-full md:max-w-sm']">
         </section>
 
@@ -47,7 +44,7 @@ const control = 'h-10 rounded-lg border-slate-300 bg-slate-50 py-0 text-sm focus
             </li>
         </ul>
         <p v-else class="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
-            {{ filters.search || filters.section ? t('No notice found.') : t('No notice has been published yet.') }}
+            {{ filters.search ?t('No notice found.') : t('No notice has been published yet.') }}
         </p>
 
         <Pager :page="rows" />

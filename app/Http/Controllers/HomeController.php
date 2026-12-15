@@ -40,7 +40,6 @@ class HomeController extends Controller
 
         if (class_exists(Notice::class)) {
             $noticesPaginator = Notice::where('status', 'published')
-                ->where('section', 'main')
                 ->orderBy('featured', 'desc')
                 ->orderBy('notice_date', 'desc')
                 ->paginate(
@@ -225,7 +224,6 @@ class HomeController extends Controller
 
             // ✅ Paginated notices { data, meta }
             'notices' => $notices,
-            'otherNotices' => Notice::othersForHome(),
 
             // ✅ Paginated events { data, meta }
             'events' => $events,

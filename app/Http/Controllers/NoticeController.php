@@ -106,8 +106,6 @@ class NoticeController extends Controller
             'publish_date' => 'nullable|date',
             'attachment'   => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:20480',
             'featured'     => 'boolean',
-            'status'       => 'required|in:published,draft',
-            'section'      => 'sometimes|in:main,other',
-        ]);
+            'status'       => 'required|in:published,draft',        ]);
     }
 }

@@ -14,20 +14,18 @@ class PublicNoticeController extends Controller
     public function index(Request $request)
     {
         $search = trim(mb_substr((string) $request->input('search', ''), 0, 100));
-        $section = in_array($request->input('section'), Notice::SECTIONS, true) ? $request->input('section') : '';
         $like = '%'.addcslashes($search, '%_\\').'%';
         $also = Translator::sourcesLike($search);
 
         $query = Notice::query()->published()
-            ->when($section !== '', fn ($q) => $q->where('section', $section))
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('description', 'like', $like)->orWhereIn('title', $also)))
             ->orderByDesc('featured')->orderByDesc('notice_date')->orderByDesc('id');
 
         return Inertia::render('PublicNotices', [
-            'filters' => ['search' => $search, 'section' => $section],
+            'filters' => ['search' => $search],
             'rows' => Lists::page($query, 15)->through(fn (Notice $n) => [
                 'id' => $n->id, 'title' => $n->title, 'date' => $n->notice_date?->toDateString(), 'featured' => $n->featured,
-                'section' => $n->section, 'excerpt' => $n->excerpt(), 'has_file' => (bool) $n->attachment,
+                'excerpt' => $n->excerpt(), 'has_file' => (bool) $n->attachment,
             ]),
         ]);
     }

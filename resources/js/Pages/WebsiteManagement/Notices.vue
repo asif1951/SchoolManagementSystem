@@ -31,7 +31,6 @@ const form = useForm({
     attachment:   null,
     featured:     false,
     status:       'published',
-    section:      'main',
 })
 
 // ============================================================
@@ -48,7 +47,6 @@ const openCreateModal = () => {
     form.clearErrors()
     form.featured = false
     form.status = 'published'
-    form.section = 'main'
     attachmentPreview.value = null
     attachmentName.value = ''
     showModal.value = true
@@ -66,7 +64,6 @@ const openEditModal = (notice) => {
     form.publish_date = notice.publish_date ?? ''
     form.featured     = Boolean(notice.featured)
     form.status       = notice.status ?? 'published'
-    form.section      = notice.section ?? 'main'
     form.attachment   = null
     attachmentPreview.value = null
     attachmentName.value = notice.attachment ? notice.attachment.split('/').pop() : ''
@@ -390,10 +387,6 @@ const statusMeta = (status) => {
                                     {{ statusMeta(notice.status).label }}
                                 </span>
 
-                                <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full" :class="notice.section === 'other' ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'">
-                                    {{ notice.section === 'other' ? 'Others Notice' : 'Notices board' }}
-                                </span>
-
                                 <span class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full dark:text-slate-400 dark:bg-slate-800">
                                     <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -630,36 +623,6 @@ const statusMeta = (status) => {
                                                 <option value="published">🟢 Published</option>
                                                 <option value="draft">🟡 Draft</option>
                                             </select>
-                                        </div>
-
-                                        <!-- Where it shows on the home page -->
-                                        <div class="sm:col-span-2">
-                                            <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                                Show on the home page in
-                                            </label>
-                                            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup">
-                                                <button
-                                                    v-for="opt in [
-                                                        { val: 'main', title: '🔔 Notices board', hint: 'The main board: exam results, holidays, news of the school.' },
-                                                        { val: 'other', title: '📌 Others Notice', hint: 'The small list on the right: Admission Notice, Syllabus, Book List…' },
-                                                    ]"
-                                                    :key="opt.val"
-                                                    type="button"
-                                                    role="radio"
-                                                    :aria-checked="form.section === opt.val"
-                                                    :class="[
-                                                        'rounded-xl border-2 p-3 text-left transition',
-                                                        form.section === opt.val
-                                                            ? 'border-amber-500 bg-amber-50 dark:border-amber-500 dark:bg-amber-900/20'
-                                                            : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/70'
-                                                    ]"
-                                                    @click="form.section = opt.val"
-                                                >
-                                                    <span class="block text-sm font-bold text-slate-800 dark:text-slate-100">{{ opt.title }}</span>
-                                                    <span class="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{{ opt.hint }}</span>
-                                                </button>
-                                            </div>
-                                            <p v-if="form.errors.section" class="mt-1.5 text-xs font-medium text-rose-500">{{ form.errors.section }}</p>
                                         </div>
 
                                         <!-- Featured Toggle -->

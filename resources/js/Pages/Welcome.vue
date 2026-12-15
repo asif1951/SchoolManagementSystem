@@ -15,7 +15,6 @@ const BangladeshMap = defineAsyncComponent(() => import('@/Components/Home/Bangl
 const props = defineProps({
     leaders: { type: Object, default: () => ({}) },
     reasons: { type: Array, default: () => [] },
-    otherNotices: { type: Array, default: () => [] },
     canLogin:       { type: Boolean, default: false },
     canRegister:    { type: Boolean, default: false },
     laravelVersion: { type: String,  required: true },
@@ -324,7 +323,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                         </template>
                     </VerticalTicker>
                     <p v-else class="h-72 p-4 text-sm text-slate-500">{{ t('No notice has been published yet.') }}</p>
-                    <div class="mt-auto flex justify-end p-2"><Link href="/notices?section=main" :class="action">{{ t('View All Notices') }} »</Link></div>
+                    <div class="mt-auto flex justify-end p-2"><Link href="/notices" :class="action">{{ t('View All Notices') }} »</Link></div>
                 </HomeBox>
             </div>
 
@@ -381,19 +380,6 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                 </div>
 
                 <div class="space-y-4 lg:col-span-4">
-                    <HomeBox :title="t('Others Notice')" icon="M12 2l9 5-9 5-9-5 9-5zM3 12l9 5 9-5M3 17l9 5 9-5">
-                        <VerticalTicker v-if="otherNotices.length" :items="otherNotices" height="11rem">
-                            <template #default="{ item }">
-                                <Link :href="`/notices/${item.id}`" class="flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800">
-                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#12306b] text-white">›</span>
-                                    <span class="line-clamp-2 min-w-0 break-words text-[13px] font-semibold leading-snug text-slate-800 dark:text-slate-100">{{ item.title }}</span>
-                                </Link>
-                            </template>
-                        </VerticalTicker>
-                        <p v-else class="h-44 p-4 text-sm text-slate-500">{{ t('No notice has been published yet.') }}</p>
-                        <div class="flex justify-end p-2"><Link href="/notices?section=other" :class="action">{{ t('View All') }} »</Link></div>
-                    </HomeBox>
-
                     <HomeBox :title="t('Facebook Page')" icon="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z">
                         <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[360px] w-full border-0 bg-white" allow="encrypted-media" />
                         <p v-else class="p-4 text-sm text-slate-500">{{ t("Add the school's Facebook page link in Website Management → Settings to show it here.") }}</p>
