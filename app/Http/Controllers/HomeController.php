@@ -234,6 +234,7 @@ class HomeController extends Controller
 
             'achievements' => \App\Models\Achievement::latestForHome(),
             'leaders' => (object) \App\Models\LeaderMessage::forHome(),
+            'reasons' => \App\Models\StudyReason::forHome(),
 
             // ✅ Paginated galleries { data, meta }
             'galleries' => $galleries,

@@ -14,6 +14,7 @@ const BangladeshMap = defineAsyncComponent(() => import('@/Components/Home/Bangl
 
 const props = defineProps({
     leaders: { type: Object, default: () => ({}) },
+    reasons: { type: Array, default: () => [] },
     canLogin:       { type: Boolean, default: false },
     canRegister:    { type: Boolean, default: false },
     laravelVersion: { type: String,  required: true },
@@ -68,7 +69,6 @@ const strip = computed(() => {
 
 // ---- blocks whose own data is not built yet --------------------------------------------------------
 const messages = [{ heading: "Chairman's Message", role: 'Chairman', key: 'chairman', href: '/honorable-chairman' }, { heading: "Principal's Message", role: 'Principal', key: 'principal', href: '/our-principal' }]
-const reasons = ['Experienced and dedicated teachers', 'Modern learning facilities', 'Safe and friendly environment']
 const otherNotices = ['Admission Notice', 'Exam Routine', 'Holiday List', 'Job Circular', 'Syllabus', 'Book List']
 const visitors = ['Today', 'This Week', 'This Month', 'This Year', 'Total']
 
@@ -292,9 +292,10 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                     <HomeBox :title="t('Why Study Here')" class="sm:col-span-2 lg:flex-1">
                         <div class="flex items-center gap-3 p-3">
                             <img v-if="logo" :src="logo" alt="" class="h-14 w-14 shrink-0 object-contain">
-                            <ul class="min-w-0 space-y-1 text-xs text-slate-600 dark:text-slate-300">
-                                <li v-for="r in reasons" :key="r" class="flex gap-1.5"><span class="text-[#12306b] dark:text-[#9dbbf5]">✓</span>{{ t(r) }}</li>
+                            <ul v-if="reasons.length" class="min-w-0 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                                <li v-for="(r, i) in reasons" :key="i" class="flex gap-1.5"><span class="text-[#12306b] dark:text-[#9dbbf5]">✓</span><span class="min-w-0 break-words">{{ r }}</span></li>
                             </ul>
+                            <p v-else class="text-xs italic text-slate-500 dark:text-slate-400">{{ t('Why Study Here') }}</p>
                         </div>
                     </HomeBox>
                 </div>

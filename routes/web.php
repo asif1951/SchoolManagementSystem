@@ -196,7 +196,9 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
 
         Route::get('/chairman', [\App\Http\Controllers\LeaderMessageController::class, 'edit'])->defaults('role', 'chairman')->name('chairman');
         Route::post('/chairman', [\App\Http\Controllers\LeaderMessageController::class, 'update'])->defaults('role', 'chairman')->name('chairman.update');
-        Route::get('/principal', [\App\Http\Controllers\LeaderMessageController::class, 'edit'])->defaults('role', 'principal')->name('principal');
+        Route::get('/why-study-here', [\App\Http\Controllers\StudyReasonController::class, 'edit'])->name('why-study-here');
+        Route::post('/why-study-here', [\App\Http\Controllers\StudyReasonController::class, 'update'])->name('why-study-here.update');
+        Route::get('/principal',[\App\Http\Controllers\LeaderMessageController::class, 'edit'])->defaults('role', 'principal')->name('principal');
         Route::post('/principal', [\App\Http\Controllers\LeaderMessageController::class, 'update'])->defaults('role', 'principal')->name('principal.update');
 
         Route::get('/events', [WebsiteEventController::class, 'index'])->name('events');

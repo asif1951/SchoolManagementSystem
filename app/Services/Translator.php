@@ -8,6 +8,7 @@ use App\Models\Gallery;
 use App\Models\Hr\Employee;
 use App\Models\LeaderMessage;
 use App\Models\Notice;
+use App\Models\StudyReason;
 use App\Models\Translation;
 use App\Models\WebsiteAbout;
 use App\Models\WebsiteContact;
@@ -58,6 +59,7 @@ final class Translator
             WebsiteContact::class => [[], ['address', 'office_hours']],
             Achievement::class => [['published' => true], ['title', 'body']],
             LeaderMessage::class => [[], ['name', 'designation', 'message']],
+            StudyReason::class => [[], ['text']],
             CampusPlace::class => [['published' => true], ['title', 'body']],
             Gallery::class => [[], ['title']],
             Employee::class => [['show_on_website' => true, 'status' => 'active'], ['name_en', 'bio']],
