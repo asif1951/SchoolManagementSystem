@@ -14,6 +14,11 @@ const applyTheme = (newTheme) => {
 
     const root = document.documentElement
 
+    // transitions are for hover: left on, every card and button fades to the new colours at its own speed
+    const still = document.createElement('style')
+    still.textContent = '*,*::before,*::after{transition:none!important}'
+    document.head.appendChild(still)
+
     if (newTheme === 'dark') {
         root.classList.add('dark')
         root.style.colorScheme = 'dark'
@@ -21,6 +26,11 @@ const applyTheme = (newTheme) => {
         root.classList.remove('dark')
         root.style.colorScheme = 'light'
     }
+
+    // the new colours must be computed while transitions are still off
+    window.getComputedStyle(still).opacity
+    void document.body?.offsetHeight
+    setTimeout(() => still.remove(), 60)
 
     theme.value = newTheme
 }
