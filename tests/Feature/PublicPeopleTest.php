@@ -74,6 +74,20 @@ class PublicPeopleTest extends TestCase
         $this->assertModelExists($linked);
     }
 
+    public function test_a_designation_can_be_typed_for_teachers_and_staff(): void
+    {
+        $this->actingAs($this->makeUser(User::ROLE_ADMIN));
+        $add = fn (string $kind, array $more) => $this->post(route('hr.people.store', $kind), $more + ['name_en' => 'Someone', 'gender' => 'Male', 'phone' => '01712345678', 'joining_date' => '2021-02-01']);
+
+        foreach (['teachers' => 'teacher', 'staff' => 'staff'] as $kind => $type) {
+            $add($kind, ['designation_name' => 'Robotics Coach'])->assertSessionHasNoErrors();
+            $add($kind, ['designation_name' => 'Robotics Coach'])->assertSessionHasNoErrors();
+            $option = HrOption::where('group', "{$type}_designation")->where('name', 'Robotics Coach')->sole();
+            $this->assertSame(2, Employee::where('kind', $type)->where('designation_id', $option->id)->count());
+            $add($kind, [])->assertSessionHasErrors('designation_id');
+        }
+    }
+
     public function test_experience_whatsapp_and_the_website_choice_are_saved_from_the_form(): void
     {
         $this->actingAs($this->makeUser(User::ROLE_ADMIN));

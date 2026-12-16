@@ -131,7 +131,7 @@ class EmployeeController extends Controller
     private function save(Request $request, string $kind, Employee $employee, User $user): Employee
     {
         $type = $this->kind($kind);
-        $this->tidy($request, 'name_en', 'name_bn', 'father_name', 'mother_name');
+        $this->tidy($request, 'name_en', 'name_bn', 'father_name', 'mother_name', 'designation_name');
         $request->merge(['nid' => preg_replace('/[\s-]+/', '', (string) $request->input('nid')) ?: null]);
         $money = $user->canDo('hr.salary');
 
@@ -144,7 +144,8 @@ class EmployeeController extends Controller
             'nid' => ['nullable', 'regex:/^(\d{10}|\d{13}|\d{17})$/', Rule::unique('employees', 'nid')->ignore((int) $employee->id)],
             'phone' => ['required', 'string', 'max:20'], 'email' => ['nullable', 'email', 'max:150'],
             'present_address' => ['nullable', 'string', 'max:500'], 'permanent_address' => ['nullable', 'string', 'max:500'],
-            'designation_id' => ['required', 'integer', Rule::exists('hr_options', 'id')->where('group', "{$type}_designation")],
+            'designation_id' => ['required_without:designation_name', 'nullable', 'integer', Rule::exists('hr_options', 'id')->where('group', "{$type}_designation")],
+            'designation_name' => ['nullable', 'string', 'max:120'],
             'subject_id' => $type === 'teacher' ? ['nullable', 'integer', 'exists:subjects,id'] : ['prohibited'],
             'joining_date' => ['required', 'date_format:Y-m-d', 'after:1950-01-01', 'before_or_equal:+1 year', ...($request->filled('date_of_birth') ? ['after:date_of_birth'] : [])],
             'mpo_index' => ['nullable', 'string', 'max:30', Rule::unique('employees', 'mpo_index')->ignore((int) $employee->id)],
@@ -184,7 +185,9 @@ class EmployeeController extends Controller
             $d['website_contact'] = (bool) array_intersect($d['website_fields'], ['phone', 'email']);
         }
         $d['website_order'] = (int) ($d['website_order'] ?? $employee->website_order);
-        unset($d['photo'], $d['signature']);
+        // a designation that was typed instead of picked: the one of that name, added to the list if it is new
+        $typed = $d['designation_name'] ?? null;
+        unset($d['photo'], $d['signature'], $d['designation_name']);
 
         $new = [];
         $old = [];
@@ -200,7 +203,10 @@ class EmployeeController extends Controller
                 $d['signature'] = $new['local'] = $this->files->signature($request->file('signature'));
             }
 
-            DB::transaction(function () use ($employee, $d, $type, $user) {
+            DB::transaction(function () use ($employee, $d, $type, $user, $typed) {
+                if (filled($typed)) {
+                    $d['designation_id'] = HrOption::firstOrCreate(['group' => "{$type}_designation", 'name' => $typed])->id;
+                }
                 $created = ! $employee->exists;
                 $employee->fill($d);
                 $created && $employee->fill(['kind' => $type, 'status' => 'active', 'created_by' => $user->id]);

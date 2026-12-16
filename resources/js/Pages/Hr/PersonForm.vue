@@ -19,14 +19,14 @@ onBeforeUnmount(forget)
 const form = useForm({
     experience: p.experience ?? '', whatsapp: p.whatsapp ?? '', onWhatsapp: props.person ? !!p.whatsapp && p.whatsapp === p.phone : true,
     ...Object.fromEntries([...text, ...(props.canSalary ? money : [])].map((k) => [k, p[k] ?? ''])),
-    gender: p.gender ?? '', designation_id: p.designation_id ?? '', ...(props.kind === 'teachers' ? { subject_id: p.subject_id ?? '' } : {}),
+    gender: p.gender ?? '', designation_id: p.designation_id ?? '', designation_name: '', ...(props.kind === 'teachers' ? { subject_id: p.subject_id ?? '' } : {}),
     education: (p.education ?? []).map((e) => ({ ...e })), photo: null, signature: null,
     show_on_website: props.person ? !!p.show_on_website : true, website_order: p.website_order ?? 0, bio: p.bio ?? '',
 })
 const same = () => { form.permanent_address = form.present_address }
 const save = () => {
     // files need a POST; the method field makes it an update
-    form.transform(({ onWhatsapp, ...d }) => ({ ...d, whatsapp: onWhatsapp ? d.phone : d.whatsapp, show_on_website: d.show_on_website ? 1 : 0, ...(props.person ? { _method: 'put' } : {}) }))
+    form.transform(({ onWhatsapp, designation_name, ...d }) => ({ ...d, ...(d.designation_id === 'other' ? { designation_id: '', designation_name } : {}), whatsapp: onWhatsapp ? d.phone : d.whatsapp, show_on_website: d.show_on_website ? 1 : 0, ...(props.person ? { _method: 'put' } : {}) }))
         .post(props.person ? route('hr.people.update', [props.kind, props.person.id]) : route('hr.people.store', props.kind), { forceFormData: true, preserveScroll: true })
 }
 </script>
@@ -63,7 +63,10 @@ const save = () => {
             </fieldset>
             <fieldset class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
                 <legend class="px-1 text-sm font-semibold">Job</legend>
-                <label><span class="field-label">Designation *</span><select v-model="form.designation_id" class="field" required><option value="" disabled>Choose</option><option v-for="d in designations" :key="d.id" :value="d.id">{{ d.name }}</option></select></label>
+                <div>
+                    <label class="block"><span class="field-label">Designation *</span><select v-model="form.designation_id" class="field" required><option value="" disabled>Choose</option><option v-for="d in designations" :key="d.id" :value="d.id">{{ d.name }}</option><option value="other">✏️ Other (type your own)</option></select></label>
+                    <input v-if="form.designation_id === 'other'" v-model="form.designation_name" class="field mt-2" maxlength="120" required aria-label="Type the designation" :placeholder="teachers ? 'e.g. Senior Lecturer' : 'e.g. Lab Assistant'">
+                </div>
                 <label v-if="teachers"><span class="field-label">Subject</span><select v-model="form.subject_id" class="field"><option value="">None</option><option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
                 <label><span class="field-label">Joining date *</span><input v-model="form.joining_date" type="date" class="field" required></label>
                 <label><span class="field-label">MPO / index number</span><input v-model="form.mpo_index" class="field" maxlength="30"></label>
@@ -92,7 +95,7 @@ const save = () => {
                 <legend class="px-1 text-sm font-semibold">Public website</legend>
                 <label class="flex items-center gap-2 text-sm sm:col-span-2"><input v-model="form.show_on_website" type="checkbox" class="rounded"> Show on the website's {{ teachers ? 'Our Teachers' : 'Staff' }} page</label>
                 <p v-if="form.show_on_website" class="text-xs text-slate-500 sm:col-span-2 dark:text-slate-400">What visitors see (mobile, email, address …) is chosen once for everyone: {{ teachers ? 'Teachers' : 'Staff' }} list → “Website settings”.</p>
-                <label><span class="field-label">Display order (1 and 2 are featured)</span><input v-model="form.website_order" type="number" min="0" class="field" :disabled="!form.show_on_website"></label>
+                <label><span class="field-label">Display order (smaller number shows first)</span><input v-model="form.website_order" type="number" min="0" class="field" :disabled="!form.show_on_website"></label>
                 <label class="sm:col-span-2"><span class="field-label">Short introduction</span><textarea v-model="form.bio" rows="2" class="field" maxlength="2000" :disabled="!form.show_on_website" /></label>
             </fieldset>
             <ul v-if="Object.keys(form.errors).length" class="rounded-md border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800" role="alert"><li v-for="(e, k) in form.errors" :key="k">{{ e }}</li></ul>
