@@ -8,7 +8,21 @@ import { ref, computed, watch, onMounted } from 'vue'
 const props = defineProps({
     events: { type: Object, required: true },
     filters: { type: Object, default: () => ({}) },
+    mode: { type: String, default: 'posts' },
 })
+
+const isUpcoming = computed(() => props.mode === 'upcoming')
+const listRoute = computed(() => (isUpcoming.value ? 'website-management.upcoming-events' : 'website-management.events'))
+const KINDS = {
+    news:     { label: 'News',           hint: 'News shows on the home page and in News & Events', cls: 'bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300' },
+    event:    { label: 'Event',          hint: 'An event that was held shows in News & Events', cls: 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300' },
+    upcoming: { label: 'Upcoming Event', hint: 'Shows in Upcoming Events, and moves to News & Events after its day', cls: 'bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300' },
+}
+const today = () => {
+    const d = new Date()
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
+const noun = computed(() => KINDS[form.kind]?.label ?? 'Event')
 
 const page = usePage()
 
@@ -18,7 +32,7 @@ const page = usePage()
 const showModal = ref(false)
 const editingEvent = ref(null)
 const search = ref(props.filters?.search ?? '')
-const statusFilter = ref(props.filters?.status ?? 'all')
+const typeFilter = ref(props.filters?.type ?? 'all')
 
 // ============================================================
 // FORM
@@ -29,7 +43,7 @@ const form = useForm({
     event_time:  '',
     location:    '',
     description: '',
-    status:      'upcoming',
+    kind:        'event',
     event_image: null,
 })
 
@@ -41,11 +55,12 @@ const showToast = (message, type = 'success') => say(message, type)
 // ============================================================
 // OPEN MODAL — Create
 // ============================================================
-const openCreateModal = () => {
+const openCreateModal = (kind) => {
     editingEvent.value = null
     form.reset()
     form.clearErrors()
-    form.status = 'upcoming'
+    form.kind = kind
+    form.event_date = kind === 'upcoming' ? '' : today()
     imagePreview.value = null
     showModal.value = true
 }
@@ -71,7 +86,8 @@ const openEditModal = (event) => {
 
     form.location    = event.location ?? ''
     form.description = event.description ?? ''
-    form.status      = event.status ?? 'upcoming'
+    // an upcoming event whose day is over is edited as an event
+    form.kind        = event.kind === 'upcoming' && !isUpcoming.value ? 'event' : event.kind
     form.event_image = null
     imagePreview.value = null
     showModal.value = true
@@ -185,9 +201,9 @@ let searchTimeout = null
 watch(search, () => {
     clearTimeout(searchTimeout)
     searchTimeout = setTimeout(() => {
-        router.get(route('website-management.events'), {
+        router.get(route(listRoute.value), {
             search: search.value,
-            status: statusFilter.value,
+            type: typeFilter.value,
         }, {
             preserveScroll: true,
             preserveState: true,
@@ -196,10 +212,10 @@ watch(search, () => {
     }, 400)
 })
 
-watch(statusFilter, () => {
-    router.get(route('website-management.events'), {
+watch(typeFilter, () => {
+    router.get(route(listRoute.value), {
         search: search.value,
-        status: statusFilter.value,
+        type: typeFilter.value,
     }, {
         preserveScroll: true,
         preserveState: true,
@@ -237,19 +253,15 @@ const formatTime = (timeStr) => {
     }
 }
 
-const statusMeta = (status) => {
-    const map = {
-        upcoming:  { label: 'Upcoming',  cls: 'bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700',    dot: 'bg-blue-500' },
-        ongoing:   { label: 'Ongoing',   cls: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700', dot: 'bg-amber-500' },
-        completed: { label: 'Completed', cls: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700', dot: 'bg-emerald-500' },
-        cancelled: { label: 'Cancelled', cls: 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-700',    dot: 'bg-rose-500' },
-    }
-    return map[status] ?? map.upcoming
+const badge = (event) => {
+    if (event.status === 'cancelled') return { label: 'Cancelled (not on website)', cls: 'bg-rose-100 dark:bg-rose-900/60 text-rose-700 dark:text-rose-300' }
+    if (event.kind === 'upcoming' && !isUpcoming.value) return KINDS.event
+    return KINDS[event.kind] ?? KINDS.event
 }
 </script>
 
 <template>
-    <Head title="Events Management" />
+    <Head :title="isUpcoming ? 'Upcoming Events' : 'News & Events'" />
 
     <AuthenticatedLayout>
         <!-- overflow-x-hidden যোগ করা হয়েছে horizontal scroll বন্ধ করতে -->
@@ -274,11 +286,11 @@ const statusMeta = (status) => {
                             </div>
                             <div class="min-w-0">
                                 <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 dark:from-slate-100 dark:to-slate-300 bg-clip-text text-transparent truncate">
-                                    Events Management
+                                    {{ isUpcoming ? 'Upcoming Events' : 'News & Events' }}
                                 </h1>
                                 <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-1">
                                     <span class="inline-block w-1.5 h-1.5 rounded-full bg-purple-500"></span>
-                                    Manage school events, sports days, ceremonies
+                                    {{ isUpcoming ? 'Events still to come. After their day they move to News & Events by themselves.' : 'News, and events that have been held' }}
                                 </p>
                             </div>
                         </div>
@@ -294,14 +306,16 @@ const statusMeta = (status) => {
                                 Back
                             </Link>
                             <button
+                                v-for="kind in isUpcoming ? ['upcoming'] : ['news', 'event']"
+                                :key="kind"
                                 type="button"
-                                @click="openCreateModal"
+                                @click="openCreateModal(kind)"
                                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-6 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:from-purple-700 hover:to-pink-700 hover:shadow-lg hover:shadow-purple-500/30 active:scale-95"
                             >
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                                 </svg>
-                                Create Event
+                                Create {{ KINDS[kind].label }}
                             </button>
                         </div>
                     </div>
@@ -318,27 +332,24 @@ const statusMeta = (status) => {
                             <input
                                 v-model="search"
                                 type="text"
-                                placeholder="Search events by title or location..."
+                                placeholder="Search by title or location..."
                                 class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 py-2.5 pl-10 pr-4 text-sm text-slate-700 dark:text-slate-100 outline-none transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-purple-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-900/30"
                             />
                         </div>
 
-                        <!-- Status filter -->
-                        <div class="flex items-center gap-2 sm:gap-2 overflow-x-auto">
+                        <div v-if="!isUpcoming" class="flex items-center gap-2 sm:gap-2 overflow-x-auto">
                             <button
                                 v-for="opt in [
                                     { val: 'all', label: 'All' },
-                                    { val: 'upcoming', label: 'Upcoming' },
-                                    { val: 'ongoing', label: 'Ongoing' },
-                                    { val: 'completed', label: 'Completed' },
-                                    { val: 'cancelled', label: 'Cancelled' },
+                                    { val: 'news', label: 'News' },
+                                    { val: 'event', label: 'Events' },
                                 ]"
                                 :key="opt.val"
                                 type="button"
-                                @click="statusFilter = opt.val"
+                                @click="typeFilter = opt.val"
                                 :class="[
                                     'px-3 py-2 text-xs font-semibold rounded-xl transition whitespace-nowrap',
-                                    statusFilter === opt.val
+                                    typeFilter === opt.val
                                         ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-md shadow-purple-500/30'
                                         : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
                                 ]"
@@ -356,17 +367,17 @@ const statusMeta = (status) => {
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
                     </div>
-                    <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">No events yet</h3>
-                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Create your first event to get started.</p>
+                    <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">{{ isUpcoming ? 'No upcoming events' : 'Nothing here yet' }}</h3>
+                    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ isUpcoming ? 'Add an event that is still to come.' : 'Add news, or an event that has been held.' }}</p>
                     <button
                         type="button"
-                        @click="openCreateModal"
+                        @click="openCreateModal(isUpcoming ? 'upcoming' : 'news')"
                         class="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-500/30 transition hover:from-purple-700 hover:to-pink-700 active:scale-95"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                         </svg>
-                        Create Your First Event
+                        Create {{ isUpcoming ? 'Upcoming Event' : 'News' }}
                     </button>
                 </div>
 
@@ -394,15 +405,8 @@ const statusMeta = (status) => {
                             <!-- Overlay -->
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-900/70 via-transparent to-transparent"></div>
 
-                            <!-- Status badge -->
                             <div class="absolute top-3 left-3">
-                                <span :class="[
-                                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border-2 backdrop-blur-sm',
-                                    statusMeta(event.status).cls
-                                ]">
-                                    <span :class="['h-1.5 w-1.5 rounded-full', statusMeta(event.status).dot]"></span>
-                                    {{ statusMeta(event.status).label }}
-                                </span>
+                                <span :class="['inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold', badge(event).cls]">{{ badge(event).label }}</span>
                             </div>
 
                             <!-- Date badge -->
@@ -515,10 +519,10 @@ const statusMeta = (status) => {
                                             </div>
                                             <div class="min-w-0">
                                                 <h3 class="text-base sm:text-lg font-bold text-white truncate">
-                                                    {{ editingEvent ? 'Edit Event' : 'Create Event' }}
+                                                    {{ editingEvent ? 'Edit' : 'Create' }} {{ noun }}
                                                 </h3>
                                                 <p class="text-[11px] sm:text-xs text-purple-100/90">
-                                                    {{ editingEvent ? 'Update event details' : 'Add a new event to your website' }}
+                                                    {{ KINDS[form.kind]?.hint }}
                                                 </p>
                                             </div>
                                         </div>
@@ -541,7 +545,7 @@ const statusMeta = (status) => {
                                         <!-- Title -->
                                         <div class="sm:col-span-2">
                                             <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                                Event Title <span class="text-rose-500">*</span>
+                                                Title <span class="text-rose-500">*</span>
                                             </label>
                                             <input
                                                 v-model="form.title"
@@ -557,11 +561,13 @@ const statusMeta = (status) => {
                                         <!-- Date -->
                                         <div>
                                             <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                                Event Date <span class="text-rose-500">*</span>
+                                                {{ form.kind === 'news' ? 'Date' : 'Event Date' }} <span class="text-rose-500">*</span>
                                             </label>
                                             <input
                                                 v-model="form.event_date"
                                                 type="date"
+                                                :min="form.kind === 'upcoming' ? today() : null"
+                                                :max="form.kind === 'upcoming' ? null : today()"
                                                 class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 py-2.5 sm:py-3 px-4 text-sm text-slate-700 dark:text-slate-100 shadow-sm transition focus:border-purple-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-900/30"
                                             />
                                             <p v-if="form.errors.event_date" class="mt-1.5 text-xs font-medium text-rose-500 dark:text-rose-400">
@@ -570,7 +576,7 @@ const statusMeta = (status) => {
                                         </div>
 
                                         <!-- Time -->
-                                        <div>
+                                        <div v-if="form.kind !== 'news'">
                                             <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
                                                 Event Time
                                             </label>
@@ -582,7 +588,7 @@ const statusMeta = (status) => {
                                         </div>
 
                                         <!-- Location -->
-                                        <div>
+                                        <div v-if="form.kind !== 'news'" class="sm:col-span-2">
                                             <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
                                                 Location
                                             </label>
@@ -594,22 +600,6 @@ const statusMeta = (status) => {
                                             />
                                         </div>
 
-                                        <!-- Status -->
-                                        <div>
-                                            <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                                Status
-                                            </label>
-                                            <select
-                                                v-model="form.status"
-                                                class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 py-2.5 sm:py-3 px-4 text-sm text-slate-700 dark:text-slate-100 shadow-sm transition focus:border-purple-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-900/30 cursor-pointer"
-                                            >
-                                                <option value="upcoming">🟦 Upcoming</option>
-                                                <option value="ongoing">🟨 Ongoing</option>
-                                                <option value="completed">🟩 Completed</option>
-                                                <option value="cancelled">🟥 Cancelled</option>
-                                            </select>
-                                        </div>
-
                                         <!-- Description -->
                                         <div class="sm:col-span-2">
                                             <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -619,7 +609,7 @@ const statusMeta = (status) => {
                                                 <textarea
                                                     v-model="form.description"
                                                     rows="3"
-                                                    placeholder="Write about this event..."
+                                                    placeholder="Write the details..."
                                                     class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 px-4 py-2.5 sm:py-3 text-sm text-slate-700 dark:text-slate-100 shadow-sm transition placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-purple-500 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-900/30"
                                                 ></textarea>
                                                 <div class="absolute bottom-3 right-3 text-[10px] font-medium text-slate-400 dark:text-slate-500 bg-white/70 dark:bg-slate-900/70 px-1.5 py-0.5 rounded">
@@ -631,7 +621,7 @@ const statusMeta = (status) => {
                                         <!-- Image -->
                                         <div class="sm:col-span-2">
                                             <label class="mb-2 block text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                                Event Image
+                                                Image
                                             </label>
                                             <div
                                                 @drop="onDrop"
@@ -680,7 +670,7 @@ const statusMeta = (status) => {
                                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                                             </svg>
                                                         </div>
-                                                        <p class="text-xs font-bold text-slate-700 dark:text-slate-200">Upload event image</p>
+                                                        <p class="text-xs font-bold text-slate-700 dark:text-slate-200">Upload image</p>
                                                         <p class="text-[10px] text-slate-500 dark:text-slate-400">Drag & drop or click to browse</p>
                                                     </div>
                                                 </template>
@@ -720,7 +710,7 @@ const statusMeta = (status) => {
                                             <svg v-else class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                                             </svg>
-                                            {{ form.processing ? 'Saving...' : (editingEvent ? 'Update Event' : 'Create Event') }}
+                                            {{ form.processing ? 'Saving...' : (editingEvent ? 'Update ' : 'Create ') + noun }}
                                         </button>
                                     </div>
                                 </form>

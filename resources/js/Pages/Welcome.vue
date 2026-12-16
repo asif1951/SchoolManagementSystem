@@ -376,7 +376,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                             </template>
                         </VerticalTicker></div>
                         <p v-else class="h-24 p-4 text-sm text-slate-500">{{ t('No upcoming event.') }}</p>
-                        <div class="mt-auto flex justify-end p-2"><Link href="/events-and-programs" :class="action">{{ t('View All Events') }} »</Link></div>
+                        <div class="mt-auto flex justify-end p-2"><Link href="/upcoming-events" :class="action">{{ t('View All Events') }} »</Link></div>
                     </HomeBox>
                 </div>
             </div>
@@ -385,6 +385,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
             <section>
                 <div :class="heading">
                     <h2 :class="headingText">📰 {{ t('News & Events') }}</h2>
+                    <Link href="/events-and-programs" :class="action">{{ t('View All') }} »</Link>
                 </div>
                 <div v-if="events.length" class="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:pb-0">
                     <article v-for="event in events" :key="event.id" :class="card" class="w-64 shrink-0 snap-start sm:w-72 lg:w-auto">
@@ -600,7 +601,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                         <span class="inline-flex items-center gap-2 rounded-full bg-white/60 px-3 py-1 text-xs font-bold uppercase tracking-wide ring-1 ring-black/10">
                             <span class="h-1.5 w-1.5 rounded-full bg-[#1d448f]"></span>
-                            {{ t('Event') }}
+                            {{ t(eventModal.kind === 'news' ? 'News' : 'Event') }}
                         </span>
 
                         <h3 class="mt-2.5 sm:mt-3 pr-10 text-lg sm:text-xl font-extrabold leading-snug">

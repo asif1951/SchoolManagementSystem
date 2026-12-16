@@ -77,6 +77,7 @@ Route::get('/notices', [\App\Http\Controllers\PublicNoticeController::class, 'in
 Route::get('/notices/{notice}', [\App\Http\Controllers\PublicNoticeController::class, 'show'])->whereNumber('notice')->name('notices.show');
 
 Route::get('/events-and-programs', [\App\Http\Controllers\PublicEventController::class, 'index'])->name('events');
+Route::get('/upcoming-events', [\App\Http\Controllers\PublicEventController::class, 'upcoming'])->name('upcoming-events');
 
 Route::get('/photo-gallery', [\App\Http\Controllers\PublicGalleryController::class, 'index'])->name('photo-gallery');
 Route::get('/photo-gallery/{album}', [\App\Http\Controllers\PublicGalleryController::class, 'show'])->whereNumber('album')->name('photo-gallery.show');
@@ -215,6 +216,7 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/principal', [\App\Http\Controllers\LeaderMessageController::class, 'update'])->defaults('role', 'principal')->name('principal.update');
 
         Route::get('/events', [WebsiteEventController::class, 'index'])->name('events');
+        Route::get('/upcoming-events', [WebsiteEventController::class, 'upcoming'])->name('upcoming-events');
         Route::post('/events', [WebsiteEventController::class, 'store'])->name('events.store');
         Route::post('/events/{event}', [WebsiteEventController::class, 'update'])->name('events.update');
         Route::delete('/events/{event}', [WebsiteEventController::class, 'destroy'])->name('events.destroy');

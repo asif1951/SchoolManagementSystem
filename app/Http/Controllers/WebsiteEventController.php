@@ -16,7 +16,23 @@ class WebsiteEventController extends Controller
      */
     public function index(Request $request)
     {
-        $query = WebsiteEvent::query();
+        $type = in_array($request->input('type'), ['news', 'event'], true) ? $request->input('type') : 'all';
+
+        $query = WebsiteEvent::query()->newsAndEvents()
+            ->when($type === 'news', fn ($q) => $q->where('kind', 'news'))
+            ->when($type === 'event', fn ($q) => $q->where('kind', '!=', 'news'))
+            ->orderByDesc('event_date')->orderByDesc('id');
+
+        return $this->listing($request, $query, 'posts', $type);
+    }
+
+    public function upcoming(Request $request)
+    {
+        return $this->listing($request, WebsiteEvent::query()->coming()->orderBy('event_date')->orderBy('id'), 'upcoming');
+    }
+
+    private function listing(Request $request, $query, string $mode, string $type = 'all')
+    {
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -26,17 +42,14 @@ class WebsiteEventController extends Controller
             });
         }
 
-        if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
-        }
-
-        $events = Lists::page($query->orderByDesc('event_date')->orderByDesc('id'), 10);
+        $events = Lists::page($query, 10);
 
         return Inertia::render('WebsiteManagement/Events', [
             'events'  => $events,
+            'mode'    => $mode,
             'filters' => [
                 'search' => $request->search,
-                'status' => $request->status ?? 'all',
+                'type'   => $type,
             ],
             'flash' => [
                 'success' => session('success'),
@@ -58,9 +71,7 @@ class WebsiteEventController extends Controller
 
         WebsiteEvent::create($validated);
 
-        return redirect()
-            ->route('website-management.events')
-            ->with('success', 'Event created successfully! ✅');
+        return $this->done($validated['kind'], 'created');
     }
 
     /**
@@ -68,7 +79,7 @@ class WebsiteEventController extends Controller
      */
     public function update(Request $request, WebsiteEvent $event)
     {
-        $validated = $this->validateEvent($request);
+        $validated = $this->validateEvent($request, $event);
 
         if ($request->hasFile('event_image')) {
             // Delete old image
@@ -82,9 +93,7 @@ class WebsiteEventController extends Controller
 
         $event->update($validated);
 
-        return redirect()
-            ->route('website-management.events')
-            ->with('success', 'Event updated successfully! ✅');
+        return $this->done($validated['kind'], 'updated');
     }
 
     /**
@@ -98,24 +107,53 @@ class WebsiteEventController extends Controller
 
         $event->delete();
 
-        return redirect()
-            ->route('website-management.events')
-            ->with('success', 'Event deleted successfully! ✅');
+        return back()->with('success', ($event->kind === 'news' ? 'News' : 'Event').' deleted successfully! ✅');
+    }
+
+    private function done(string $kind, string $verb)
+    {
+        [$label, $route] = match ($kind) {
+            'news'     => ['News', 'website-management.events'],
+            'upcoming' => ['Upcoming event', 'website-management.upcoming-events'],
+            default    => ['Event', 'website-management.events'],
+        };
+
+        // back to the list it was saved from, with its search and page, when that is where it belongs
+        $previous = url()->previous();
+        $to = parse_url($previous, PHP_URL_PATH) === route($route, [], false) ? $previous : route($route);
+
+        return redirect()->to($to)->with('success', "{$label} {$verb} successfully! ✅");
     }
 
     /**
      * Common validation rules.
      */
-    private function validateEvent(Request $request): array
+    private function validateEvent(Request $request, ?WebsiteEvent $event = null): array
     {
-        return $request->validate([
+        $upcoming = $request->input('kind') === 'upcoming';
+        $today = now()->toDateString();
+
+        $validated = $request->validate([
+            'kind'        => 'required|in:news,event,upcoming',
             'title'       => 'required|string|max:255',
-            'event_date'  => 'required|date',
+            'event_date'  => ['required', 'date', $upcoming ? "after_or_equal:{$today}" : "before_or_equal:{$today}"],
             'event_time'  => 'nullable|date_format:H:i',
             'location'    => 'nullable|string|max:255',
             'description' => 'nullable|string|max:5000',
             'event_image' => 'nullable|file|image|max:20480',
-            'status'      => 'required|in:upcoming,ongoing,completed,cancelled',
+        ], [
+            'event_date.after_or_equal'  => 'An upcoming event needs today or a later date.',
+            'event_date.before_or_equal' => 'This date has not come yet. Add it from Upcoming Events.',
         ]);
+
+        // nobody picks a status any more: the kind says it
+        $validated['status'] = $upcoming ? 'upcoming' : 'completed';
+
+        if ($validated['kind'] === 'news') {
+            $validated['event_time'] = null;
+            $validated['location'] = null;
+        }
+
+        return $validated;
     }
 }

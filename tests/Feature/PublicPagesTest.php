@@ -53,7 +53,7 @@ class PublicPagesTest extends TestCase
         WebsiteHero::create(['hero_title' => 'Welcome', 'button1_show' => true, 'button1_text' => 'Results', 'button1_page' => 'student-results', 'button2_show' => false]);
         WebsiteAbout::create(['about_title' => 'About us', 'mission' => 'Teach well']);
         Notice::create(['title' => 'Holiday', 'notice_date' => now()->toDateString(), 'status' => 'published']);
-        WebsiteEvent::create(['title' => 'Sports', 'event_date' => now()->addDay()->toDateString(), 'status' => 'upcoming']);
+        WebsiteEvent::create(['title' => 'Sports', 'event_date' => now()->addDay()->toDateString(), 'status' => 'upcoming', 'kind' => 'upcoming']);
         Gallery::create(['title' => 'Day one', 'image' => 'gallery/a.jpg']);
 
         foreach ([1, 2] as $visit) {

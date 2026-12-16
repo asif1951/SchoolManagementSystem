@@ -225,7 +225,7 @@ const month = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { month: 'shor
                 <section class="panel min-w-0 p-4">
                     <div class="mb-2 flex items-center justify-between gap-2">
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white">Upcoming events</h3>
-                        <Link href="/website-management/events" class="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300">View all</Link>
+                        <Link href="/website-management/upcoming-events" class="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300">View all</Link>
                     </div>
                     <ul class="space-y-2">
                         <li v-for="e in upcomingEvents" :key="e.id" class="flex items-center gap-3">

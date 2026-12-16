@@ -324,7 +324,7 @@ class DashboardController extends Controller
         // ✅ UPCOMING EVENTS — YEAR-BASED
         // ============================================================
         $upcomingEvents = [];
-        $upcomingEvents = WebsiteEvent::where('status', 'upcoming')
+        $upcomingEvents = WebsiteEvent::coming()->where('status', '!=', 'cancelled')
             ->whereYear('event_date', $selectedYear)
             ->orderBy('event_date')
             ->limit(4)

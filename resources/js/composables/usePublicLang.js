@@ -41,6 +41,7 @@ const bn = {
     'Notices': 'নোটিশ বোর্ড', 'Others Notice': 'অন্যান্য নোটিশ', 'Facebook Page': 'ফেসবুক পেজ',
     'Important': 'গুরুত্বপূর্ণ', 'File': 'ফাইল', 'All notices': 'সব নোটিশ', 'Latest notices': 'সাম্প্রতিক নোটিশ', 'No notice found.': 'কোনো নোটিশ পাওয়া যায়নি।', 'Search notices...': 'নোটিশ খুঁজুন...', 'Open full page': 'পুরো পাতা খুলুন',
     "Add the school's Facebook page link in Website Management → Settings to show it here.": 'ফেসবুক পেজের লিংক যুক্ত করলে এখানে দেখাবে।',
+    'All news & events': 'সব সংবাদ ও অনুষ্ঠান', 'Search news & events...': 'সংবাদ ও অনুষ্ঠান খুঁজুন...', 'No description available.': 'কোনো বিবরণ নেই।', 'Nothing found.': 'কিছু পাওয়া যায়নি।',
     'Achievement title': 'অর্জনের শিরোনাম', 'News & Events': 'সংবাদ ও অনুষ্ঠান', 'Upcoming Events': 'আসন্ন অনুষ্ঠান', 'No upcoming event.': 'কোনো আসন্ন অনুষ্ঠান নেই।', 'No news or event yet.': 'এখনো কোনো সংবাদ বা অনুষ্ঠান নেই।',
     'Photo Gallery': 'ফটো গ্যালারি', 'No photo has been added yet.': 'এখনো কোনো ছবি যুক্ত হয়নি।',
     'Our Teachers & Staff': 'আমাদের শিক্ষক ও কর্মচারী', 'Teacher': 'শিক্ষক', 'Call': 'কল', 'Email': 'ইমেইল',
