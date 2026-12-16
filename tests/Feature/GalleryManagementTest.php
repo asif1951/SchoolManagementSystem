@@ -31,7 +31,7 @@ class GalleryManagementTest extends TestCase
         [$width] = getimagesizefromstring(Storage::disk('public')->get($first->image));
         $this->assertSame(1920, $width);
 
-        $this->get(route('galleries.index', ['search' => 'Science']))->assertInertia(fn (Assert $p) => $p->has('galleries.data', 1));
+        $this->get(route('galleries.index'))->assertInertia(fn (Assert $p) => $p->where('other.count', 3));
 
         $this->put(route('galleries.update', $first->id), ['title' => 'Annual sports'])->assertSessionHasNoErrors();
         $this->assertSame('Annual sports', $first->fresh()->title);

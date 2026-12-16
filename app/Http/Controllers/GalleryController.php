@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Gallery;
+use App\Models\GalleryAlbum;
+use App\Support\Lists;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
@@ -40,50 +43,52 @@ class GalleryController extends Controller
 
     public function index(Request $request)
     {
-        $search     = trim((string) $request->input('search', ''));
-        $sort       = (string) $request->input('sort', 'latest');
-        $perPage    = (int) $request->input('per_page', 12);
-        $perPage    = in_array($perPage, [12, 24, 48, 96], true) ? $perPage : 12;
+        $search = trim(mb_substr((string) $request->input('search', ''), 0, 100));
+        $like = '%'.addcslashes($search, '%_\\').'%';
 
-        $query = Gallery::query();
+        $query = GalleryAlbum::query()
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', $like))
+            ->withCount('photos')
+            ->addSelect(['cover' => Gallery::select('image')->whereColumn('album_id', 'gallery_albums.id')->latest('id')->limit(1)])
+            ->orderByDesc('id');
 
-        // 🔍 Search by title or description
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-
-        // 🔀 Sorting
-        match ($sort) {
-            'oldest'     => $query->oldest(),
-            'title_asc'  => $query->orderBy('title', 'asc'),
-            'title_desc' => $query->orderBy('title', 'desc'),
-            default      => $query->latest(),
-        };
-
-        $galleries = $query->paginate($perPage)->withQueryString()->through(fn ($item) => [
-            'id' => $item->id,
-            'title' => $item->title,
-            'image' => $item->image,
-            'description' => $item->description,
-            'created_at' => $item->created_at?->format('d M Y'),
-        ]);
+        $loose = Gallery::query()->whereNull('album_id');
 
         return Inertia::render('Gallery', [
-            'galleries' => $galleries,
-            'filters' => [
-                'search'   => $search,
-                'sort'     => $sort,
-                'per_page' => $perPage,
-            ],
-            'flash' => [
-                'success' => session('success'),
-                'error' => session('error'),
-                'warning' => session('warning'),
-            ],
+            'filters' => ['search' => $search],
+            'rows' => Lists::page($query, 12)->through(fn (GalleryAlbum $a) => [
+                'id' => $a->id, 'title' => $a->name, 'image' => $a->cover, 'count' => $a->photos_count,
+            ]),
+            'other' => $search === '' && ($count = $loose->count()) ? ['count' => $count, 'image' => $loose->latest('id')->value('image')] : null,
+            'albums' => GalleryAlbum::orderBy('name')->pluck('name'),
         ]);
+    }
+
+    /** the photos of one album, for the edit window; album 0 is the photos in no album */
+    public function albumPhotos(int $album)
+    {
+        return response()->json(['photos' => $this->inAlbum($album)->orderByDesc('id')->get(['id', 'image'])]);
+    }
+
+    public function removePhotos(Request $request, int $album)
+    {
+        $data = $request->validate(['ids' => 'required|array', 'ids.*' => 'integer']);
+        $this->deletePhotos($this->inAlbum($album)->whereIn('id', $data['ids'])->get());
+
+        return response()->json(['ok' => true]);
+    }
+
+    private function inAlbum(int $album)
+    {
+        return Gallery::query()->when($album, fn ($q) => $q->where('album_id', $album), fn ($q) => $q->whereNull('album_id'));
+    }
+
+    private function deletePhotos($photos): void
+    {
+        foreach ($photos as $photo) {
+            $photo->delete();
+            $this->deleteImageFromStorage($photo->image);
+        }
     }
 
     public function store(Request $request)
@@ -93,12 +98,16 @@ class GalleryController extends Controller
             $data = $request->validate([
                 'title' => 'nullable|string|max:255',
                 'description' => 'nullable|string|max:1000',
+                'album' => 'nullable|string|max:191',
                 'images' => 'array|max:20',
                 'images.*' => 'image|mimes:jpg,jpeg,png,webp,gif,bmp|max:25600',
             ]);
 
+            $albumId = GalleryAlbum::idFor($data['album'] ?? null);
+
             foreach ($data['images'] as $file) {
                 Gallery::create([
+                    'album_id' => $albumId,
                     'title' => $data['title'] ?? $this->titleFrom($file),
                     'description' => $data['description'] ?? null,
                     'image' => $this->compressAndStore($file),
@@ -143,6 +152,7 @@ class GalleryController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
+            'album' => 'nullable|string|max:191',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif,bmp|max:25600',
         ]);
 
@@ -150,6 +160,10 @@ class GalleryController extends Controller
             'title' => $validated['title'],
             'description' => $validated['description'] ?? null,
         ];
+
+        if ($request->has('album')) {
+            $data['album_id'] = GalleryAlbum::idFor($validated['album'] ?? null);
+        }
 
         if ($request->hasFile('image')) {
             // ✅ Force-delete old image from storage (safe helper)
@@ -163,6 +177,27 @@ class GalleryController extends Controller
         return back()->with('success', 'Gallery image updated successfully!');
     }
 
+    public function renameAlbum(Request $request, int $album)
+    {
+        $found = GalleryAlbum::findOrFail($album);
+        $found->update($request->validate(
+            ['name' => ['required', 'string', 'max:191', Rule::unique('gallery_albums', 'name')->ignore($album)]],
+            ['name.unique' => 'There is already an album with this name.'],
+        ));
+
+        // the album window saves with axios, which would follow a redirect with PUT again
+        return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('success', 'Album renamed.');
+    }
+
+    /** the album and its photos */
+    public function destroyAlbum(int $album)
+    {
+        $found = GalleryAlbum::findOrFail($album);
+        $this->deletePhotos($found->photos()->get());
+        $found->delete();
+
+        return back()->with('success', 'The album was deleted.');
+    }
     /**
      * ✅ Delete image from BOTH database and storage.
      *    - Uses safe helper that tries multiple methods

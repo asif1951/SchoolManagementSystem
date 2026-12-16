@@ -35,7 +35,7 @@ const bn = {
     "Chairman's Message": 'সভাপতির বাণী', "Principal's Message": 'অধ্যক্ষের বাণী', 'Chairman': 'সভাপতি', 'Principal': 'অধ্যক্ষ',
     "Chairman's name": 'সভাপতির নাম', "Principal's name": 'অধ্যক্ষের নাম',
     "The chairman's message will be added here.": 'সভাপতির বাণী এখানে যুক্ত হবে।', "The principal's message will be added here.": 'অধ্যক্ষের বাণী এখানে যুক্ত হবে।',
-    'Read More': 'আরও পড়ুন', 'Find More': 'বিস্তারিত', 'View All': 'সব দেখুন', 'View All Notices': 'সব নোটিশ', 'View All Events': 'সব অনুষ্ঠান', 'Events': 'অনুষ্ঠান', 'All events': 'সব অনুষ্ঠান', 'Past events': 'আগের অনুষ্ঠান', 'Search events...': 'অনুষ্ঠান খুঁজুন...', 'No event found.': 'কোনো অনুষ্ঠান পাওয়া যায়নি।', 'View All Teachers': 'সব শিক্ষক দেখুন',
+    'Read More': 'আরও পড়ুন', 'Find More': 'বিস্তারিত', 'View All': 'সব দেখুন', 'View All Notices': 'সব নোটিশ', 'Albums': 'অ্যালবাম', 'All albums': 'সব অ্যালবাম', 'Other photos': 'অন্যান্য ছবি', 'Search albums...': 'অ্যালবাম খুঁজুন...', 'No album found.': 'কোনো অ্যালবাম পাওয়া যায়নি।', 'View All Events': 'সব অনুষ্ঠান', 'Events': 'অনুষ্ঠান', 'All events': 'সব অনুষ্ঠান', 'Past events': 'আগের অনুষ্ঠান', 'Search events...': 'অনুষ্ঠান খুঁজুন...', 'No event found.': 'কোনো অনুষ্ঠান পাওয়া যায়নি।', 'View All Teachers': 'সব শিক্ষক দেখুন',
     'Experienced and dedicated teachers': 'অভিজ্ঞ ও আন্তরিক শিক্ষক', 'Modern learning facilities': 'আধুনিক শিক্ষা সুবিধা', 'Safe and friendly environment': 'নিরাপদ ও বন্ধুসুলভ পরিবেশ',
     'A short introduction to the school will appear here. Write it in Website Management → About School.': 'বিদ্যালয়ের সংক্ষিপ্ত পরিচিতি এখানে দেখাবে।',
     'Notices': 'নোটিশ বোর্ড', 'Others Notice': 'অন্যান্য নোটিশ', 'Facebook Page': 'ফেসবুক পেজ',

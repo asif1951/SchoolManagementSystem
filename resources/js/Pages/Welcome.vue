@@ -404,7 +404,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
             <section :class="card" class="p-3 sm:p-4">
                 <div :class="heading">
                     <h2 :class="headingText">🖼️ {{ t('Photo Gallery') }}</h2>
-                    <button type="button" :class="more">{{ t('View All') }} »</button>
+                    <Link href="/photo-gallery" :class="more">{{ t('View All') }} »</Link>
                 </div>
                 <div v-if="strip.length" class="gallery overflow-hidden">
                     <div class="slide flex w-max" :style="{ animationDuration: `${strip.length * 4}s` }">

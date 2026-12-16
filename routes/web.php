@@ -75,6 +75,9 @@ Route::get('/notices/{notice}', [\App\Http\Controllers\PublicNoticeController::c
 
 Route::get('/events-and-programs', [\App\Http\Controllers\PublicEventController::class, 'index'])->name('events');
 
+Route::get('/photo-gallery', [\App\Http\Controllers\PublicGalleryController::class, 'index'])->name('photo-gallery');
+Route::get('/photo-gallery/{album}', [\App\Http\Controllers\PublicGalleryController::class, 'show'])->whereNumber('album')->name('photo-gallery.show');
+
 Route::get('/achievements', [\App\Http\Controllers\PublicAchievementController::class, 'index'])->name('achievements');
 Route::get('/achievements/{achievement}', [\App\Http\Controllers\PublicAchievementController::class, 'show'])->whereNumber('achievement')->name('achievements.show');
 
@@ -246,6 +249,10 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/gallery', [GalleryController::class, 'store'])->name('galleries.store');
         Route::put('/gallery/{gallery}', [GalleryController::class, 'update'])->name('galleries.update');
         Route::delete('/gallery/{gallery}', [GalleryController::class, 'destroy'])->name('galleries.destroy');
+        Route::get('/gallery-albums/{album}/photos', [GalleryController::class, 'albumPhotos'])->whereNumber('album')->name('galleries.albums.photos');
+        Route::delete('/gallery-albums/{album}/photos', [GalleryController::class, 'removePhotos'])->whereNumber('album')->name('galleries.albums.photos.remove');
+        Route::put('/gallery-albums/{album}', [GalleryController::class, 'renameAlbum'])->whereNumber('album')->name('galleries.albums.update');
+        Route::delete('/gallery-albums/{album}', [GalleryController::class, 'destroyAlbum'])->whereNumber('album')->name('galleries.albums.destroy');
     });
 
     // ========================================================
