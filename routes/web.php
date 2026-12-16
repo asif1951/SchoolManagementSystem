@@ -179,7 +179,10 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/settings', [WebsiteSettingsController::class, 'update'])->name('settings.update');
 
         Route::get('/home-page', [WebsiteHeroController::class, 'edit'])->name('home-page');
-        Route::post('/home-page', [WebsiteHeroController::class, 'update'])->name('home-page.update');
+        Route::post('/home-page/slides', [WebsiteHeroController::class, 'addSlide'])->name('home-page.slides.add');
+        Route::put('/home-page/slides', [WebsiteHeroController::class, 'updateSlides'])->name('home-page.slides.update');
+        Route::post('/home-page/welcome-photo', [WebsiteHeroController::class, 'setWelcomePhoto'])->name('home-page.welcome.set');
+        Route::delete('/home-page/welcome-photo', [WebsiteHeroController::class, 'removeWelcomePhoto'])->name('home-page.welcome.remove');
 
         Route::get('/about-school', [WebsiteAboutController::class, 'edit'])->name('about-school');
         Route::post('/about-school', [WebsiteAboutController::class, 'update'])->name('about-school.update');

@@ -6,6 +6,15 @@ use Illuminate\Database\Eloquent\Model;
 
 class WebsiteAbout extends Model
 {
+    /** a change is on the home page at once */
+    protected static function booted(): void
+    {
+        $forget = fn () => cache()->forget('home.about.v2');
+
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     protected $fillable = [
         'about_title',
         'about_subtitle',

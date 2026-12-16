@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, usePage } from '@inertiajs/vue3'
-import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref, reactive, watchEffect } from 'vue'
 import PublicNavbar from '@/Components/PublicNavbar.vue'
 import PublicFooter from '@/Components/PublicFooter.vue'
 import HomeBox from '@/Components/Home/HomeBox.vue'
@@ -51,11 +51,22 @@ const galleryImages = computed(() => (props.galleries?.data ?? []).filter((g) =>
 const upcoming = computed(() => props.upcomingEvents.filter((e) => e?.title))
 
 // ---- the photo slider ------------------------------------------------------------------------------
-const slides = computed(() => [
-    ...(props.hero?.image ? [{ src: storage(props.hero.image), title: props.hero.title }] : []),
-    ...galleryImages.value.slice(0, 5),
-])
+// the photos chosen in Website Management → Home Page; until there are any, the older photo and the Gallery
+const slides = computed(() => (props.hero?.slides?.length
+    ? props.hero.slides.map((s) => ({ src: storage(s.path), title: s.caption }))
+    : [
+        ...(props.hero?.image ? [{ src: storage(props.hero.image), title: props.hero.title }] : []),
+        ...galleryImages.value.slice(0, 5),
+    ]))
 const slide = ref(0)
+// a photo is fetched when its turn is next, not all of them with the page
+const fetched = reactive(new Set())
+watchEffect(() => {
+    const n = slides.value.length
+    if (!n) return
+    fetched.add(slide.value % n)
+    fetched.add((slide.value + 1) % n)
+})
 const sliderPaused = ref(false)
 const step = (by) => { const n = slides.value.length; if (n) slide.value = (slide.value + by + n) % n }
 let slideTimer = null
@@ -257,7 +268,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
             <div class="grid gap-4 lg:grid-cols-12">
                 <div :class="card" class="relative aspect-[4/3] sm:aspect-[16/9] lg:col-span-8 lg:aspect-auto lg:h-[39rem]" @mouseenter="sliderPaused = true" @mouseleave="sliderPaused = false">
                     <template v-if="slides.length">
-                        <img v-for="(s, i) in slides" :key="s.src + i" :src="s.src" :alt="s.title || schoolName" :loading="i ? 'lazy' : 'eager'" class="absolute inset-0 h-full w-full object-cover transition-opacity duration-700" :class="i === slide % slides.length ? 'opacity-100' : 'opacity-0'">
+                        <img v-for="(s, i) in slides" :key="s.src + i" :src="fetched.has(i) ? s.src : undefined" :fetchpriority="i ? 'low' : 'high'" decoding="async" :alt="s.title || schoolName" :loading="i ? 'lazy' : 'eager'" class="absolute inset-0 h-full w-full object-cover transition-opacity duration-700" :class="i === slide % slides.length ? 'opacity-100' : 'opacity-0'">
                         <p v-if="slides[slide % slides.length]?.title" class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent truncate px-4 pb-3 pt-10 text-sm font-semibold text-white sm:text-base">{{ slides[slide % slides.length].title }}</p>
                         <button type="button" class="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#12306b]/80 text-xl text-white transition hover:bg-[#12306b]" aria-label="Previous photo" @click="step(-1)">‹</button>
                         <button type="button" class="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#12306b]/80 text-xl text-white transition hover:bg-[#12306b]" aria-label="Next photo" @click="step(1)">›</button>

@@ -26,7 +26,7 @@ class HomeController extends Controller
         // renames. (A changed shape needs a new cache key.)
 
         // ✅ Hero — null while none is saved
-        $hero = Cache::remember('home.hero.v2', 60, fn () => $this->hero());
+        $hero = Cache::remember('home.hero.v3', 60, fn () => $this->hero());
 
         // ✅ About — null while none is saved
         $about = Cache::remember('home.about.v2', 60, fn () => $this->about());
@@ -225,6 +225,7 @@ class HomeController extends Controller
             'subtitle'  => $hero->hero_subtitle,
             'image'     => $hero->hero_image,
             'image_alt' => $hero->hero_image_alt,
+            'slides'    => $hero->slides ?? [],
             'button1'   => $button(1),
             'button2'   => $button(2),
         ];

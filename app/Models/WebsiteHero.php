@@ -12,7 +12,10 @@ class WebsiteHero extends Model
     /** Saving or deleting the hero clears the cached copy the homepage reads. */
     protected static function booted(): void
     {
-        $forget = fn () => cache()->forget('website_hero');
+        $forget = function () {
+            cache()->forget('website_hero');
+            cache()->forget('home.hero.v3');
+        };
 
         static::saved($forget);
         static::deleted($forget);
@@ -23,6 +26,7 @@ class WebsiteHero extends Model
         'hero_subtitle',
         'hero_image',
         'hero_image_alt',
+        'slides',
         'button1_show',
         'button1_text',
         'button1_type',
@@ -36,6 +40,7 @@ class WebsiteHero extends Model
     ];
 
     protected $casts = [
+        'slides' => 'array',
         'button1_show' => 'boolean',
         'button2_show' => 'boolean',
     ];

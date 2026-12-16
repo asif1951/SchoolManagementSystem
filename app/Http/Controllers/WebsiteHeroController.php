@@ -2,142 +2,101 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\WebsiteAbout;
 use App\Models\WebsiteHero;
+use App\Support\Picture;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
+/** The photos of the home page: the slider at the top and the photo of the Welcome section. */
 class WebsiteHeroController extends Controller
 {
-    /**
-     * Show the hero management page with existing data from DB.
-     */
+    public const MAX_SLIDES = 15;
+
     public function edit()
     {
-        // ✅ DB theke data load — firstOrCreate ensures row exists
-        $hero = WebsiteHero::current();
-
-        // ✅ DEBUG — log check korun storage/logs/laravel.log e
-        Log::info('Hero edit page loaded', [
-            'id'         => $hero->id,
-            'title'      => $hero->hero_title,
-            'image'      => $hero->hero_image,
-            'button1'    => $hero->button1_show,
-            'button2'    => $hero->button2_show,
-        ]);
-
         return Inertia::render('WebsiteManagement/HomePage', [
-            'hero' => [
-                'hero_title'      => $hero->hero_title,
-                'hero_subtitle'   => $hero->hero_subtitle,
-                'hero_image'      => $hero->hero_image,
-                'hero_image_alt'  => $hero->hero_image_alt,
-                'button1_show'    => (bool) $hero->button1_show,
-                'button1_text'    => $hero->button1_text,
-                'button1_type'    => $hero->button1_type ?? 'internal',
-                'button1_page'    => $hero->button1_page,
-                'button1_url'     => $hero->button1_url,
-                'button2_show'    => (bool) $hero->button2_show,
-                'button2_text'    => $hero->button2_text,
-                'button2_type'    => $hero->button2_type ?? 'internal',
-                'button2_page'    => $hero->button2_page,
-                'button2_url'     => $hero->button2_url,
-            ],
-            'availablePages' => $this->availablePages(),
-            'flash'          => [
-                'success' => session('success'),
-                'error'   => session('error'),
-            ],
+            'slides' => $this->slides(WebsiteHero::current()),
+            'welcomePhoto' => WebsiteAbout::query()->orderBy('id')->value('about_image'),
+            'max' => self::MAX_SLIDES,
         ]);
     }
 
-    /**
-     * Save / Update hero settings.
-     */
-    public function update(Request $request)
+    public function addSlide(Request $request)
     {
-        $validated = $request->validate([
-            'hero_title'      => 'required|string|max:255',
-            'hero_subtitle'   => 'nullable|string|max:1000',
-            'hero_image'      => 'nullable|file|image|max:20480',
-            'hero_image_alt'  => 'nullable|string|max:255',
+        $file = $this->photo($request);
+        $hero = WebsiteHero::current();
+        $slides = $this->slides($hero);
 
-            'button1_show'    => 'boolean',
-            'button1_text'    => 'nullable|string|max:100',
-            'button1_type'    => 'nullable|in:internal,external',
-            'button1_page'    => 'nullable|string|max:100',
-            'button1_url'     => 'nullable|string|max:500',
+        if (count($slides) >= self::MAX_SLIDES) {
+            return back()->withErrors(['photo' => 'The slider holds ' . self::MAX_SLIDES . ' photos. Remove one first.']);
+        }
 
-            'button2_show'    => 'boolean',
-            'button2_text'    => 'nullable|string|max:100',
-            'button2_type'    => 'nullable|in:internal,external',
-            'button2_page'    => 'nullable|string|max:100',
-            'button2_url'     => 'nullable|string|max:500',
+        $slides[] = ['path' => Picture::store($file, 'website/hero'), 'caption' => null];
+        $this->save($hero, $slides);
+
+        return back();
+    }
+
+    /** the new order and captions; a photo left out of the list is removed */
+    public function updateSlides(Request $request)
+    {
+        $data = $request->validate([
+            'slides' => ['present', 'array', 'max:' . self::MAX_SLIDES],
+            'slides.*.path' => ['required', 'string', 'distinct'],
+            'slides.*.caption' => ['nullable', 'string', 'max:200'],
         ]);
 
         $hero = WebsiteHero::current();
+        $had = array_column($this->slides($hero), 'path');
+        // only photos that are already in the slider can stay in it
+        $slides = array_values(array_map(fn ($s) => ['path' => $s['path'], 'caption' => $s['caption'] ?? null],
+            array_filter($data['slides'], fn ($s) => in_array($s['path'], $had, true))));
 
-        // ✅ Handle image upload
-        if ($request->hasFile('hero_image')) {
-            // Delete old image if exists
-            if ($hero->hero_image && Storage::disk('public')->exists($hero->hero_image)) {
-                Storage::disk('public')->delete($hero->hero_image);
-            }
+        $this->save($hero, $slides);
+        Picture::delete(array_filter(array_diff($had, array_column($slides, 'path')), fn ($p) => str_starts_with($p, 'website/hero/')));
 
-            $validated['hero_image'] = \App\Support\Picture::store($request->file('hero_image'), 'website/hero');
-
-            Log::info('Hero image uploaded', [
-                'path' => $validated['hero_image'],
-            ]);
-        } else {
-            unset($validated['hero_image']);
-        }
-
-        // ✅ Booleans — request theke properly cast
-        $validated['button1_show'] = $request->boolean('button1_show');
-        $validated['button2_show'] = $request->boolean('button2_show');
-
-        // ✅ Clear irrelevant field based on type
-        if (($validated['button1_type'] ?? 'internal') === 'internal') {
-            $validated['button1_url'] = null;
-        } else {
-            $validated['button1_page'] = null;
-        }
-
-        if (($validated['button2_type'] ?? 'internal') === 'internal') {
-            $validated['button2_url'] = null;
-        } else {
-            $validated['button2_page'] = null;
-        }
-
-        $hero->update($validated);
-
-        Log::info('Hero settings saved', [
-            'id'    => $hero->id,
-            'title' => $hero->hero_title,
-        ]);
-
-        return redirect()
-            ->route('website-management.home-page')
-            ->with('success', 'Home page saved successfully! ✅');
+        return back()->with('success', 'The slider was saved.');
     }
 
-    /**
-     * List of internal pages for CTA buttons.
-     */
-    private function availablePages(): array
+    public function setWelcomePhoto(Request $request)
     {
-        return [
-            ['key' => 'home',            'label' => 'Home'],
-            ['key' => 'about-school',    'label' => 'About School'],
-            ['key' => 'teachers-staff',  'label' => 'Teachers & Staff'],
-            ['key' => 'notices',         'label' => 'Notices'],
-            ['key' => 'events',          'label' => 'Events'],
-            ['key' => 'gallery',         'label' => 'Gallery'],
-            ['key' => 'contact',         'label' => 'Contact'],
-            ['key' => 'student-results', 'label' => 'Check Result'],
-            ['key' => 'admission',       'label' => 'Admission'],
-        ];
+        $file = $this->photo($request);
+        $about = WebsiteAbout::current();
+        $old = $about->about_image;
+        $about->update(['about_image' => Picture::store($file, 'website/about')]);
+        Picture::delete($old);
+
+        return back()->with('success', 'The Welcome photo was saved.');
+    }
+
+    public function removeWelcomePhoto()
+    {
+        $about = WebsiteAbout::current();
+        $old = $about->about_image;
+        $about->update(['about_image' => null]);
+        Picture::delete($old);
+
+        return back()->with('success', 'The Welcome photo was removed.');
+    }
+
+    private function photo(Request $request)
+    {
+        return $request->validate(
+            ['photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp']],
+            ['photo.mimes' => 'Choose a JPG, PNG or WebP photo.'],
+        )['photo'];
+    }
+
+    /** @return list<array{path:string,caption:?string}> before the first change, the single photo of the older form */
+    private function slides(WebsiteHero $hero): array
+    {
+        return $hero->slides ?? ($hero->hero_image ? [['path' => $hero->hero_image, 'caption' => $hero->hero_title]] : []);
+    }
+
+    private function save(WebsiteHero $hero, array $slides): void
+    {
+        // the first photo is also the banner of the pages that read hero_image (Teachers)
+        $hero->update(['slides' => $slides ?: null, 'hero_image' => $slides[0]['path'] ?? null]);
     }
 }
