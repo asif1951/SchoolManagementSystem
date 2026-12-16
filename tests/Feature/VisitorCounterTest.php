@@ -43,6 +43,13 @@ class VisitorCounterTest extends TestCase
             ->where('visitors.days.29', ['label' => '17 Dec', 'value' => 7])->where('visitors.days.0.value', 0));
     }
 
+    public function test_the_home_page_arrives_with_the_numbers(): void
+    {
+        DB::table('site_visits')->insert(['day' => '2026-12-17', 'visitors' => 2]);
+
+        $this->get('/')->assertOk()->assertInertia(fn ($p) => $p->where('visitorTotals.today', 2)->where('visitorTotals.total', 2));
+    }
+
     public function test_week_month_year_and_total(): void
     {
         DB::table('site_visits')->insert([

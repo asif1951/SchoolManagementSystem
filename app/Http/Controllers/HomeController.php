@@ -195,6 +195,9 @@ class HomeController extends Controller
             // ✅ Paginated galleries { data, meta }
             'galleries' => $galleries,
 
+            // in the page from the start, so the box never shows a blank; the count itself is made after the page has loaded
+            'visitorTotals' => VisitorController::totals(\Carbon\CarbonImmutable::now('Asia/Dhaka')),
+
             'stats' => [
                 'students'          => $totalStudents,
                 'teachers'          => $totalTeachers,

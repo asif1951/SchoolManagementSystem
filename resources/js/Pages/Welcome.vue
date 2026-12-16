@@ -30,6 +30,7 @@ const props = defineProps({
     stats:          { type: Object, default: () => ({}) },
     galleries:      { type: Object, default: () => ({ data: [], meta: {} }) },
     achievements:   { type: Array,  default: () => [] },
+    visitorTotals:  { type: Object, default: () => ({}) },
 })
 
 const page = usePage()
@@ -83,7 +84,8 @@ const strip = computed(() => {
 // ---- blocks whose own data is not built yet --------------------------------------------------------
 const messages = [{ heading: "Chairman's Message", role: 'Chairman', key: 'chairman', href: '/honorable-chairman' }, { heading: "Principal's Message", role: 'Principal', key: 'principal', href: '/our-principal' }]
 const visitorRows = [['today', 'Today'], ['week', 'This Week'], ['month', 'This Month'], ['year', 'This Year'], ['total', 'Total']]
-const visitors = useVisitors()
+const liveVisitors = useVisitors()
+const visitors = computed(() => liveVisitors.value ?? props.visitorTotals)
 
 const figures = computed(() => [
     ['Students', props.stats?.students ?? 0],
@@ -92,37 +94,41 @@ const figures = computed(() => [
     ['Years', props.stats?.yearsOfExcellence ?? 0],
 ])
 
-// the figures count up from zero each time the page is opened, once they come into view
-const statsBox = ref(null)
-const counted = ref(0)           // how far the counting has come, 0 to 1
-let watcher = null
-let frame = 0
-const countUp = () => {
-    const start = performance.now()
-    const tick = (now) => {
-        const p = Math.min(1, (now - start) / 2000)
-        counted.value = 1 - (1 - p) ** 2      // quick at first, gently at the end
-        if (p < 1) frame = requestAnimationFrame(tick)
+// the figures (statistics, visitors) count up from zero each time the page is opened, each box once it comes into view
+const useCountUp = () => {
+    const box = ref(null)
+    const counted = ref(0)           // how far the counting has come, 0 to 1
+    let watcher = null
+    let frame = 0
+    const countUp = () => {
+        const start = performance.now()
+        const tick = (now) => {
+            const p = Math.min(1, (now - start) / 2000)
+            counted.value = 1 - (1 - p) ** 2      // quick at first, gently at the end
+            if (p < 1) frame = requestAnimationFrame(tick)
+        }
+        frame = requestAnimationFrame(tick)
     }
-    frame = requestAnimationFrame(tick)
+    onMounted(() => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+            counted.value = 1
+            return
+        }
+        watcher = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return
+            watcher.disconnect()
+            countUp()
+        }, { threshold: 0.3 })
+        watcher.observe(box.value)
+    })
+    onBeforeUnmount(() => {
+        watcher?.disconnect()
+        cancelAnimationFrame(frame)
+    })
+    return { box, counted }
 }
-onMounted(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-        counted.value = 1
-        return
-    }
-    watcher = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) return
-        watcher.disconnect()
-        countUp()
-    }, { threshold: 0.3 })
-    watcher.observe(statsBox.value)
-})
-onBeforeUnmount(() => {
-    watcher?.disconnect()
-    cancelAnimationFrame(frame)
-})
-
+const { box: statsBox, counted } = useCountUp()
+const { box: visitorBox, counted: visitorsCounted } = useCountUp()
 const facebook = computed(() => (school.value.facebook_url
     ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(school.value.facebook_url)}&tabs=timeline&width=380&height=150&small_header=true&adapt_container_width=true`
     : null))
@@ -458,11 +464,11 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                         </div>
                     </dl>
                 </section>
-                <section :class="card" class="flex flex-col lg:col-span-4">
+                <section ref="visitorBox" :class="card" class="flex flex-col lg:col-span-4">
                     <h2 class="border-b border-slate-200 py-3 text-center text-lg font-bold dark:border-slate-800">{{ t('Visitor Counter') }}</h2>
                     <table class="w-full flex-1 text-sm">
                         <tbody>
-                            <tr v-for="[key, label] in visitorRows" :key="key" class="border-b border-slate-100 last:border-0 dark:border-slate-800"><td class="px-5 py-2.5">{{ t(label) }}</td><td class="px-5 py-2.5 text-right font-semibold tabular-nums" :class="{ 'text-[#12306b] dark:text-[#e8b949]': visitors }">{{ visitors ? num(visitors[key].toLocaleString('en-IN')) : '—' }}</td></tr>
+                            <tr v-for="[key, label] in visitorRows" :key="key" class="border-b border-slate-100 last:border-0 dark:border-slate-800"><td class="px-5 py-2.5">{{ t(label) }}</td><td class="px-5 py-2.5 text-right font-semibold tabular-nums text-[#12306b] dark:text-[#e8b949]">{{ num(Math.round((visitors[key] ?? 0) * visitorsCounted).toLocaleString('en-IN')) }}</td></tr>
                         </tbody>
                     </table>
                 </section>
