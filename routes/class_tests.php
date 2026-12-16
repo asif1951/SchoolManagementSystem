@@ -10,6 +10,8 @@ Route::prefix('class-tests')->name('class-tests')->controller(ClassTestControlle
     Route::post('/', 'store')->name('.store');
     Route::get('/{test}', 'show')->whereNumber('test')->name('.show');
     Route::put('/{test}', 'update')->whereNumber('test')->name('.update');
+    Route::get('/{test}/result', 'result')->whereNumber('test')->name('.result');
+    Route::get('/{test}/result/print', 'printResult')->whereNumber('test')->middleware('throttle:60,1')->name('.result.print');
     Route::put('/{test}/marks', 'marks')->whereNumber('test')->middleware('throttle:240,1')->name('.marks');
     Route::delete('/{test}', 'destroy')->whereNumber('test')->name('.destroy');
 });

@@ -81,6 +81,29 @@ class ClassTestModuleTest extends TestCase
         $this->putJson(route('class-tests.update', $test->id), ['title' => 'CT', 'date' => '2026-03-15', 'full_marks' => 10])->assertStatus(422);
     }
 
+    public function test_the_result_gives_a_position_by_marks(): void
+    {
+        $test = $this->made();
+        [$amina, $babul] = $this->kids;
+        $chitra = $this->makeStudent($this->class, 'Chitra', ['roll_number' => '3']);
+        $dipu = $this->makeStudent($this->class, 'Dipu', ['roll_number' => '4']);
+        $emon = $this->makeStudent($this->class, 'Emon', ['roll_number' => '5']);
+        $this->actingAs($this->teacher)->putJson(route('class-tests.marks', $test->id), ['rows' => [
+            ['student_id' => $amina->id, 'mark' => 12], ['student_id' => $babul->id, 'mark' => 18],
+            ['student_id' => $chitra->id, 'mark' => 18], ['student_id' => $dipu->id, 'absent' => true], ['student_id' => $emon->id, 'mark' => 9],
+        ]])->assertOk();
+
+        $this->get(route('class-tests.result', $test->id))->assertOk()->assertInertia(fn (Assert $p) => $p->component('ClassTest/Result')
+            ->where('students.data', fn ($rows) => collect($rows)->map(fn ($r) => [$r['name'], $r['position']])->all()
+                === [['Babul', 1], ['Chitra', 1], ['Amina', 3], ['Emon', 4], ['Dipu', null]]));
+        // a search does not change anyone's position
+        $this->get(route('class-tests.result', ['test' => $test->id, 'search' => 'Emon']))->assertInertia(fn (Assert $p) => $p->has('students.data', 1)->where('students.data.0.position', 4));
+        $this->get(route('class-tests.result.print', $test->id))->assertOk()->assertSeeInOrder(['Babul', 'Chitra', 'Amina', 'Emon', 'Dipu', 'Absent']);
+
+        $this->actingAs($this->other)->get(route('class-tests.result', $test->id))->assertForbidden();
+        $this->actingAs($this->other)->get(route('class-tests.result.print', $test->id))->assertForbidden();
+    }
+
     public function test_the_list_is_filtered_and_paged_on_the_server(): void
     {
         $test = $this->made();

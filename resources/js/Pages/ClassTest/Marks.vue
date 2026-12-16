@@ -97,7 +97,8 @@ const cards = computed(() => [
                             <h2 class="truncate text-lg font-semibold text-slate-900 dark:text-white">{{ test.title }}</h2>
                             <p class="text-sm text-slate-500 dark:text-slate-400">{{ test.subject }} · {{ test.class }} · {{ day(test.date) }} · full marks {{ test.full }}</p>
                         </div>
-                        <div class="grid grid-cols-2 gap-2 sm:flex">
+                        <div class="grid grid-cols-3 gap-2 sm:flex">
+                            <Link :href="route('class-tests.result', test.id)" :class="[primary, 'flex items-center justify-center !px-3 sm:!px-5']">Result</Link>
                             <button type="button" :class="button" @click="editing = !editing">{{ editing ? 'Close' : 'Edit test' }}</button>
                             <button type="button" :class="[button, 'text-red-600 dark:text-red-400']" @click="remove">Delete</button>
                         </div>

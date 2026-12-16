@@ -122,6 +122,31 @@ class ClassTests
     }
 
     /**
+     * The result of a test: everyone with a mark, highest first, then the absent. Equal marks share a position
+     * (1, 2, 2, 4). The position is counted over the whole class before a search narrows the list.
+     */
+    public function ranking(ClassTest $test, string $search = ''): \Illuminate\Database\Query\Builder
+    {
+        $like = '%' . addcslashes($search, '%_\\') . '%';
+        $all = DB::table('class_test_marks as m')->join('students as st', 'st.id', '=', 'm.student_id')
+            ->where('m.class_test_id', $test->id)->whereNull('st.deleted_at')
+            ->select('st.id', 'st.student_id as code', 'st.student_name as name', 'st.roll_number as roll', 'st.roll_no', 'm.marks', 'm.absent')
+            ->selectRaw('CASE WHEN m.absent THEN NULL ELSE RANK() OVER (ORDER BY m.absent, m.marks DESC) END as position');
+
+        return DB::query()->fromSub($all, 'r')
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('code', 'like', $like)->orWhere('roll', $search)))
+            ->orderBy('absent')->orderBy('position')->orderBy('roll_no')->orderBy('id');
+    }
+
+    public static function resultRow(object $r): array
+    {
+        return [
+            'id' => $r->id, 'code' => $r->code, 'name' => $r->name, 'roll' => $r->roll, 'absent' => (bool) $r->absent,
+            'mark' => $r->marks === null ? null : (float) $r->marks, 'position' => $r->position === null ? null : (int) $r->position,
+        ];
+    }
+
+    /**
      * How far each test is: students, marks entered, absent, average and highest.
      *
      * @param  iterable<int,object{id:int,class_id:int}>  $tests

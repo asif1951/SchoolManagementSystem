@@ -179,14 +179,14 @@ const badge = (r) => (done(r) ? 'bg-green-100 text-green-800 dark:bg-green-900 d
                                     <td class="whitespace-nowrap px-4 py-3 text-center"><span :class="['rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums', badge(r)]">{{ r.entered }} / {{ r.students }}</span></td>
                                     <td class="px-4 py-3 text-right tabular-nums">{{ r.average ?? '—' }}</td>
                                     <td class="px-4 py-3 text-right tabular-nums">{{ r.highest ?? '—' }}</td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-right"><Link :href="route('class-tests.show', r.id)" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">{{ done(r) ? 'Open' : 'Enter marks' }}</Link></td>
+                                    <td class="whitespace-nowrap px-4 py-3 text-right"><Link v-if="r.entered" :href="route('class-tests.result', r.id)" class="mr-4 font-semibold text-brand-700 hover:underline dark:text-brand-300">Result</Link><Link :href="route('class-tests.show', r.id)" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">{{ done(r) ? 'Open' : 'Enter marks' }}</Link></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
 
                     <div class="grid gap-3 md:grid-cols-2 lg:hidden">
-                        <Link v-for="r in rows.data" :key="r.id" :href="route('class-tests.show', r.id)" class="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm active:bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
+                        <div v-for="r in rows.data" :key="r.id" class="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
                                     <h3 class="truncate text-sm font-semibold text-slate-900 dark:text-white">{{ r.title }}</h3>
@@ -198,7 +198,11 @@ const badge = (r) => (done(r) ? 'bg-green-100 text-green-800 dark:bg-green-900 d
                                 <span>{{ day(r.date) }} · full {{ r.full }}</span>
                                 <span>avg {{ r.average ?? '—' }} · high {{ r.highest ?? '—' }}</span>
                             </p>
-                        </Link>
+                            <div class="mt-auto flex gap-2 pt-3">
+                                <Link :href="route('class-tests.show', r.id)" :class="[button, 'flex flex-1 items-center justify-center']">{{ done(r) ? 'Open' : 'Enter marks' }}</Link>
+                                <Link v-if="r.entered" :href="route('class-tests.result', r.id)" :class="[primary, 'flex flex-1 items-center justify-center']">Result</Link>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <p v-else :class="empty">{{ filtered ? 'No class test matches these filters.' : 'No class test yet. Make the first one above.' }}</p>

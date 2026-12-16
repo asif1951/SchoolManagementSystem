@@ -123,6 +123,41 @@ class ClassTestController extends Controller
         ]);
     }
 
+    /** what the result page and its print say about the test */
+    private function heading(ClassTest $test): array
+    {
+        return [
+            'class' => $this->classNames->classes([$test->class_id])[$test->class_id]['label'] ?? '?',
+            'subject' => DB::table('subjects')->where('id', $test->subject_id)->value('name'),
+        ];
+    }
+
+    public function result(Request $request, ClassTest $test)
+    {
+        abort_unless($this->tests->mayChange($this->user($request), $test), 403);
+        $search = mb_substr(trim((string) $request->input('search', '')), 0, 60);
+
+        return Inertia::render('ClassTest/Result', [
+            'test' => ['id' => $test->id, 'title' => $test->title, 'date' => $test->date->toDateString(), 'full' => $test->full_marks] + $this->heading($test),
+            'search' => $search,
+            'stats' => $this->tests->stats([$test])[$test->id],
+            'students' => Lists::page($this->tests->ranking($test, $search), ClassTests::SHEET_SIZE)->through(ClassTests::resultRow(...)),
+        ]);
+    }
+
+    public function printResult(Request $request, ClassTest $test, \App\Services\TabulationBuilder $school)
+    {
+        abort_unless($this->tests->mayChange($this->user($request), $test), 403);
+        $info = $school->school();
+        $asked = in_array($request->input('orientation'), ['portrait', 'landscape'], true) ? $request->input('orientation') : 'auto';
+
+        return view('print.class-test-result', $this->heading($test) + [
+            'test' => $test, 'rows' => $this->tests->ranking($test)->get()->map(ClassTests::resultRow(...)),
+            'school' => $info, 'frameColor' => $info['color'], 'hasLogo' => (bool) $info['logo'],
+            'asked' => $asked, 'orientation' => $asked === 'auto' ? 'portrait' : $asked,
+        ]);
+    }
+
     public function update(Request $request, ClassTest $test)
     {
         $this->tests->update($this->user($request), $test, $this->details($request));
