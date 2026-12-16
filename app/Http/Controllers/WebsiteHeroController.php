@@ -22,36 +22,33 @@ class WebsiteHeroController extends Controller
         ]);
     }
 
-    public function addSlide(Request $request)
-    {
-        $file = $this->photo($request);
-        $hero = WebsiteHero::current();
-        $slides = $this->slides($hero);
-
-        if (count($slides) >= self::MAX_SLIDES) {
-            return back()->withErrors(['photo' => 'The slider holds ' . self::MAX_SLIDES . ' photos. Remove one first.']);
-        }
-
-        $slides[] = ['path' => Picture::store($file, 'website/hero'), 'caption' => null];
-        $this->save($hero, $slides);
-
-        return back();
-    }
-
-    /** the new order and captions; a photo left out of the list is removed */
-    public function updateSlides(Request $request)
+    /**
+     * The whole slider in one go, as it should be from now on: each entry is a photo already there (`path`) or a new
+     * one (`photo`), in order, with its caption. A photo left out, or changed for another, is removed.
+     */
+    public function saveSlides(Request $request)
     {
         $data = $request->validate([
-            'slides' => ['present', 'array', 'max:' . self::MAX_SLIDES],
-            'slides.*.path' => ['required', 'string', 'distinct'],
+            'slides' => ['nullable', 'array', 'max:' . self::MAX_SLIDES],
+            'slides.*.path' => ['nullable', 'string', 'distinct'],
+            'slides.*.photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp'],
             'slides.*.caption' => ['nullable', 'string', 'max:200'],
-        ]);
+        ], ['slides.*.photo.mimes' => 'Choose a JPG, PNG or WebP photo.', 'slides.max' => 'The slider holds ' . self::MAX_SLIDES . ' photos.']);
 
         $hero = WebsiteHero::current();
         $had = array_column($this->slides($hero), 'path');
-        // only photos that are already in the slider can stay in it
-        $slides = array_values(array_map(fn ($s) => ['path' => $s['path'], 'caption' => $s['caption'] ?? null],
-            array_filter($data['slides'], fn ($s) => in_array($s['path'], $had, true))));
+        $slides = [];
+
+        foreach ($data['slides'] ?? [] as $entry) {
+            if (isset($entry['photo'])) {
+                $path = Picture::store($entry['photo'], 'website/hero');
+            } elseif (in_array($entry['path'] ?? null, $had, true)) {
+                $path = $entry['path'];
+            } else {
+                continue;
+            }
+            $slides[] = ['path' => $path, 'caption' => $entry['caption'] ?? null];
+        }
 
         $this->save($hero, $slides);
         Picture::delete(array_filter(array_diff($had, array_column($slides, 'path')), fn ($p) => str_starts_with($p, 'website/hero/')));

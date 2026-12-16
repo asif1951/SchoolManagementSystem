@@ -88,6 +88,28 @@ class GalleryController extends Controller
 
     public function store(Request $request)
     {
+        // several photos chosen together come in one request
+        if ($request->hasFile('images')) {
+            $data = $request->validate([
+                'title' => 'nullable|string|max:255',
+                'description' => 'nullable|string|max:1000',
+                'images' => 'array|max:20',
+                'images.*' => 'image|mimes:jpg,jpeg,png,webp,gif,bmp|max:25600',
+            ]);
+
+            foreach ($data['images'] as $file) {
+                Gallery::create([
+                    'title' => $data['title'] ?? $this->titleFrom($file),
+                    'description' => $data['description'] ?? null,
+                    'image' => $this->compressAndStore($file),
+                ]);
+            }
+
+            return $request->expectsJson()
+                ? response()->json(['added' => count($data['images'])])
+                : back()->with('success', 'Gallery photos added successfully!');
+        }
+
         $validated = $request->validate([
             'title' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
@@ -96,16 +118,21 @@ class GalleryController extends Controller
 
         $storedPath = $this->compressAndStore($request->file('image'));
 
-        // without a title (several photos at once) the photo is called by its file name
-        $name = trim(str_replace(['_', '-'], ' ', pathinfo($request->file('image')->getClientOriginalName(), PATHINFO_FILENAME)));
-
         Gallery::create([
-            'title' => $validated['title'] ?? (Str::limit($name, 250, '') ?: 'Photo'),
+            'title' => $validated['title'] ?? $this->titleFrom($request->file('image')),
             'description' => $validated['description'] ?? null,
             'image' => $storedPath,
         ]);
 
         return back()->with('success', 'Gallery image added successfully!');
+    }
+
+    /** without a title a photo is called by its file name */
+    private function titleFrom($file): string
+    {
+        $name = trim(str_replace(['_', '-'], ' ', pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)));
+
+        return Str::limit($name, 250, '') ?: 'Photo';
     }
 
     public function update(Request $request, $gallery)

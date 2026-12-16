@@ -191,34 +191,34 @@ const submit = () => {
     }
 }
 
-// one photo per request: any number of large photos goes through, and a failed one stays in the list to try again
-const sendOne = (file) => new Promise((done) => {
-    let ok = false
-    router.post(route('galleries.store'), { title: form.title || null, description: form.description || null, image: file }, {
-        forceFormData: true,
-        preserveState: true,
-        preserveScroll: true,
-        only: ['galleries', 'flash', 'errors'],
-        onSuccess: () => { ok = true },
-        onError: (errors) => form.setError(errors),
-        onFinish: () => done(ok),
-    })
-})
-
+// all the chosen photos go together when Save is pressed (ten to a request, which is what a server takes comfortably);
+// the list is loaded again once, at the end
 const uploadAll = async () => {
     if (uploading.value) return
     if (!picks.value.length) { showToast('Choose at least one photo.', 'error'); return }
     form.clearErrors()
     uploadTotal.value = picks.value.length
     let added = 0
-    while (picks.value.length) {
-        uploading.value = added + 1
-        if (!(await sendOne(picks.value[0].file))) break
-        dropPick(0)
-        added++
+    uploading.value = 1
+    try {
+        while (picks.value.length) {
+            const batch = picks.value.slice(0, 10)
+            const data = new FormData()
+            batch.forEach((p) => data.append('images[]', p.file))
+            if (form.title) data.append('title', form.title)
+            if (form.description) data.append('description', form.description)
+            await window.axios.post(route('galleries.store'), data, { headers: { Accept: 'application/json' } })
+            batch.forEach(() => dropPick(0))
+            added += batch.length
+        }
+    } catch (e) {
+        showToast(Object.values(e.response?.data?.errors ?? {})[0]?.[0] ?? 'The photos could not be saved. Check the connection and press Save again.', 'error')
     }
     uploading.value = 0
-    if (added) showToast(added === 1 ? 'Photo added to the gallery.' : `${added} photos added to the gallery.`)
+    if (added) {
+        showToast(added === 1 ? 'Photo saved.' : `${added} photos saved.`)
+        router.reload({ only: ['galleries'] })
+    }
     if (!picks.value.length) closeForm()
 }
 
@@ -505,7 +505,7 @@ onBeforeUnmount(() => {
                                 <svg v-else class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                                 </svg>
-                                {{ uploading ? `Uploading ${uploading} of ${uploadTotal}...` : form.processing ? 'Saving...' : editingId ? 'Update Image' : picks.length > 1 ? `Upload ${picks.length} photos` : 'Upload photo' }}
+                                {{ uploading || form.processing ? 'Saving...' : editingId ? 'Update Image' : picks.length > 1 ? `Save ${picks.length} photos` : 'Save' }}
                             </button>
                         </div>
                     </div>

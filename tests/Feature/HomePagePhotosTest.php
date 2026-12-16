@@ -22,33 +22,34 @@ class HomePagePhotosTest extends TestCase
         Storage::fake('public');
     }
 
-    public function test_slider_photos_are_added_compressed_ordered_captioned_and_removed(): void
+    public function test_slider_photos_are_added_changed_ordered_captioned_and_removed_with_one_save(): void
     {
-        $add = fn () => $this->post(route('website-management.home-page.slides.add'), ['photo' => UploadedFile::fake()->image('big.jpg', 4000, 3000)]);
+        $photo = fn () => UploadedFile::fake()->image('big.jpg', 4000, 3000);
+        $save = fn (array $slides) => $this->post(route('website-management.home-page.slides.save'), ['slides' => $slides]);
         $this->actingAs($this->makeUser(User::ROLE_TEACHER));
-        $add()->assertForbidden();
+        $save([['photo' => $photo()]])->assertForbidden();
 
         $this->get('/')->assertOk();                  // fills the home page's cache
         $this->actingAs($this->makeUser(User::ROLE_ADMIN));
-        $add()->assertSessionHasNoErrors();
-        $add()->assertSessionHasNoErrors();
+        $save([['photo' => $photo()], ['photo' => $photo()], ['photo' => $photo()]])->assertSessionHasNoErrors();
 
-        [$one, $two] = array_column(WebsiteHero::current()->slides, 'path');
+        [$one, $two, $three] = array_column(WebsiteHero::current()->slides, 'path');
         [$width, $height] = getimagesizefromstring(Storage::disk('public')->get($one));
         $this->assertSame([1920, 1440], [$width, $height]);
         // shown at once, not when the cache runs out
-        $this->get('/')->assertInertia(fn (Assert $p) => $p->has('hero.slides', 2));
+        $this->get('/')->assertInertia(fn (Assert $p) => $p->has('hero.slides', 3));
 
-        $this->put(route('website-management.home-page.slides.update'), ['slides' => [['path' => $two, 'caption' => 'Sports day'], ['path' => $one], ['path' => 'website/logo/other.png']]])->assertSessionHasNoErrors();
+        // in one save: the second goes first with a caption, the first is changed for another photo, the third is deleted
+        $save([['path' => $two, 'caption' => 'Sports day'], ['photo' => $photo()], ['path' => 'website/logo/other.png']])->assertSessionHasNoErrors();
         $hero = WebsiteHero::current();
-        $this->assertSame([['path' => $two, 'caption' => 'Sports day'], ['path' => $one, 'caption' => null]], $hero->slides);
+        $this->assertCount(2, $hero->slides);
+        $this->assertSame(['path' => $two, 'caption' => 'Sports day'], $hero->slides[0]);
+        $this->assertNotContains($hero->slides[1]['path'], [$one, $two, $three]);
         $this->assertSame($two, $hero->hero_image);
+        Storage::disk('public')->assertMissing([$one, $three]);
+        Storage::disk('public')->assertExists($two);
 
-        $this->put(route('website-management.home-page.slides.update'), ['slides' => [['path' => $one]]]);
-        Storage::disk('public')->assertMissing($two);
-        Storage::disk('public')->assertExists($one);
-
-        $this->put(route('website-management.home-page.slides.update'), ['slides' => []]);
+        $save([])->assertSessionHasNoErrors();
         $this->assertNull(WebsiteHero::current()->slides);
         $this->assertNull(WebsiteHero::current()->hero_image);
     }
