@@ -19,14 +19,33 @@ onBeforeUnmount(forget)
 const form = useForm({
     experience: p.experience ?? '', whatsapp: p.whatsapp ?? '', onWhatsapp: props.person ? !!p.whatsapp && p.whatsapp === p.phone : true,
     ...Object.fromEntries([...text, ...(props.canSalary ? money : [])].map((k) => [k, p[k] ?? ''])),
-    gender: p.gender ?? '', designation_id: p.designation_id ?? '', designation_name: '', ...(props.kind === 'teachers' ? { subject_id: p.subject_id ?? '' } : {}),
+    gender: p.gender ?? '', designation_name: props.designations.find((d) => d.id === p.designation_id)?.name ?? '', ...(props.kind === 'teachers' ? { subject_id: p.subject_id ?? '' } : {}),
     education: (p.education ?? []).map((e) => ({ ...e })), photo: null, signature: null,
     show_on_website: props.person ? !!p.show_on_website : true, website_order: p.website_order ?? 0, bio: p.bio ?? '',
 })
+// the designation is an ordinary text field; the list under it only suggests
+const suggesting = ref(false)
+const typing = ref(false)
+const at = ref(-1)
+const suggestions = computed(() => {
+    const q = typing.value ? form.designation_name.trim().toLowerCase() : ''
+    return props.designations.filter((d) => !q || d.name.toLowerCase().includes(q))
+})
+const openList = () => { suggesting.value = true; typing.value = false; at.value = -1 }
+const typed = () => { suggesting.value = true; typing.value = true; at.value = -1 }
+const choose = (d) => { form.designation_name = d.name; suggesting.value = false }
+const move = (by) => {
+    suggesting.value = true
+    const n = suggestions.value.length
+    if (n) at.value = (at.value + by + n) % n
+}
+const enter = (event) => {
+    if (suggesting.value && suggestions.value[at.value]) { event.preventDefault(); choose(suggestions.value[at.value]) }
+}
 const same = () => { form.permanent_address = form.present_address }
 const save = () => {
     // files need a POST; the method field makes it an update
-    form.transform(({ onWhatsapp, designation_name, ...d }) => ({ ...d, ...(d.designation_id === 'other' ? { designation_id: '', designation_name } : {}), whatsapp: onWhatsapp ? d.phone : d.whatsapp, show_on_website: d.show_on_website ? 1 : 0, ...(props.person ? { _method: 'put' } : {}) }))
+    form.transform(({ onWhatsapp, ...d }) => ({ ...d, whatsapp: onWhatsapp ? d.phone : d.whatsapp, show_on_website: d.show_on_website ? 1 : 0, ...(props.person ? { _method: 'put' } : {}) }))
         .post(props.person ? route('hr.people.update', [props.kind, props.person.id]) : route('hr.people.store', props.kind), { forceFormData: true, preserveScroll: true })
 }
 </script>
@@ -63,9 +82,13 @@ const save = () => {
             </fieldset>
             <fieldset class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
                 <legend class="px-1 text-sm font-semibold">Job</legend>
-                <div>
-                    <label class="block"><span class="field-label">Designation *</span><select v-model="form.designation_id" class="field" required><option value="" disabled>Choose</option><option v-for="d in designations" :key="d.id" :value="d.id">{{ d.name }}</option><option value="other">✏️ Other (type your own)</option></select></label>
-                    <input v-if="form.designation_id === 'other'" v-model="form.designation_name" class="field mt-2" maxlength="120" required aria-label="Type the designation" :placeholder="teachers ? 'e.g. Senior Lecturer' : 'e.g. Lab Assistant'">
+                <div class="relative">
+                    <label class="block"><span class="field-label">Designation *</span>
+                        <input v-model="form.designation_name" class="field" maxlength="120" required autocomplete="off" role="combobox" aria-autocomplete="list" :aria-expanded="suggesting && suggestions.length > 0" placeholder="Type or choose from the list"
+                               @focus="openList" @click="openList" @input="typed" @blur="suggesting = false" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter="enter" @keydown.esc="suggesting = false"></label>
+                    <ul v-if="suggesting && suggestions.length" role="listbox" class="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                        <li v-for="(d, i) in suggestions" :key="d.id" role="option" :aria-selected="i === at" class="cursor-pointer px-3 py-2 hover:bg-brand-50 dark:hover:bg-slate-800" :class="i === at ? 'bg-brand-50 dark:bg-slate-800' : ''" @mousedown.prevent="choose(d)">{{ d.name }}</li>
+                    </ul>
                 </div>
                 <label v-if="teachers"><span class="field-label">Subject</span><select v-model="form.subject_id" class="field"><option value="">None</option><option v-for="s in subjects" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
                 <label><span class="field-label">Joining date *</span><input v-model="form.joining_date" type="date" class="field" required></label>
