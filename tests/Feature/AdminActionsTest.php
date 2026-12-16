@@ -56,7 +56,7 @@ class AdminActionsTest extends TestCase
         $person(['name_en' => 'Hidden Sir', 'show_on_website' => false]);
         $person(['name_en' => 'Gone Sir', 'show_on_website' => true, 'status' => 'retired']);
 
-        $this->get('/teachers')->assertOk()->assertInertia(fn ($page) => $page->has('teachers', 1)->where('teachers.0.name', 'Shown Sir')->where('teachers.0.phone', null)->where('teachers.0.email', null));
+        $this->get('/teachers')->assertOk()->assertInertia(fn ($page) => $page->has('rows.data', 1)->where('rows.data.0.name', 'Shown Sir')->where('rows.data.0.phone', null)->where('rows.data.0.email', null));
     }
 
     public function test_empty_class_can_be_deleted_via_both_class_screens(): void

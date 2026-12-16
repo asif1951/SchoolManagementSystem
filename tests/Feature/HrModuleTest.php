@@ -101,7 +101,10 @@ class HrModuleTest extends TestCase
         $move(['status' => 'active'])->assertSessionHasNoErrors()->assertSessionHas('success');
         $this->assertNull($e->fresh()->left_on);
         $this->assertSame(['Abdul Karim'], $names('/hr/teachers?search=kari'));
-        $this->actingAs($this->admin)->delete("/hr/teachers/{$e->id}")->assertStatus(405);
+        // a person with anything on record (here a document) is never deleted
+        $e->documents()->create(['title' => 'NID', 'path' => 'hr/documents/x.pdf', 'file_name' => 'x.pdf']);
+        $this->actingAs($this->admin)->delete("/hr/teachers/{$e->id}")->assertSessionHas('error');
+        $this->assertModelExists($e);
         $this->actingAs($this->admin)->get("/hr/staff/{$e->id}")->assertNotFound();
     }
 

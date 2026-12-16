@@ -68,7 +68,10 @@ Route::middleware('bangla')->group(function () {
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
-Route::get('/teachers', [TeacherController::class, 'publicIndex'])->name('teachers');
+Route::get('/teachers', [TeacherController::class, 'teachers'])->name('teachers');
+Route::get('/teachers/{id}', [TeacherController::class, 'teacher'])->whereNumber('id')->name('teachers.show');
+Route::get('/staff', [TeacherController::class, 'staff'])->name('staff');
+Route::get('/staff/{id}', [TeacherController::class, 'staffMember'])->whereNumber('id')->name('staff.show');
 
 Route::get('/notices', [\App\Http\Controllers\PublicNoticeController::class, 'index'])->name('notices');
 Route::get('/notices/{notice}', [\App\Http\Controllers\PublicNoticeController::class, 'show'])->whereNumber('notice')->name('notices.show');

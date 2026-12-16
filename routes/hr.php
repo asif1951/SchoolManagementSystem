@@ -75,6 +75,7 @@ Route::prefix('hr')->name('hr.')->group(function () {
                 Route::get('/', 'show')->name('show');
                 Route::get('/edit', 'edit')->name('edit');
                 Route::put('/', 'update')->name('update');
+                Route::delete('/', 'destroy')->name('destroy');
                 Route::post('/status', 'status')->name('status');
                 Route::post('/login', 'login')->name('login');
                 Route::get('/signature', 'signature')->name('signature');

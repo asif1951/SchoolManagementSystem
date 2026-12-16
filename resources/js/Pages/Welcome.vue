@@ -419,9 +419,10 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
             </section>
 
             <!-- teachers and staff -->
-            <HomeBox :title="t('Our Teachers & Staff')" icon="M17 20h5v-2a4 4 0 00-4-4h-1M9 20H4v-2a4 4 0 014-4h1m8-5a4 4 0 11-8 0 4 4 0 018 0z">
+            <HomeBox :title="t('Our Teachers')" icon="M17 20h5v-2a4 4 0 00-4-4h-1M9 20H4v-2a4 4 0 014-4h1m8-5a4 4 0 11-8 0 4 4 0 018 0z">
                 <div v-if="teachers.length" class="grid grid-cols-2 gap-3 p-3 sm:p-4 lg:grid-cols-4">
-                    <article v-for="teacher in teachers" :key="teacher.id" :class="card" class="text-center">
+                    <article v-for="teacher in teachers" :key="teacher.id" :class="card" class="relative text-center transition hover:-translate-y-0.5 hover:shadow-lg">
+                        <Link :href="`/teachers/${teacher.id}`" class="absolute inset-0 z-[1]" :aria-label="teacher.name" />
                         <div class="aspect-square bg-slate-100 dark:bg-slate-800">
                             <img v-if="teacher.photo" :src="storage(teacher.photo)" :alt="teacher.name" loading="lazy" class="h-full w-full object-cover object-top">
                             <span v-else class="flex h-full items-center justify-center text-5xl font-bold text-[#12306b]/40 dark:text-[#9dbbf5]/40">{{ teacher.name?.charAt(0) }}</span>
@@ -430,9 +431,9 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                             <h3 class="truncate text-sm font-bold">{{ teacher.name }}</h3>
                             <p class="truncate text-xs font-semibold text-[#92700f] dark:text-[#e8b949]">{{ teacher.designation || t('Teacher') }}</p>
                             <div class="mt-2 flex h-6 justify-center gap-3">
-                                <a v-if="teacher.phone" :href="`tel:${teacher.phone}`" :class="more">{{ t('Call') }}</a>
-                                <a v-if="whatsappLink(teacher.phone)" :href="whatsappLink(teacher.phone)" target="_blank" rel="noopener" :class="more">WhatsApp</a>
-                                <a v-if="teacher.email" :href="`mailto:${teacher.email}`" :class="more">{{ t('Email') }}</a>
+                                <a v-if="teacher.phone" :href="`tel:${teacher.phone}`" class="relative z-[2]" :class="more">{{ t('Call') }}</a>
+                                <a v-if="whatsappLink(teacher.whatsapp)" :href="whatsappLink(teacher.whatsapp)" target="_blank" rel="noopener" class="relative z-[2]" :class="more">WhatsApp</a>
+                                <a v-if="teacher.email" :href="`mailto:${teacher.email}`" class="relative z-[2]" :class="more">{{ t('Email') }}</a>
                             </div>
                         </div>
                     </article>

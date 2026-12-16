@@ -188,6 +188,8 @@ const navigation = [
             { name: 'Opening Balances', icon: 'users', route: '/accounts/opening-balances', ability: ['accounts.view', 'accounts.setup'], section: 'Setup' },
         ],
     },
+    { name: 'Teachers', icon: 'users', route: '/hr/teachers', ability: ['hr.view', 'hr.manage'] },
+    { name: 'Staff', icon: 'users', route: '/hr/staff', ability: ['hr.view', 'hr.manage'] },
     {
         name: 'HR',
         icon: 'users',
@@ -383,7 +385,7 @@ const MENU_GROUPS = {
     'Students': ['Student Module', 'Attendance', 'ID Card', 'Certificates'],
     'Teaching': ['Routine', 'Teaching Plan', 'Homework'],
     'Exams & Results': ['Class Test', 'Exam Module'],
-    'HR & Finance': ['HR', 'Accounts'],
+    'HR & Finance': ['Teachers', 'Staff', 'HR', 'Accounts'],
     'Library': ['School Book Library', 'School Business Library', 'Library Setup'],
     'Communication': ['SMS'],
     'Website': ['Website Management', 'Gallery'],
@@ -599,7 +601,7 @@ const ICONS = {
     'Dashboard': Squares2X2Icon, 'Shifts & Mediums': ClockIcon, 'Classes': BuildingOffice2Icon, 'Subjects': BookOpenIcon, 'Study Groups': RectangleGroupIcon,
     'Curriculum': LanguageIcon, 'Student Module': AcademicCapIcon, 'Attendance': ClipboardDocumentCheckIcon, 'ID Card': IdentificationIcon,
     'Certificates': CheckBadgeIcon, 'Academic Calendar': CalendarDaysIcon, 'Routine': PresentationChartLineIcon, 'Teaching Plan': LightBulbIcon,
-    'Exam Module': DocumentCheckIcon, 'HR': UserGroupIcon, 'Accounts': BanknotesIcon, 'School Book Library': BuildingLibraryIcon,
+    'Exam Module': DocumentCheckIcon, 'Teachers': AcademicCapIcon, 'Staff': UsersIcon, 'HR': UserGroupIcon, 'Accounts': BanknotesIcon, 'School Book Library': BuildingLibraryIcon,
     'School Business Library': ReceiptPercentIcon, 'Library Setup': Cog6ToothIcon, 'SMS': ChatBubbleLeftRightIcon, 'Website Management': GlobeAltIcon,
     'Gallery': PhotoIcon, 'Users': UsersIcon, 'Roles & Permissions': ShieldCheckIcon,
 };

@@ -92,7 +92,7 @@ class EmployeeController extends Controller
 
         if ($employee) {
             $data = $employee->only(['id', 'uid', 'name_en', 'name_bn', 'father_name', 'mother_name', 'gender', 'religion', 'blood_group', 'nid', 'phone', 'email', 'present_address', 'permanent_address',
-                'photo', 'designation_id', 'subject_id', 'mpo_index', 'education', 'show_on_website', 'website_contact', 'website_order', 'bio', ...($money ? Employee::MONEY : [])])
+                'photo', 'designation_id', 'subject_id', 'mpo_index', 'education', 'experience', 'whatsapp', 'website_fields', 'website_contact', 'show_on_website', 'website_contact', 'website_order', 'bio', ...($money ? Employee::MONEY : [])])
                 + ['date_of_birth' => $employee->date_of_birth?->toDateString(), 'joining_date' => $employee->joining_date?->toDateString(), 'has_signature' => (bool) $employee->signature];
         }
 
@@ -143,6 +143,8 @@ class EmployeeController extends Controller
             'education.*.result' => ['nullable', 'string', 'max:50'],
             'photo' => ['nullable', 'file', 'max:' . (int) config('student.photo_max_kb', 2048)],
             'signature' => ['nullable', 'file', 'max:' . (int) config('student.photo_max_kb', 2048)],
+            'experience' => ['nullable', 'string', 'max:500'], 'whatsapp' => ['nullable', 'string', 'max:20'],
+            'website_fields' => ['sometimes', 'array'], 'website_fields.*' => [Rule::in([...Employee::WEBSITE_FIELDS, 'none'])],
             'show_on_website' => ['sometimes', 'boolean'], 'website_contact' => ['sometimes', 'boolean'], 'website_order' => ['nullable', 'integer', 'between:0,65000'], 'bio' => ['nullable', 'string', 'max:2000'],
         ];
 
@@ -162,6 +164,14 @@ class EmployeeController extends Controller
         $d = $request->validate($rules, ['nid.regex' => 'The NID number has 10, 13 or 17 digits.']);
         $d['phone'] = $this->mobile($d['phone']);
         $d['education'] = array_values($d['education'] ?? []);
+        if (array_key_exists('whatsapp', $d)) {
+            $d['whatsapp'] = $this->mobile($d['whatsapp'], 'whatsapp');
+        }
+        if (isset($d['website_fields'])) {
+            // "none" stands for an empty choice: a form cannot send an empty list
+            $d['website_fields'] = array_values(array_diff($d['website_fields'], ['none']));
+            $d['website_contact'] = (bool) array_intersect($d['website_fields'], ['phone', 'email']);
+        }
         $d['website_order'] = (int) ($d['website_order'] ?? $employee->website_order);
         unset($d['photo'], $d['signature']);
 
@@ -221,6 +231,29 @@ class EmployeeController extends Controller
         return redirect()->route('hr.people.show', [$kind, $e])->with('success', 'Saved.');
     }
 
+    /** Only a record nothing else refers to can be deleted (a wrong entry). Anyone with a history goes to the old list. */
+    public function destroy(Request $request, string $kind, Employee $employee)
+    {
+        $user = $this->need($request, 'hr.manage');
+        $e = $this->mine($kind, $employee);
+
+        $links = DB::select('select TABLE_NAME t, COLUMN_NAME c from information_schema.KEY_COLUMN_USAGE where REFERENCED_TABLE_SCHEMA = database() and REFERENCED_TABLE_NAME = ?', ['employees']);
+        $used = $e->user_id || collect($links)->contains(fn ($l) => DB::table($l->t)->where($l->c, $e->id)->exists());
+
+        if ($used) {
+            return back()->with('error', "{$e->name_en} has a login, classes or other records, so they cannot be deleted. Open the profile and move them to the old list instead.");
+        }
+
+        DB::transaction(function () use ($e, $user) {
+            AuditLog::record($e, 'hr.deleted', [], $user->id);
+            $e->delete();
+        });
+        $this->files->delete($e->photo, 'public');
+        $this->files->delete($e->signature);
+
+        return redirect()->route('hr.people.current', $kind)->with('success', "{$e->name_en} was deleted.");
+    }
+
     public function show(Request $request, string $kind, Employee $employee, Staffing $staffing)
     {
         $user = $this->need($request, 'hr.view', 'hr.manage');
@@ -229,7 +262,7 @@ class EmployeeController extends Controller
         $money = $user->canDo('hr.salary');
 
         $data = $e->only(['id', 'uid', 'name_en', 'name_bn', 'father_name', 'mother_name', 'gender', 'religion', 'blood_group', 'phone', 'email', 'present_address', 'permanent_address',
-            'photo', 'mpo_index', 'education', 'status', 'leaving_reason', ...($money ? Employee::MONEY : [])]) + [
+            'photo', 'mpo_index', 'education', 'experience', 'whatsapp', 'status', 'leaving_reason', ...($money ? Employee::MONEY : [])]) + [
                 'nid' => $e->nid && ! $manage ? str_repeat('•', strlen($e->nid) - 4) . substr($e->nid, -4) : $e->nid,
                 'designation' => $e->designation?->name, 'subject' => $e->subject?->name, 'has_signature' => (bool) $e->signature,
                 'date_of_birth' => $e->date_of_birth?->toDateString(), 'joining_date' => $e->joining_date?->toDateString(), 'left_on' => $e->left_on?->toDateString(),

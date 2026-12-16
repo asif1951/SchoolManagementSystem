@@ -15,13 +15,23 @@ class Employee extends Model
     /** only people with hr.salary see or change these */
     public const MONEY = ['pay_grade', 'basic_salary', 'mpo_amount', 'school_allowance', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_no'];
 
+    /** the private details a record may choose to publish on its website profile */
+    public const WEBSITE_FIELDS = ['phone', 'email', 'date_of_birth', 'father_name', 'mother_name', 'present_address', 'permanent_address', 'nid'];
+
     protected $guarded = ['id', 'uid'];
 
-    protected $casts = ['education' => 'array', 'date_of_birth' => 'date:Y-m-d', 'joining_date' => 'date:Y-m-d', 'left_on' => 'date:Y-m-d',
+    protected $casts = ['website_fields' => 'array', 'education' => 'array', 'date_of_birth' => 'date:Y-m-d', 'joining_date' => 'date:Y-m-d', 'left_on' => 'date:Y-m-d',
         'user_id' => 'integer', 'show_on_website' => 'boolean', 'website_contact' => 'boolean'];
 
     protected static function booted(): void
     {
+        $fresh = function () {
+            \Illuminate\Support\Facades\Cache::forget('home.teachers.v3');
+            \Illuminate\Support\Facades\Cache::forget('about.teachers.v5');
+        };
+        static::saved($fresh);
+        static::deleted($fresh);
+
         // the permanent 8-digit ID: shared with the login account of the same email when there is one
         static::creating(function (Employee $e) {
             if (blank($e->uid)) {
@@ -62,19 +72,49 @@ class Employee extends Model
      *
      * @return \Illuminate\Support\Collection<int,array>
      */
-    public static function website()
+    public static function website(?string $kind = null)
     {
-        $year = (int) now()->year;
+        return static::query()->onWebsite($kind)->get()->map->websiteCard()->values();
+    }
 
-        return static::query()->with(['designation:id,name', 'subject:id,name'])->where('show_on_website', true)->where('status', 'active')
-            ->orderBy('website_order')->orderBy('name_en')->orderBy('id')->get()
-            ->map(function (Employee $e) use ($year) {
-                $years = $e->joining_date ? $year - (int) $e->joining_date->format('Y') : 0;
+    public function scopeOnWebsite($q, ?string $kind = null)
+    {
+        return $q->with(['designation:id,name', 'subject:id,name'])->where('show_on_website', true)->where('status', 'active')
+            ->when($kind, fn ($w) => $w->where('kind', $kind))
+            ->orderBy('website_order')->orderBy('name_en')->orderBy('id');
+    }
 
-                return ['id' => $e->id, 'name' => $e->name_en, 'photo' => $e->photo, 'designation' => $e->designation?->name, 'department' => $e->subject?->name,
-                    'qualification' => collect($e->education)->pluck('degree')->filter()->implode(', ') ?: null, 'experience' => $years > 0 ? "{$years} years" : null,
-                    'bio' => $e->bio, 'phone' => $e->website_contact ? $e->phone : null, 'email' => $e->website_contact ? $e->email : null, 'order' => $e->website_order];
-            })->values();
+    /** what this record lets the website show of the private details; records from before the choice existed publish at most their contact */
+    public function published(): array
+    {
+        return $this->website_fields ?? ($this->website_contact ? ['phone', 'email'] : []);
+    }
+
+    public function websiteCard(): array
+    {
+        $open = $this->published();
+        $years = $this->joining_date ? (int) now()->year - (int) $this->joining_date->format('Y') : 0;
+        $phone = in_array('phone', $open, true);
+
+        return ['id' => $this->id, 'name' => $this->name_en, 'photo' => $this->photo, 'designation' => $this->designation?->name, 'department' => $this->subject?->name,
+            'qualification' => collect($this->education)->pluck('degree')->filter()->implode(', ') ?: null,
+            'experience' => $this->experience ?: ($years > 0 ? "{$years} years" : null),
+            'bio' => $this->bio, 'phone' => $phone ? $this->phone : null, 'whatsapp' => $phone ? $this->whatsapp : null,
+            'email' => in_array('email', $open, true) ? $this->email : null, 'order' => $this->website_order];
+    }
+
+    /** everything the person's own page on the website shows */
+    public function websiteProfile(): array
+    {
+        $open = $this->published();
+        $private = [];
+        foreach (array_diff(self::WEBSITE_FIELDS, ['phone', 'email']) as $key) {
+            $value = in_array($key, $open, true) ? $this->{$key} : null;
+            $private[$key] = $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : $value;
+        }
+
+        return $this->websiteCard() + $private + ['joining_date' => $this->joining_date?->toDateString(),
+            'education' => collect($this->education)->map(fn ($e) => collect($e)->only(['degree', 'institution', 'board', 'year', 'result'])->all())->values()->all()];
     }
 
     /** id and name of current teachers, for the pickers of other modules */

@@ -7,6 +7,7 @@ const props = defineProps({ kind: String, old: Boolean, filters: Object, people:
 const teachers = computed(() => props.kind === 'teachers')
 const title = computed(() => `${props.old ? 'Old' : 'Current'} ${teachers.value ? 'Teachers' : 'Staff'}`)
 const f = reactive({ ...props.filters })
+const remove = (p) => window.confirm(`Delete ${p.name}? This cannot be undone.`) && router.delete(route('hr.people.destroy', [props.kind, p.id]), { preserveScroll: true })
 const load = () => router.get(route(props.old ? 'hr.people.old' : 'hr.people.current', props.kind), Object.fromEntries(Object.entries(f).filter(([, v]) => v)), { preserveState: true, replace: true })
 </script>
 
@@ -30,7 +31,7 @@ const load = () => router.get(route(props.old ? 'hr.people.old' : 'hr.people.cur
                         <span><Link :href="route('hr.people.show', [kind, p.id])" class="font-semibold hover:underline">{{ p.name }}</Link><span v-if="p.incomplete" class="badge ml-1 bg-yellow-100 text-yellow-900">Incomplete</span><span class="block text-xs text-slate-500">{{ p.name_bn }}</span></span></span></td>
                     <td class="id">{{ p.uid }}</td><td>{{ p.designation }}</td><td v-if="teachers">{{ p.subject || '—' }}</td><td>{{ p.phone }}</td><td v-if="!old">{{ p.joining_date }}</td>
                     <template v-else><td class="whitespace-nowrap">{{ leftStatuses[p.status] }}<span class="block text-xs text-slate-500">{{ p.left_on }}</span></td><td class="max-w-[16rem]">{{ p.leaving_reason }}</td></template>
-                    <td class="whitespace-nowrap"><Link :href="route('hr.people.show', [kind, p.id])" class="mr-3 font-medium text-brand-700 hover:underline">View</Link><Link v-if="canManage" :href="route('hr.people.edit', [kind, p.id])" class="font-medium text-brand-700 hover:underline">Edit</Link></td>
+                    <td class="whitespace-nowrap"><Link :href="route('hr.people.show', [kind, p.id])" class="mr-3 font-medium text-brand-700 hover:underline">View</Link><Link v-if="canManage" :href="route('hr.people.edit', [kind, p.id])" class="font-medium text-brand-700 hover:underline">Edit</Link><button v-if="canManage" type="button" class="ml-3 font-medium text-red-600 hover:underline dark:text-red-400" @click="remove(p)">Delete</button></td>
                 </tr></tbody>
             </table>
         </div>

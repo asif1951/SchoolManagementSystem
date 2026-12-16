@@ -21,7 +21,7 @@ class PublicPagesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const TEACHER_KEYS = ['id', 'name', 'designation', 'department', 'qualification', 'photo', 'bio', 'phone', 'email'];
+    private const TEACHER_KEYS = ['id', 'name', 'designation', 'department', 'qualification', 'photo', 'bio', 'phone', 'whatsapp', 'email'];
 
     protected function setUp(): void
     {
@@ -39,7 +39,7 @@ class PublicPagesTest extends TestCase
                 ->has('notices.data', 0)->has('newsEvents', 0)->has('upcomingEvents', 0)->has('galleries.data', 0)
                 ->where('stats.students', 0)->where('stats.teachers', 0)->where('stats.classes', 0)->has('stats.yearsOfExcellence'));
             $this->get('/about')->assertOk()->assertInertia(fn (Page $p) => $p->component('PublicAbout')->where('about', null)->has('teachers', 0));
-            $this->get('/teachers')->assertOk()->assertInertia(fn (Page $p) => $p->component('Teachers')->has('teachers', 0)->where('hero', null));
+            $this->get('/teachers')->assertOk()->assertInertia(fn (Page $p) => $p->component('PublicPeople')->has('rows.data', 0));
         }
     }
 
@@ -64,7 +64,7 @@ class PublicPagesTest extends TestCase
                 ->where('about.title', 'About us')->where('about.mission', 'Teach well')->where('about.vision', null)
                 ->where('notices.data.0.title', 'Holiday')->where('upcomingEvents.0.title', 'Sports')->has('newsEvents', 0)->where('galleries.data.0.title', 'Day one')->where('stats.teachers', 6));
             $this->get('/about')->assertOk()->assertInertia(fn (Page $p) => $p->has('teachers', 4)->where('teachers.0.name', 'Teacher 1')->where('about.title', 'About us'));
-            $this->get('/teachers')->assertOk()->assertInertia(fn (Page $p) => $p->has('teachers', 5)->has('featured', 2));
+            $this->get('/teachers')->assertOk()->assertInertia(fn (Page $p) => $p->has('rows.data', 5));
         }
     }
 }

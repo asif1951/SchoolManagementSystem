@@ -17,7 +17,7 @@ use Inertia\Inertia;
 class HomeController extends Controller
 {
     /** what the home page shows of a person */
-    private const TEACHER_FIELDS = ['id', 'name', 'designation', 'department', 'qualification', 'photo', 'bio', 'phone', 'email'];
+    private const TEACHER_FIELDS = ['id', 'name', 'designation', 'department', 'qualification', 'photo', 'bio', 'phone', 'whatsapp', 'email'];
 
     public function index()
     {
@@ -86,7 +86,7 @@ class HomeController extends Controller
         $events = WebsiteEvent::forHome();
 
         // ✅ Teachers — the first four people HR shows on the website (Employee::website() already returns arrays)
-        $teachers = Cache::remember('home.teachers.v2', 60, fn () => Employee::website()->take(4)
+        $teachers = Cache::remember('home.teachers.v3', 60, fn () => Employee::website('teacher')->take(4)
             ->map(fn (array $t) => Arr::only($t, self::TEACHER_FIELDS))->values()->all());
 
         // ============================================================

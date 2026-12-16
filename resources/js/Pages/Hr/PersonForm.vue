@@ -8,16 +8,19 @@ const teachers = computed(() => props.kind === 'teachers')
 const p = props.person ?? {}
 const money = ['pay_grade', 'basic_salary', 'mpo_amount', 'school_allowance', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_no']
 const text = ['name_en', 'name_bn', 'father_name', 'mother_name', 'date_of_birth', 'religion', 'blood_group', 'nid', 'phone', 'email', 'present_address', 'permanent_address', 'joining_date', 'mpo_index']
+const fieldChoices = { phone: 'Mobile & WhatsApp', email: 'Email', date_of_birth: 'Date of birth', father_name: "Father's name", mother_name: "Mother's name", present_address: 'Present address', permanent_address: 'Permanent address', nid: 'National ID' }
 const form = useForm({
+    experience: p.experience ?? '', whatsapp: p.whatsapp ?? '', onWhatsapp: props.person ? !!p.whatsapp && p.whatsapp === p.phone : true,
+    website_fields: props.person ? [...(p.website_fields ?? (p.website_contact ? ['phone', 'email'] : []))] : Object.keys(fieldChoices).filter((k) => k !== 'nid'),
     ...Object.fromEntries([...text, ...(props.canSalary ? money : [])].map((k) => [k, p[k] ?? ''])),
     gender: p.gender ?? '', designation_id: p.designation_id ?? '', ...(props.kind === 'teachers' ? { subject_id: p.subject_id ?? '' } : {}),
     education: (p.education ?? []).map((e) => ({ ...e })), photo: null, signature: null,
-    show_on_website: !!p.show_on_website, website_contact: !!p.website_contact, website_order: p.website_order ?? 0, bio: p.bio ?? '',
+    show_on_website: props.person ? !!p.show_on_website : true, website_order: p.website_order ?? 0, bio: p.bio ?? '',
 })
 const same = () => { form.permanent_address = form.present_address }
 const save = () => {
     // files need a POST; the method field makes it an update
-    form.transform((d) => ({ ...d, show_on_website: d.show_on_website ? 1 : 0, website_contact: d.website_contact ? 1 : 0, ...(props.person ? { _method: 'put' } : {}) }))
+    form.transform(({ onWhatsapp, ...d }) => ({ ...d, whatsapp: onWhatsapp ? d.phone : d.whatsapp, website_fields: d.website_fields.length ? d.website_fields : ['none'], show_on_website: d.show_on_website ? 1 : 0, ...(props.person ? { _method: 'put' } : {}) }))
         .post(props.person ? route('hr.people.update', [props.kind, props.person.id]) : route('hr.people.store', props.kind), { forceFormData: true, preserveScroll: true })
 }
 </script>
@@ -37,6 +40,10 @@ const save = () => {
                 <label><span class="field-label">Blood group</span><select v-model="form.blood_group" class="field"><option value="">Not known</option><option v-for="b in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']" :key="b">{{ b }}</option></select><span v-if="form.errors.blood_group" class="text-xs text-red-600">{{ form.errors.blood_group }}</span></label>
                 <label><span class="field-label">NID number</span><input v-model="form.nid" class="field" inputmode="numeric" maxlength="20" placeholder="10, 13 or 17 digits"></label>
                 <label><span class="field-label">Mobile *</span><input v-model="form.phone" class="field" inputmode="tel" maxlength="20" required placeholder="01XXXXXXXXX"></label>
+                <div>
+                    <label class="flex items-center gap-2 text-sm sm:pt-6"><input v-model="form.onWhatsapp" type="checkbox" class="rounded"> This mobile number is on WhatsApp</label>
+                    <label v-if="!form.onWhatsapp" class="mt-2 block"><span class="field-label">WhatsApp number</span><input v-model="form.whatsapp" class="field" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX (leave empty if none)"></label>
+                </div>
                 <label><span class="field-label">Email</span><input v-model="form.email" type="email" class="field" maxlength="150"></label>
                 <label class="sm:col-span-2 lg:col-span-3"><span class="field-label">Present address</span><textarea v-model="form.present_address" rows="2" class="field" maxlength="500" /></label>
                 <label class="sm:col-span-2 lg:col-span-3"><span class="field-label flex justify-between">Permanent address <button type="button" class="text-brand-700 hover:underline" @click="same">Same as present</button></span><textarea v-model="form.permanent_address" rows="2" class="field" maxlength="500" /></label>
@@ -57,6 +64,7 @@ const save = () => {
                     <input v-model="e.year" type="number" class="field" placeholder="Year" aria-label="Passing year"><input v-model="e.result" class="field" placeholder="Result" maxlength="50" aria-label="Result"><button type="button" class="btn btn-danger" aria-label="Remove" @click="form.education.splice(i, 1)">×</button>
                 </div>
                 <button v-if="form.education.length < 12" type="button" class="btn" @click="form.education.push({ degree: '', institution: '', board: '', year: '', result: '' })">+ Add qualification</button>
+                <label class="mt-4 block"><span class="field-label">Experience</span><textarea v-model="form.experience" rows="2" class="field" maxlength="500" placeholder="e.g. 8 years of teaching Mathematics at ..." /></label>
             </fieldset>
             <fieldset v-if="canSalary" class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
                 <legend class="px-1 text-sm font-semibold">Salary and bank account</legend>
@@ -71,8 +79,14 @@ const save = () => {
             </fieldset>
             <fieldset class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
                 <legend class="px-1 text-sm font-semibold">Public website</legend>
-                <label class="flex items-center gap-2 text-sm"><input v-model="form.show_on_website" type="checkbox"> Show on the website's Teachers page</label>
-                <label class="flex items-center gap-2 text-sm"><input v-model="form.website_contact" type="checkbox" :disabled="!form.show_on_website"> Also publish the mobile and email</label>
+                <label class="flex items-center gap-2 text-sm sm:col-span-2"><input v-model="form.show_on_website" type="checkbox" class="rounded"> Show on the website's {{ teachers ? 'Our Teachers' : 'Staff' }} page</label>
+                <div v-if="form.show_on_website" class="sm:col-span-2">
+                    <span class="field-label">Name, photo, designation, joining date, qualification and experience are always shown. Tick what else visitors may see:</span>
+                    <div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                        <label v-for="(text, key) in fieldChoices" :key="key" class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"><input v-model="form.website_fields" type="checkbox" class="rounded" :value="key"> {{ text }}</label>
+                    </div>
+                    <p v-if="form.website_fields.includes('nid')" class="mt-2 text-xs text-amber-700 dark:text-amber-300">The National ID will be visible to everyone on the internet.</p>
+                </div>
                 <label><span class="field-label">Display order (1 and 2 are featured)</span><input v-model="form.website_order" type="number" min="0" class="field" :disabled="!form.show_on_website"></label>
                 <label class="sm:col-span-2"><span class="field-label">Short introduction</span><textarea v-model="form.bio" rows="2" class="field" maxlength="2000" :disabled="!form.show_on_website" /></label>
             </fieldset>
