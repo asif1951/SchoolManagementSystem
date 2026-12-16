@@ -343,7 +343,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                 <div class="flex flex-col gap-4 lg:col-span-4">
                     <HomeBox :title="t('Facebook Page')" icon="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z">
-                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[150px] w-full border-0 bg-white" allow="encrypted-media" />
+                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[150px] w-full border-0 bg-white dark:[filter:invert(0.91)_hue-rotate(180deg)]" allow="encrypted-media" />
                         <p v-else class="p-4 text-sm text-slate-500">{{ t("Add the school's Facebook page link in Website Management → Settings to show it here.") }}</p>
                     </HomeBox>
 
