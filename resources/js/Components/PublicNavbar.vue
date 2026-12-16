@@ -157,7 +157,7 @@ const quiet = 'whitespace-nowrap font-semibold text-white/85 transition hover:te
 
         <!-- MENU BAR (large screens): stays on top while the page scrolls -->
         <nav class="sticky top-0 z-50 hidden bg-[#1d448f] shadow-md dark:border-b dark:border-slate-800 dark:bg-slate-800 lg:block" aria-label="Main">
-            <ul class="mx-auto flex w-full items-stretch px-4 lg:px-[44px]">
+            <ul class="mx-auto flex w-full items-stretch justify-between px-4 lg:px-[42px] xl:px-[34px]">
                 <li v-for="(m, i) in menu" :key="m.label" class="relative" data-menu @mouseenter="open = m.items ? m.label : null" @mouseleave="open = null" @focusout="onFocusOut">
                     <Link v-if="!m.items" :href="m.href" class="flex h-11 items-center border-b-[3px] px-2 text-sm font-semibold text-white transition hover:bg-white/10 xl:px-4 xl:text-[15px]" :class="page.url.split('?')[0] === m.href ? 'border-[#e8b949]' : 'border-transparent'">{{ t(m.label) }}</Link>
                     <template v-else>
