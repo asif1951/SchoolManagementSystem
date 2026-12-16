@@ -73,6 +73,8 @@ Route::get('/teachers', [TeacherController::class, 'publicIndex'])->name('teache
 Route::get('/notices', [\App\Http\Controllers\PublicNoticeController::class, 'index'])->name('notices');
 Route::get('/notices/{notice}', [\App\Http\Controllers\PublicNoticeController::class, 'show'])->whereNumber('notice')->name('notices.show');
 
+Route::get('/events-and-programs', [\App\Http\Controllers\PublicEventController::class, 'index'])->name('events');
+
 Route::get('/achievements', [\App\Http\Controllers\PublicAchievementController::class, 'index'])->name('achievements');
 Route::get('/achievements/{achievement}', [\App\Http\Controllers\PublicAchievementController::class, 'show'])->whereNumber('achievement')->name('achievements.show');
 

@@ -11,6 +11,6 @@ export default [
     { label: 'Student', items: list('Student List', 'Tuition Fees', 'Mobile Banking', 'Daily Activities', 'Exam Schedule', 'Student Uniform', 'Exam System', 'Rules & Regulations', 'Scholarship') },
     { label: 'Facilities', items: list('Library', 'Playground', 'Physics Lab', 'Chemistry Lab', 'Biology Lab', 'ICT Lab', 'Extra Activities', 'Auditorium', 'Transport', 'Hostel') },
     { label: 'Result', items: list('Exam Result', 'Academic Result', 'Evaluation Result', 'Board Exam Result', 'Scholarship Result') },
-    { label: 'Others', items: [{ label: 'Notice', href: '/notices' }, ...list('News', 'Gallery', 'Event', 'Routine', 'Download', 'Job Circular', 'FAQ')] },
+    { label: 'Others', items: [{ label: 'Notice', href: '/notices' }, ...list('News', 'Gallery'), { label: 'Event', href: '/events-and-programs' }, ...list('Routine', 'Download', 'Job Circular', 'FAQ')] },
     { label: 'Contact', href: '/contact' },
 ]

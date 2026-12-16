@@ -365,6 +365,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                             </template>
                         </VerticalTicker></div>
                         <p v-else class="h-24 p-4 text-sm text-slate-500">{{ t('No upcoming event.') }}</p>
+                        <div class="mt-auto flex justify-end p-2"><Link href="/events-and-programs" :class="action">{{ t('View All Events') }} »</Link></div>
                     </HomeBox>
                 </div>
             </div>
