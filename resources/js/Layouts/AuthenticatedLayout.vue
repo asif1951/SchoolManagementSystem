@@ -229,9 +229,9 @@ const navigation = [
         ability: ['routine.view', 'routine.manage'],
         children: [
             { name: 'Class Routines', icon: 'classes', route: '/routine', ability: ['routine.view', 'routine.manage'] },
+            { name: 'Teacher Routines', icon: 'users', route: '/routine/teachers', ability: ['routine.view', 'routine.manage'] },
             { name: 'Daily Routine', icon: 'attendance', route: '/routine/daily', ability: ['routine.view', 'routine.manage'] },
             { name: 'Off Days', icon: 'attendance', route: '/routine/off-days', ability: ['routine.view', 'routine.manage'] },
-            { name: 'Teacher Routines', icon: 'users', route: '/routine/teachers', ability: ['routine.view', 'routine.manage'] },
             { name: 'Periods & Days', icon: 'classes', route: '/routine/periods', ability: 'routine.manage' },
         ]
     },
@@ -258,10 +258,10 @@ const navigation = [
         ability: ['sms.view', 'sms.send', 'sms.templates', 'sms.setup'],
         children: [
             { name: 'SMS Dashboard', icon: 'dashboard', route: '/sms', ability: ['sms.view', 'sms.send', 'sms.setup'] },
-            { name: 'SMS Setup', icon: 'create', route: '/sms/setup', ability: ['sms.setup', 'sms.view'] },
-            { name: 'SMS List', icon: 'classes', route: '/sms/templates', ability: ['sms.view', 'sms.templates', 'sms.send'] },
             { name: 'SMS Send', icon: 'users', route: '/sms/send', ability: 'sms.send' },
+            { name: 'SMS List', icon: 'classes', route: '/sms/templates', ability: ['sms.view', 'sms.templates', 'sms.send'] },
             { name: 'SMS Report', icon: 'results', route: '/sms/report', ability: 'sms.view' },
+            { name: 'SMS Setup', icon: 'create', route: '/sms/setup', ability: ['sms.setup', 'sms.view'] },
         ],
     },
     {
@@ -283,11 +283,11 @@ const navigation = [
         route: '/certificates',
         ability: ['certificates.view', 'certificates.issue', 'certificates.setup'],
         children: [
-            { name: 'Certificate Type Setup', icon: 'classes', route: '/certificates/types', ability: 'certificates.setup' },
-            { name: 'Certificate Template Setup', icon: 'create', route: '/certificates/templates', ability: 'certificates.setup' },
             { name: 'Certificate Issue', icon: 'students', route: '/certificates/issue', ability: 'certificates.issue' },
             { name: 'Certificate Delivery', icon: 'users', route: '/certificates/delivery', ability: 'certificates.issue' },
             { name: 'Certificate Report', icon: 'results', route: '/certificates/report', ability: ['certificates.view', 'certificates.issue'] },
+            { name: 'Certificate Template Setup', icon: 'create', route: '/certificates/templates', ability: 'certificates.setup' },
+            { name: 'Certificate Type Setup', icon: 'classes', route: '/certificates/types', ability: 'certificates.setup' },
         ],
     },
     {
@@ -341,7 +341,6 @@ const navigation = [
         route: '/website-management',
         ability: 'website.manage',
         children: [
-            { name: 'Website Settings', icon: 'website-settings', route: '/website-management/settings' },
             { name: 'Home Page', icon: 'home-page', route: '/website-management/home-page' },
             { name: 'About School', icon: 'about-school', route: '/website-management/about-school' },
             { name: 'Vision & Mission', icon: 'about-school', route: '/website-management/vision-mission' },
@@ -352,9 +351,10 @@ const navigation = [
             { name: 'Notices', icon: 'notices', route: '/website-management/notices' },
             { name: 'Events', icon: 'events', route: '/website-management/events' },
             { name: 'Achievements', icon: 'events', route: '/website-management/achievements' },
-            { name: 'Contact Information', icon: 'contact-info', route: '/website-management/contact-info' },
             { name: 'Messages', icon: 'messages', route: '/website-management/messages' },
+            { name: 'Contact Information', icon: 'contact-info', route: '/website-management/contact-info' },
             { name: 'Bangla Translations', icon: 'about-school', route: '/website-management/translations' },
+            { name: 'Website Settings', icon: 'website-settings', route: '/website-management/settings' },
         ]
     },
     { name: 'Gallery', icon: 'gallery', route: '/gallery', ability: 'gallery.manage' },
@@ -379,12 +379,14 @@ const can = (key) => {
 // still shows, at the end.
 const MENU_GROUPS = {
     '': ['Dashboard'],
-    'Academic Setup': ['Shifts & Mediums', 'Classes', 'Subjects', 'Study Groups', 'Curriculum'],
+    'Academic Setup': ['Academic Calendar', 'Shifts & Mediums', 'Classes', 'Study Groups', 'Subjects', 'Curriculum'],
     'Students': ['Student Module', 'Attendance', 'ID Card', 'Certificates'],
-    'Teaching & Exam': ['Academic Calendar', 'Routine', 'Teaching Plan', 'Exam Module'],
+    'Teaching': ['Routine', 'Teaching Plan', 'Homework'],
+    'Exams & Results': ['Class Test', 'Exam Module'],
     'HR & Finance': ['HR', 'Accounts'],
     'Library': ['School Book Library', 'School Business Library', 'Library Setup'],
-    'Communication & Website': ['SMS', 'Website Management', 'Gallery'],
+    'Communication': ['SMS'],
+    'Website': ['Website Management', 'Gallery'],
     'System': ['Users', 'Roles & Permissions'],
 };
 const MENU_ORDER = Object.entries(MENU_GROUPS).flatMap(([group, names]) => names.map((name) => ({ name, group })));
