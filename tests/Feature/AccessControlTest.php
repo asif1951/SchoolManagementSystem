@@ -95,7 +95,7 @@ class AccessControlTest extends TestCase
         $open = ['home', 'teachers', 'achievements', 'achievements.show', 'events', 'upcoming-events', 'teachers.show', 'staff', 'staff.show', 'photo-gallery', 'photo-gallery.show', 'notices', 'notices.show','vision-mission', 'campus-tour', 'chairman', 'principal', 'result', 'result.fetch', 'contact', 'contact.store', 'about', 'students.verify',
             'login', 'register', 'password.request', 'password.email', 'password.reset', 'password.store',
             'verification.notice', 'verification.verify', 'verification.send', 'storage.local',
-            'apply.show', 'apply.store', 'locale',
+            'apply.show', 'apply.store', 'locale', 'visit',
             'admission.show', 'admission.print', 'admission.verify', 'admission.forget', 'admission.store',   // the admission form landing page
             'receipt.verify',                                // public by design: the QR code on a money receipt
             'certificate.verify',                            // public by design: the QR code on a certificate

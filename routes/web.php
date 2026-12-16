@@ -125,6 +125,7 @@ Route::post('/admission/forget', [PublicAdmissionController::class, 'forget'])->
 Route::post('/admission', [PublicAdmissionController::class, 'store'])->middleware('throttle:5,10')->name('admission.store');
 
 // language of the interface (English / Bangla), kept in the session; also used by the public form
+Route::post('/visit', \App\Http\Controllers\VisitorController::class)->middleware('throttle:30,1')->name('visit');
 Route::post('/locale', function (\Illuminate\Http\Request $request) {
     $locale = $request->validate(['locale' => ['required', 'in:en,bn']])['locale'];
     $request->session()->put('locale', $locale);

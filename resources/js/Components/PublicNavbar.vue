@@ -2,6 +2,7 @@
 import { Link, usePage, router } from '@inertiajs/vue3'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useTheme } from '@/composables/useTheme'
+import { trackVisit } from '@/composables/useVisitors'
 import menu from './publicMenu'
 import { awaitTranslation, syncLang, usePublicLang } from '@/composables/usePublicLang'
 
@@ -51,6 +52,7 @@ const logout = () => { closeAll(); router.post(route('logout')) }
 
 onMounted(() => {
     initTheme()
+    trackVisit()
     syncLang()
     document.addEventListener('click', onClickOutside)
     document.addEventListener('keydown', onKey)

@@ -7,6 +7,7 @@ import HomeBox from '@/Components/Home/HomeBox.vue'
 import AchievementCard from '@/Components/Achievements/Card.vue'
 import VerticalTicker from '@/Components/Home/VerticalTicker.vue'
 import { useTheme } from '@/composables/useTheme'
+import { useVisitors } from '@/composables/useVisitors'
 import { usePublicLang } from '@/composables/usePublicLang'
 
 // the map behind the statistics is its own small file, so the home page does not wait for it
@@ -81,7 +82,8 @@ const strip = computed(() => {
 
 // ---- blocks whose own data is not built yet --------------------------------------------------------
 const messages = [{ heading: "Chairman's Message", role: 'Chairman', key: 'chairman', href: '/honorable-chairman' }, { heading: "Principal's Message", role: 'Principal', key: 'principal', href: '/our-principal' }]
-const visitors = ['Today', 'This Week', 'This Month', 'This Year', 'Total']
+const visitorRows = [['today', 'Today'], ['week', 'This Week'], ['month', 'This Month'], ['year', 'This Year'], ['total', 'Total']]
+const visitors = useVisitors()
 
 const figures = computed(() => [
     ['Students', props.stats?.students ?? 0],
@@ -460,7 +462,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
                     <h2 class="border-b border-slate-200 py-3 text-center text-lg font-bold dark:border-slate-800">{{ t('Visitor Counter') }}</h2>
                     <table class="w-full flex-1 text-sm">
                         <tbody>
-                            <tr v-for="label in visitors" :key="label" class="border-b border-slate-100 last:border-0 dark:border-slate-800"><td class="px-5 py-2.5">{{ t(label) }}</td><td class="px-5 py-2.5 text-right font-semibold">—</td></tr>
+                            <tr v-for="[key, label] in visitorRows" :key="key" class="border-b border-slate-100 last:border-0 dark:border-slate-800"><td class="px-5 py-2.5">{{ t(label) }}</td><td class="px-5 py-2.5 text-right font-semibold tabular-nums" :class="{ 'text-[#12306b] dark:text-[#e8b949]': visitors }">{{ visitors ? num(visitors[key].toLocaleString('en-IN')) : '—' }}</td></tr>
                         </tbody>
                     </table>
                 </section>
