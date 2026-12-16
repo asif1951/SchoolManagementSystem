@@ -33,6 +33,16 @@ class VisitorCounterTest extends TestCase
         $this->withHeader('User-Agent', 'Mozilla/5.0 (compatible; Googlebot/2.1)')->postJson(route('visit'))->assertJson(['today' => 0, 'total' => 0]);
     }
 
+    public function test_the_admin_dashboard_shows_the_counts_and_the_last_30_days(): void
+    {
+        DB::table('site_visits')->insert([['day' => '2026-12-17', 'visitors' => 7], ['day' => '2026-10-01', 'visitors' => 3]]);
+        $admin = \App\Models\User::factory()->create(['role' => \App\Models\User::ROLE_ADMIN, 'status' => 'active']);
+
+        $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertInertia(fn ($p) => $p
+            ->where('visitors.today', 7)->where('visitors.total', 10)->has('visitors.days', 30)
+            ->where('visitors.days.29', ['label' => '17 Dec', 'value' => 7])->where('visitors.days.0.value', 0));
+    }
+
     public function test_week_month_year_and_total(): void
     {
         DB::table('site_visits')->insert([

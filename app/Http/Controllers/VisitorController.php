@@ -31,6 +31,20 @@ class VisitorController extends Controller
             DB::table('site_visits')->upsert([['day' => $today, 'visitors' => 1]], ['day'], ['visitors' => DB::raw('visitors + 1')]);
         }
 
+        $response = response()->json(self::totals($now));
+
+        if ($count) {
+            $response->cookie(self::COOKIE, $today, (int) ceil($now->diffInMinutes($now->endOfDay())) + 1);
+        }
+
+        return $response;
+    }
+
+    /** @return array{today: int, week: int, month: int, year: int, total: int} */
+    public static function totals(CarbonImmutable $now): array
+    {
+        $today = $now->toDateString();
+
         $sum = DB::table('site_visits')->selectRaw(
             'coalesce(sum(case when day = ? then visitors end), 0) as today,
              coalesce(sum(case when day >= ? then visitors end), 0) as week,
@@ -40,12 +54,20 @@ class VisitorController extends Controller
             [$today, $now->startOfWeek(CarbonImmutable::SATURDAY)->toDateString(), $now->startOfMonth()->toDateString(), $now->startOfYear()->toDateString()],
         )->first();
 
-        $response = response()->json(array_map('intval', (array) $sum));
+        return array_map('intval', (array) $sum);
+    }
 
-        if ($count) {
-            $response->cookie(self::COOKIE, $today, (int) ceil($now->diffInMinutes($now->endOfDay())) + 1);
-        }
+    /** The admin dashboard's box: the totals, and every one of the last 30 days, a day nobody came included. */
+    public static function forDashboard(): array
+    {
+        $now = CarbonImmutable::now('Asia/Dhaka');
+        $first = $now->subDays(29);
+        $days = DB::table('site_visits')->where('day', '>=', $first->toDateString())->pluck('visitors', 'day');
 
-        return $response;
+        return self::totals($now) + ['days' => array_map(function (int $i) use ($first, $days) {
+            $d = $first->addDays($i);
+
+            return ['label' => $d->format('d M'), 'value' => (int) ($days[$d->toDateString()] ?? 0)];
+        }, range(0, 29))];
     }
 }

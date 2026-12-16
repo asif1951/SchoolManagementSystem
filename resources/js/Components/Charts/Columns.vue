@@ -8,13 +8,14 @@ const props = defineProps({
     short: { type: Function, default: (v) => Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(v) },
     from: { type: String, default: '#6366f1' },
     to: { type: String, default: '#a78bfa' },
+    slotWidth: { type: Number, default: 2.75 },   // rem each bar needs before the chart starts to scroll
 })
 const max = computed(() => Math.max(1, ...props.items.map((i) => Number(i.value || 0))))
 </script>
 
 <template>
     <div class="overflow-x-auto">
-        <div class="flex h-56 items-stretch gap-2 sm:gap-3" :style="{ minWidth: `${items.length * 2.75}rem` }">
+        <div class="flex h-56 items-stretch" :class="slotWidth < 2.75 ? 'gap-1' : 'gap-2 sm:gap-3'" :style="{ minWidth: `${items.length * slotWidth}rem` }">
             <div v-for="i in items" :key="i.label" class="group flex min-w-0 flex-1 flex-col items-center" :title="`${i.label}: ${format(Number(i.value || 0))}`">
                 <div class="flex w-full flex-1 flex-col items-center justify-end border-b border-slate-200 dark:border-slate-700">
                     <span class="mb-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400">{{ short(Number(i.value || 0)) }}</span>

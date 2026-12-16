@@ -48,6 +48,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Dashboard', [
             'isAdmin' => $isAdmin,
+            'visitors' => VisitorController::forDashboard(),
             'period'  => Cache::remember("dashboard.period.{$range}.{$from}.{$to}", self::CACHE_SECONDS, fn () => $this->periodSummary($range, $from, $to)),
 
             // Per-user part — never cached.

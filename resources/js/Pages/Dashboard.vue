@@ -24,7 +24,10 @@ const props = defineProps({
     recentNotices:    { type: Array,  default: () => [] },
     upcomingEvents:   { type: Array,  default: () => [] },
     recentActivities: { type: Array,  default: () => [] },
+    visitors:         { type: Object, default: () => ({}) },
 })
+
+const visitorFigures = [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['total', 'Total']]
 
 const count = (v) => Number(v || 0).toLocaleString('en-US')
 const money = (v) => '৳ ' + Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 0 })
@@ -115,6 +118,20 @@ const month = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { month: 'shor
                     <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ c.note }}</p>
                 </Link>
             </div>
+
+            <section class="panel min-w-0 p-4 sm:p-5">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Website visitors</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Each device is counted once a day</p>
+                <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    <div v-for="[k, l] in visitorFigures" :key="k" class="rounded-xl bg-indigo-50 p-3 last:col-span-2 sm:last:col-span-1 dark:bg-indigo-500/10">
+                        <dt class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ l }}</dt>
+                        <dd class="mt-1 text-xl font-bold text-slate-900 dark:text-white">{{ count(visitors[k]) }}</dd>
+                    </div>
+                </dl>
+                <p class="mb-2 mt-4 text-xs font-semibold text-slate-500 dark:text-slate-400">Visitors in the last 30 days</p>
+                <Columns v-if="visitors.days?.some((d) => d.value)" :items="visitors.days" :slot-width="2" />
+                <p v-else class="flex h-24 items-center justify-center text-sm text-slate-400">No visitor counted in the last 30 days</p>
+            </section>
 
             <section class="panel p-4 sm:p-5">
                 <div class="flex flex-wrap items-center justify-between gap-3">
