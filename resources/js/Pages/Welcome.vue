@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
 })
 
 const facebook = computed(() => (school.value.facebook_url
-    ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(school.value.facebook_url)}&tabs=timeline&width=380&height=260&small_header=true&adapt_container_width=true`
+    ? `https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(school.value.facebook_url)}&tabs=timeline&width=380&height=200&small_header=true&adapt_container_width=true`
     : null))
 
 const whatsappLink = (phone) => {
@@ -343,7 +343,7 @@ const headingText = 'text-lg font-bold text-[#12306b] dark:text-[#9dbbf5]'
 
                 <div class="space-y-4 lg:col-span-4">
                     <HomeBox :title="t('Facebook Page')" icon="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z">
-                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[260px] w-full border-0 bg-white" allow="encrypted-media" />
+                        <iframe v-if="facebook" :src="facebook" title="Facebook page" loading="lazy" class="h-[200px] w-full border-0 bg-white" allow="encrypted-media" />
                         <p v-else class="p-4 text-sm text-slate-500">{{ t("Add the school's Facebook page link in Website Management → Settings to show it here.") }}</p>
                     </HomeBox>
 
