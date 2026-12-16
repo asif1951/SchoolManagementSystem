@@ -80,7 +80,18 @@ class EmployeeController extends Controller
             'designations' => HrOption::where('group', "{$type}_designation")->orderBy('sort_order')->get(['id', 'name']),
             'subjects' => $type === 'teacher' ? Subject::orderBy('name')->get(['id', 'name']) : [],
             'canManage' => $user->canDo('hr.manage'),
+            'websiteFields' => Employee::websiteFieldsFor($type),
         ]);
+    }
+
+    /** one choice for all teachers (or all staff): which private details their website profiles show */
+    public function websiteFields(Request $request, string $kind)
+    {
+        $this->need($request, 'hr.manage');
+        $d = $request->validate(['fields' => ['present', 'array'], 'fields.*' => [Rule::in(Employee::WEBSITE_FIELDS)]]);
+        Employee::setWebsiteFields($this->kind($kind), $d['fields']);
+
+        return back()->with('success', 'Saved. It now applies to all ' . ($kind === 'teachers' ? 'teachers' : 'staff') . ' on the website.');
     }
 
     private function form(Request $request, string $kind, ?Employee $employee)

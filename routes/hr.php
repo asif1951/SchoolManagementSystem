@@ -69,6 +69,7 @@ Route::prefix('hr')->name('hr.')->group(function () {
         Route::name('people.')->controller(EmployeeController::class)->group(function () {
             Route::get('/', 'current')->name('current');
             Route::get('/old', 'old')->name('old');
+            Route::put('/website-fields', 'websiteFields')->name('website-fields');
             Route::get('/create', 'create')->name('create');
             Route::post('/', 'store')->name('store');
             Route::prefix('{employee}')->whereNumber('employee')->group(function () {

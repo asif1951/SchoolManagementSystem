@@ -6,6 +6,8 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Support\PersonId;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /** A teacher or a member of staff. Never deleted: people move between current and old by their status. */
 class Employee extends Model
@@ -84,12 +86,27 @@ class Employee extends Model
             ->orderBy('website_order')->orderBy('name_en')->orderBy('id');
     }
 
-    /** what this record lets the website show of the private details; records from before the choice existed publish at most their contact */
-    public function published(): array
+    /** what the school chose to show for everyone of a kind, or null while it has not chosen */
+    public static function websiteFieldsFor(string $kind): ?array
     {
-        return $this->website_fields ?? ($this->website_contact ? ['phone', 'email'] : []);
+        $saved = Cache::rememberForever("people.website_fields.{$kind}", fn () => DB::table('website_people_fields')->where('kind', $kind)->value('fields') ?? '');
+
+        return $saved === '' ? null : json_decode($saved, true);
     }
 
+    public static function setWebsiteFields(string $kind, array $fields): void
+    {
+        DB::table('website_people_fields')->updateOrInsert(['kind' => $kind], ['fields' => json_encode(array_values($fields))]);
+        foreach (["people.website_fields.{$kind}", 'home.teachers.v3', 'about.teachers.v5'] as $key) {
+            Cache::forget($key);
+        }
+    }
+
+    /** the private details the website shows: the school's one choice, and until it is made what the record said before */
+    public function published(): array
+    {
+        return static::websiteFieldsFor($this->kind) ?? $this->website_fields ?? ($this->website_contact ? ['phone', 'email'] : []);
+    }
     public function websiteCard(): array
     {
         $open = $this->published();

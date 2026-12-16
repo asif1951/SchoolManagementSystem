@@ -1,17 +1,23 @@
 <script setup>
 import Shell from '@/Components/Exams/Shell.vue'
 import { Link, useForm } from '@inertiajs/vue3'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 
 const props = defineProps({ kind: String, person: Object, designations: Array, subjects: Array, canSalary: Boolean })
 const teachers = computed(() => props.kind === 'teachers')
 const p = props.person ?? {}
 const money = ['pay_grade', 'basic_salary', 'mpo_amount', 'school_allowance', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_no']
 const text = ['name_en', 'name_bn', 'father_name', 'mother_name', 'date_of_birth', 'religion', 'blood_group', 'nid', 'phone', 'email', 'present_address', 'permanent_address', 'joining_date', 'mpo_index']
-const fieldChoices = { phone: 'Mobile & WhatsApp', email: 'Email', date_of_birth: 'Date of birth', father_name: "Father's name", mother_name: "Mother's name", present_address: 'Present address', permanent_address: 'Permanent address', nid: 'National ID' }
+const preview = ref(null)
+const forget = () => preview.value && URL.revokeObjectURL(preview.value)
+const pickPhoto = (event) => {
+    forget()
+    form.photo = event.target.files[0] || null
+    preview.value = form.photo ? URL.createObjectURL(form.photo) : null
+}
+onBeforeUnmount(forget)
 const form = useForm({
     experience: p.experience ?? '', whatsapp: p.whatsapp ?? '', onWhatsapp: props.person ? !!p.whatsapp && p.whatsapp === p.phone : true,
-    website_fields: props.person ? [...(p.website_fields ?? (p.website_contact ? ['phone', 'email'] : []))] : Object.keys(fieldChoices).filter((k) => k !== 'nid'),
     ...Object.fromEntries([...text, ...(props.canSalary ? money : [])].map((k) => [k, p[k] ?? ''])),
     gender: p.gender ?? '', designation_id: p.designation_id ?? '', ...(props.kind === 'teachers' ? { subject_id: p.subject_id ?? '' } : {}),
     education: (p.education ?? []).map((e) => ({ ...e })), photo: null, signature: null,
@@ -20,7 +26,7 @@ const form = useForm({
 const same = () => { form.permanent_address = form.present_address }
 const save = () => {
     // files need a POST; the method field makes it an update
-    form.transform(({ onWhatsapp, ...d }) => ({ ...d, whatsapp: onWhatsapp ? d.phone : d.whatsapp, website_fields: d.website_fields.length ? d.website_fields : ['none'], show_on_website: d.show_on_website ? 1 : 0, ...(props.person ? { _method: 'put' } : {}) }))
+    form.transform(({ onWhatsapp, ...d }) => ({ ...d, whatsapp: onWhatsapp ? d.phone : d.whatsapp, show_on_website: d.show_on_website ? 1 : 0, ...(props.person ? { _method: 'put' } : {}) }))
         .post(props.person ? route('hr.people.update', [props.kind, props.person.id]) : route('hr.people.store', props.kind), { forceFormData: true, preserveScroll: true })
 }
 </script>
@@ -47,7 +53,12 @@ const save = () => {
                 <label><span class="field-label">Email</span><input v-model="form.email" type="email" class="field" maxlength="150"></label>
                 <label class="sm:col-span-2 lg:col-span-3"><span class="field-label">Present address</span><textarea v-model="form.present_address" rows="2" class="field" maxlength="500" /></label>
                 <label class="sm:col-span-2 lg:col-span-3"><span class="field-label flex justify-between">Permanent address <button type="button" class="text-brand-700 hover:underline" @click="same">Same as present</button></span><textarea v-model="form.permanent_address" rows="2" class="field" maxlength="500" /></label>
-                <label><span class="field-label">Photo {{ person?.photo ? '(choose to replace)' : '' }}</span><input type="file" accept=".jpg,.jpeg,.png,.webp" class="field !h-auto py-1.5" @change="form.photo = $event.target.files[0] || null"></label>
+                <label><span class="field-label">Photo {{ person?.photo ? '(choose to replace)' : '' }}</span>
+                    <span class="flex items-center gap-3">
+                        <img v-if="preview || person?.photo" :src="preview || `/storage/${person.photo}`" alt="Photo" class="h-20 w-20 max-w-none shrink-0 rounded-xl border border-slate-200 object-cover dark:border-slate-700">
+                        <span v-else class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-2xl">📷</span>
+                        <input type="file" accept=".jpg,.jpeg,.png,.webp" class="field !h-auto min-w-0 py-1.5" @change="pickPhoto">
+                    </span></label>
                 <label><span class="field-label">Signature {{ person?.has_signature ? '(choose to replace)' : '' }}</span><input type="file" accept=".jpg,.jpeg,.png,.webp" class="field !h-auto py-1.5" @change="form.signature = $event.target.files[0] || null"></label>
             </fieldset>
             <fieldset class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-800 dark:bg-slate-900">
@@ -80,13 +91,7 @@ const save = () => {
             <fieldset class="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 dark:border-slate-800 dark:bg-slate-900">
                 <legend class="px-1 text-sm font-semibold">Public website</legend>
                 <label class="flex items-center gap-2 text-sm sm:col-span-2"><input v-model="form.show_on_website" type="checkbox" class="rounded"> Show on the website's {{ teachers ? 'Our Teachers' : 'Staff' }} page</label>
-                <div v-if="form.show_on_website" class="sm:col-span-2">
-                    <span class="field-label">Name, photo, designation, joining date, qualification and experience are always shown. Tick what else visitors may see:</span>
-                    <div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                        <label v-for="(text, key) in fieldChoices" :key="key" class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"><input v-model="form.website_fields" type="checkbox" class="rounded" :value="key"> {{ text }}</label>
-                    </div>
-                    <p v-if="form.website_fields.includes('nid')" class="mt-2 text-xs text-amber-700 dark:text-amber-300">The National ID will be visible to everyone on the internet.</p>
-                </div>
+                <p v-if="form.show_on_website" class="text-xs text-slate-500 sm:col-span-2 dark:text-slate-400">What visitors see (mobile, email, address …) is chosen once for everyone: {{ teachers ? 'Teachers' : 'Staff' }} list → “Website settings”.</p>
                 <label><span class="field-label">Display order (1 and 2 are featured)</span><input v-model="form.website_order" type="number" min="0" class="field" :disabled="!form.show_on_website"></label>
                 <label class="sm:col-span-2"><span class="field-label">Short introduction</span><textarea v-model="form.bio" rows="2" class="field" maxlength="2000" :disabled="!form.show_on_website" /></label>
             </fieldset>

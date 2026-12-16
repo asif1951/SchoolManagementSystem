@@ -48,6 +48,20 @@ class PublicPeopleTest extends TestCase
         $this->get("/teachers/{$e->id}")->assertNotFound();
     }
 
+    public function test_one_choice_applies_to_every_teacher_and_not_to_staff(): void
+    {
+        $a = $this->person(['nid' => null]);
+        $b = $this->person(['nid' => null, 'website_fields' => ['email']]);
+        $clerk = $this->person(['nid' => null, 'kind' => 'staff']);
+
+        $this->actingAs($this->makeUser(User::ROLE_ADMIN))->put(route('hr.people.website-fields', 'teachers'), ['fields' => ['father_name']])->assertSessionHas('success');
+
+        foreach ([$a, $b] as $e) {
+            $this->get("/teachers/{$e->id}")->assertInertia(fn (Assert $p) => $p->where('person.father_name', 'Rahim')->where('person.email', null));
+        }
+        $this->get("/staff/{$clerk->id}")->assertInertia(fn (Assert $p) => $p->where('person.father_name', null));
+    }
+
     public function test_a_wrong_entry_can_be_deleted_but_a_person_with_records_cannot(): void
     {
         $this->actingAs($this->makeUser(User::ROLE_ADMIN));
