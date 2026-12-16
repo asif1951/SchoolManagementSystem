@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mysql:
-        image: mysql:8.0
+        image: mirror.gcr.io/library/mysql:8.0   # same image, from Google's Docker Hub mirror: pulls from Docker Hub itself were failing
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: schoolM_test
