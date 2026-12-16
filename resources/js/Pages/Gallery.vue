@@ -26,6 +26,16 @@ const showToast = (message, type = 'success') => say(message, type)
 const showForm = ref(false)
 const editingId = ref(null)
 const previewUrl = ref(null)
+// the photos chosen for a new upload: any number at once
+const picks = ref([])
+const uploading = ref(0)
+const uploadTotal = ref(0)
+const dropPick = (i) => URL.revokeObjectURL(picks.value.splice(i, 1)[0].url)
+const clearPicks = () => { picks.value.forEach((p) => URL.revokeObjectURL(p.url)); picks.value = [] }
+const addPicks = (files) => {
+    for (const file of files) if (file.type.startsWith('image/')) picks.value.push({ file, url: URL.createObjectURL(file) })
+}
+const pickFiles = (e) => { addPicks(e.target.files); e.target.value = '' }
 
 const form = useForm({
     title: '',
@@ -102,6 +112,7 @@ const hasActiveFilters = computed(
 // ============================================================
 const openCreateForm = () => {
     editingId.value = null
+    clearPicks()
     form.reset()
     form.clearErrors()
     form._method = 'post'
@@ -121,6 +132,8 @@ const openEditForm = (item) => {
 }
 
 const closeForm = () => {
+    if (uploading.value) return
+    clearPicks()
     showForm.value = false
     editingId.value = null
     form.reset()
@@ -174,16 +187,39 @@ const submit = () => {
             onError: () => showToast('Please fix the errors below.', 'error'),
         })
     } else {
-        form._method = 'post'
-        form.post(route('galleries.store'), {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                closeForm()
-            },
-            onError: () => showToast('Please fix the errors below.', 'error'),
-        })
+        uploadAll()
     }
+}
+
+// one photo per request: any number of large photos goes through, and a failed one stays in the list to try again
+const sendOne = (file) => new Promise((done) => {
+    let ok = false
+    router.post(route('galleries.store'), { title: form.title || null, description: form.description || null, image: file }, {
+        forceFormData: true,
+        preserveState: true,
+        preserveScroll: true,
+        only: ['galleries', 'flash', 'errors'],
+        onSuccess: () => { ok = true },
+        onError: (errors) => form.setError(errors),
+        onFinish: () => done(ok),
+    })
+})
+
+const uploadAll = async () => {
+    if (uploading.value) return
+    if (!picks.value.length) { showToast('Choose at least one photo.', 'error'); return }
+    form.clearErrors()
+    uploadTotal.value = picks.value.length
+    let added = 0
+    while (picks.value.length) {
+        uploading.value = added + 1
+        if (!(await sendOne(picks.value[0].file))) break
+        dropPick(0)
+        added++
+    }
+    uploading.value = 0
+    if (added) showToast(added === 1 ? 'Photo added to the gallery.' : `${added} photos added to the gallery.`)
+    if (!picks.value.length) closeForm()
 }
 
 // ============================================================
@@ -206,6 +242,7 @@ const confirmDelete = (item) => {
 // ============================================================
 onBeforeUnmount(() => {
     clearTimeout(searchTimer)
+    clearPicks()
     if (previewUrl.value && previewUrl.value.startsWith('blob:')) {
         URL.revokeObjectURL(previewUrl.value)
     }
@@ -336,10 +373,10 @@ onBeforeUnmount(() => {
                         <div class="flex items-center justify-between px-5 py-4 border-b border-indigo-100 dark:border-slate-700 bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/40 dark:to-purple-950/40">
                             <div>
                                 <h2 class="text-base sm:text-lg font-bold text-indigo-900 dark:text-indigo-100">
-                                    {{ editingId ? 'Edit Gallery Image' : 'Add New Gallery Image' }}
+                                    {{ editingId ? 'Edit Gallery Image' : 'Add Gallery Photos' }}
                                 </h2>
                                 <p class="text-xs text-indigo-500 dark:text-indigo-400 mt-0.5">
-                                    {{ editingId ? 'Update the details below' : 'Fill the fields to upload a new image' }}
+                                    {{ editingId ? 'Update the details below' : 'Choose one photo or many at once' }}
                                 </p>
                             </div>
                             <button
@@ -359,7 +396,8 @@ onBeforeUnmount(() => {
                             <!-- Title -->
                             <div>
                                 <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
-                                    Image Title <span class="text-rose-500">*</span>
+                                    Title <span v-if="editingId" class="text-rose-500">*</span>
+                                    <span v-else class="text-xs font-normal text-slate-400 dark:text-slate-500">(Optional. Empty: the file name is used)</span>
                                 </label>
                                 <input
                                     v-model="form.title"
@@ -371,8 +409,25 @@ onBeforeUnmount(() => {
                                 <p v-if="form.errors.title" class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ form.errors.title }}</p>
                             </div>
 
-                            <!-- Image upload -->
-                            <div>
+                            <!-- new photos: any number at once -->
+                            <div v-if="!editingId">
+                                <label class="flex min-h-[120px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 px-4 py-6 text-center transition hover:bg-indigo-50 dark:border-indigo-700 dark:bg-indigo-950/30 dark:hover:bg-indigo-950/50" :class="{ 'pointer-events-none opacity-50': uploading }" @dragover.prevent @drop.prevent="addPicks($event.dataTransfer.files)">
+                                    <span class="text-3xl" aria-hidden="true">📷</span>
+                                    <span class="text-sm font-semibold text-indigo-800 dark:text-indigo-200">Click to choose photos, or drop them here</span>
+                                    <span class="text-xs text-indigo-500 dark:text-indigo-400">Several at once, any size. Compressed automatically.</span>
+                                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" @change="pickFiles" />
+                                </label>
+                                <ul v-if="picks.length" class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                                    <li v-for="(p, i) in picks" :key="p.url" class="relative aspect-square overflow-hidden rounded-lg bg-slate-100 dark:bg-slate-900">
+                                        <img :src="p.url" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover" />
+                                        <button v-if="!uploading" type="button" class="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-lg leading-none text-white hover:bg-rose-600" :aria-label="`Remove ${p.file.name}`" @click="dropPick(i)">×</button>
+                                    </li>
+                                </ul>
+                                <p v-if="form.errors.image" class="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{{ form.errors.image }}</p>
+                            </div>
+
+                            <!-- the photo of one record, when editing -->
+                            <div v-else>
                                 <label class="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-1.5">
                                     Upload Picture <span v-if="!editingId" class="text-rose-500">*</span>
                                 </label>
@@ -402,7 +457,7 @@ onBeforeUnmount(() => {
                                             </svg>
                                         </div>
                                         <p class="text-sm font-semibold text-indigo-800 dark:text-indigo-200">Choose Image</p>
-                                        <p class="text-xs text-indigo-500 dark:text-indigo-400">JPG, PNG, WEBP · max 4MB</p>
+                                        <p class="text-xs text-indigo-500 dark:text-indigo-400">JPG, PNG, WEBP · any size</p>
                                     </div>
 
                                     <div v-else class="absolute bottom-2 right-2 rounded-lg bg-black/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
@@ -440,7 +495,7 @@ onBeforeUnmount(() => {
                             <button
                                 type="button"
                                 @click="submit"
-                                :disabled="form.processing"
+                                :disabled="form.processing || !!uploading || (!editingId && !picks.length)"
                                 class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-purple-500/30 transition active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
                             >
                                 <svg v-if="form.processing" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -450,7 +505,7 @@ onBeforeUnmount(() => {
                                 <svg v-else class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
                                 </svg>
-                                {{ form.processing ? 'Saving...' : (editingId ? 'Update Image' : 'Save Gallery Image') }}
+                                {{ uploading ? `Uploading ${uploading} of ${uploadTotal}...` : form.processing ? 'Saving...' : editingId ? 'Update Image' : picks.length > 1 ? `Upload ${picks.length} photos` : 'Upload photo' }}
                             </button>
                         </div>
                     </div>
@@ -517,6 +572,8 @@ onBeforeUnmount(() => {
                                 v-if="item.image"
                                 :src="imageUrl(item.image)"
                                 :alt="item.title"
+                                loading="lazy"
+                                decoding="async"
                                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
                             <div v-else class="flex h-full w-full items-center justify-center text-slate-300 dark:text-slate-600">

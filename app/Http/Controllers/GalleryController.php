@@ -89,15 +89,18 @@ class GalleryController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'title' => 'required|string|max:255',
+            'title' => 'nullable|string|max:255',
             'description' => 'nullable|string|max:1000',
             'image' => 'required|image|mimes:jpg,jpeg,png,webp,gif,bmp|max:25600',
         ]);
 
         $storedPath = $this->compressAndStore($request->file('image'));
 
+        // without a title (several photos at once) the photo is called by its file name
+        $name = trim(str_replace(['_', '-'], ' ', pathinfo($request->file('image')->getClientOriginalName(), PATHINFO_FILENAME)));
+
         Gallery::create([
-            'title' => $validated['title'],
+            'title' => $validated['title'] ?? (Str::limit($name, 250, '') ?: 'Photo'),
             'description' => $validated['description'] ?? null,
             'image' => $storedPath,
         ]);
