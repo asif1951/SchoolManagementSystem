@@ -191,13 +191,13 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/home-page/welcome-photo', [WebsiteHeroController::class, 'setWelcomePhoto'])->name('home-page.welcome.set');
         Route::delete('/home-page/welcome-photo', [WebsiteHeroController::class, 'removeWelcomePhoto'])->name('home-page.welcome.remove');
 
-        Route::get('/about-school', [WebsiteAboutController::class, 'edit'])->name('about-school');
-        Route::post('/about-school', [WebsiteAboutController::class, 'update'])->name('about-school.update');
-
-        Route::get('/about-sections', [\App\Http\Controllers\AboutSectionController::class, 'index'])->name('about-sections');
-        Route::post('/about-sections', [\App\Http\Controllers\AboutSectionController::class, 'store'])->name('about-sections.store');
-        Route::post('/about-sections/{section}', [\App\Http\Controllers\AboutSectionController::class, 'update'])->name('about-sections.update');
-        Route::delete('/about-sections/{section}', [\App\Http\Controllers\AboutSectionController::class, 'destroy'])->name('about-sections.destroy');
+        // one menu item, two tabs: the main content and the extra sections of the About Us page
+        Route::get('/about-us', [WebsiteAboutController::class, 'edit'])->name('about-us');
+        Route::post('/about-us', [WebsiteAboutController::class, 'update'])->name('about-us.update');
+        Route::get('/about-us/sections', [\App\Http\Controllers\AboutSectionController::class, 'index'])->name('about-us.sections');
+        Route::post('/about-us/sections', [\App\Http\Controllers\AboutSectionController::class, 'store'])->name('about-us.sections.store');
+        Route::post('/about-us/sections/{section}', [\App\Http\Controllers\AboutSectionController::class, 'update'])->name('about-us.sections.update');
+        Route::delete('/about-us/sections/{section}', [\App\Http\Controllers\AboutSectionController::class, 'destroy'])->name('about-us.sections.destroy');
 
         Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'edit'])->name('vision-mission');
         Route::post('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'update'])->name('vision-mission.update');

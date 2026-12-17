@@ -2,7 +2,6 @@
 import Frame from '@/Components/Achievements/Frame.vue'
 import Pager from '@/Components/Pager.vue'
 import { usePublicLang } from '@/composables/usePublicLang'
-import { points } from '@/lib/points'
 import { Link, usePage } from '@inertiajs/vue3'
 import { computed } from 'vue'
 
@@ -19,9 +18,6 @@ const { t, num } = usePublicLang()
 
 const title = computed(() => props.about?.title || school.value.name || t('Our Story'))
 const description = computed(() => props.about?.description || school.value.short_description || t('Our school is committed to providing a safe, supportive and inspiring learning environment where every student can grow, learn and achieve their dreams.'))
-const mission = computed(() => points(props.about?.mission))
-const values = computed(() => points(props.about?.core_values))
-
 const figures = computed(() => [
     { icon: '🎓', label: 'Total Students', value: props.stats.students ?? 0, suffix: '+' },
     { icon: '👩‍🏫', label: 'Total Teachers', value: props.stats.teachers ?? 0, suffix: '+' },
@@ -78,32 +74,6 @@ const gold = 'inline-flex h-11 items-center justify-center rounded-full bg-[#e8b
                 <h2 :class="heading"><span :class="sign" aria-hidden="true">📜</span>{{ t('School History') }}</h2>
                 <p class="mt-4" :class="text">{{ about.history }}</p>
             </section>
-
-            <div v-if="mission.length || about?.vision || values.length" class="grid gap-4 sm:gap-5 lg:auto-cols-fr lg:grid-flow-col">
-                <section v-if="mission.length" :class="box" class="min-w-0 p-4 sm:p-6">
-                    <h2 :class="heading"><span :class="sign" aria-hidden="true">🎯</span>{{ t('Our Mission') }}</h2>
-                    <p v-if="mission.length === 1" class="mt-4" :class="text">{{ mission[0] }}</p>
-                    <ul v-else class="mt-4 space-y-2.5">
-                        <li v-for="(point, i) in mission" :key="i" class="flex gap-3 text-sm leading-6 text-slate-700 sm:text-[15px] dark:text-slate-300">
-                            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e8b949] text-xs font-extrabold text-[#0b1f48]" aria-hidden="true">{{ num(i + 1) }}</span>
-                            <span class="min-w-0 break-words">{{ point }}</span>
-                        </li>
-                    </ul>
-                </section>
-
-                <section v-if="about?.vision" :class="box" class="min-w-0 p-4 sm:p-6">
-                    <h2 :class="heading"><span :class="sign" aria-hidden="true">👁</span>{{ t('Our Vision') }}</h2>
-                    <p class="mt-4" :class="text">{{ about.vision }}</p>
-                </section>
-
-                <section v-if="values.length" :class="box" class="min-w-0 p-4 sm:p-6">
-                    <h2 :class="heading"><span :class="sign" aria-hidden="true">💎</span>{{ t('Our Values') }}</h2>
-                    <p v-if="values.length === 1" class="mt-4" :class="text">{{ values[0] }}</p>
-                    <ul v-else class="mt-4 space-y-2.5">
-                        <li v-for="(value, i) in values" :key="i" class="break-words rounded-lg border-l-4 border-[#e8b949] bg-[#eef1f8] px-3 py-2 text-sm font-semibold text-[#12306b] dark:bg-slate-800/60 dark:text-slate-200">{{ value }}</li>
-                    </ul>
-                </section>
-            </div>
 
             <template v-if="sections.data.length">
                 <div class="pt-2 text-center">

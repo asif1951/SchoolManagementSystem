@@ -16,16 +16,13 @@ class WebsiteAboutController extends Controller
 
         Log::info('About edit page loaded', ['id' => $about->id]);
 
-        return Inertia::render('WebsiteManagement/AboutSchool', [
+        return Inertia::render('WebsiteManagement/AboutUs/MainContent', [
             'about' => [
                 'about_title'       => $about->about_title,
                 'about_subtitle'    => $about->about_subtitle,
                 'about_description' => $about->about_description,
                 'about_image'       => $about->about_image,
                 'school_history'    => $about->school_history,
-                'mission'           => $about->mission,
-                'vision'            => $about->vision,
-                'core_values'       => $about->core_values,
             ],
             'flash' => [
                 'success' => session('success'),
@@ -42,9 +39,6 @@ class WebsiteAboutController extends Controller
             'about_description' => 'nullable|string|max:5000',
             'about_image'       => 'nullable|file|image|max:20480',
             'school_history'    => 'nullable|string|max:5000',
-            'mission'           => 'nullable|string|max:5000',
-            'vision'            => 'nullable|string|max:5000',
-            'core_values'       => 'nullable|string|max:5000',
         ]);
 
         $about = WebsiteAbout::current();
@@ -61,7 +55,7 @@ class WebsiteAboutController extends Controller
         $about->update($validated);
 
         return redirect()
-            ->route('website-management.about-school')
+            ->route('website-management.about-us')
             ->with('success', 'About page saved successfully! ✅');
     }
 }

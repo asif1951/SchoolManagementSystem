@@ -26,7 +26,7 @@ class AboutSectionController extends Controller
             ->when($f['status'] !== '', fn ($q) => $q->where('published', $f['status'] === 'published'))
             ->orderBy('position')->orderBy('id');
 
-        return Inertia::render('WebsiteManagement/AboutSections', [
+        return Inertia::render('WebsiteManagement/AboutUs/ExtraSections', [
             'filters' => $f,
             'rows' => Lists::page($query, 12)->through(fn (AboutSection $s) => $s->only(['id', 'title', 'body', 'photo', 'position', 'published'])),
             'nextPosition' => min(65535, (int) AboutSection::max('position') + 1),

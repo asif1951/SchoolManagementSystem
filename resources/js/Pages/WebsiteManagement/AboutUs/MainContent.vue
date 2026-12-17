@@ -1,13 +1,15 @@
 <script setup>
+import AboutTabs from '@/Components/Website/AboutTabs.vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { button, field, label, panel, primary } from '@/lib/ui'
+import { field, label, panel, primary } from '@/lib/ui'
 import { toast } from '@/toast'
-import { Head, Link, useForm } from '@inertiajs/vue3'
+import { Head, router, useForm } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 const props = defineProps({ about: { type: Object, default: () => ({}) } })
 
-const names = ['about_title', 'about_subtitle', 'about_description', 'school_history', 'mission', 'vision', 'core_values']
+// mission, vision and core values have their own page: Website Management → Vision & Mission
+const names = ['about_title', 'about_subtitle', 'about_description', 'school_history']
 const form = useForm({ ...Object.fromEntries(names.map((n) => [n, props.about[n] ?? ''])), about_image: null })
 
 const preview = ref(null)
@@ -27,19 +29,19 @@ const pick = (event) => { take(event.target.files[0]); event.target.value = '' }
 const drop = (event) => { dragging.value = false; take(event.dataTransfer.files[0]) }
 const unpick = () => { forget(); form.about_image = null }
 
-const save = () => form.post(route('website-management.about-school.update'), {
+// switching tab or menu must not silently throw away what was typed
+const stopGuard = router.on('before', (event) => {
+    if (form.isDirty && event.detail.visit.method === 'get' && !window.confirm('Your changes are not saved. Leave this page?')) return false
+})
+onBeforeUnmount(stopGuard)
+
+const save = () => form.post(route('website-management.about-us.update'), {
     preserveScroll: true,
     forceFormData: true,
-    onSuccess: unpick,
+    onSuccess: () => { unpick(); form.defaults() },
     onError: (errors) => toast(Object.values(errors)[0] || 'Please check the form.', 'error'),
 })
 
-const long = [
-    { name: 'school_history', title: 'School history', hint: 'How the school was founded and how it has grown.', rows: 6 },
-    { name: 'mission', title: 'Mission', hint: 'One point on each line shows as a numbered list.', rows: 5 },
-    { name: 'vision', title: 'Vision', hint: 'Where the school wants to be.', rows: 5 },
-    { name: 'core_values', title: 'Core values', hint: 'One value on each line.', rows: 5 },
-]
 const area = 'w-full rounded-lg border-slate-300 bg-white text-sm focus:border-brand-600 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950'
 const title = 'text-sm font-semibold text-slate-900 dark:text-white'
 const note = 'mt-1 block text-xs text-slate-500 dark:text-slate-400'
@@ -47,20 +49,11 @@ const wrong = 'mt-1 block text-xs font-medium text-red-600 dark:text-red-400'
 </script>
 
 <template>
-    <Head title="About School" />
+    <Head title="About Us" />
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
             <form class="max-w-[1500px] space-y-4 px-3 py-4 sm:px-6 lg:px-8 lg:py-6" @submit.prevent="save">
-                <header class="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h1 class="text-lg font-bold text-slate-900 dark:text-white">About School</h1>
-                        <p :class="note">The main content of the About Us page on your website. An empty part is not shown.</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <Link :href="route('website-management.about-sections')" :class="[button, 'inline-flex items-center']">Extra sections</Link>
-                        <a href="/about" target="_blank" rel="noopener" :class="[button, 'inline-flex items-center']">View page</a>
-                    </div>
-                </header>
+                <AboutTabs active="content" />
 
                 <div class="grid items-start gap-4 xl:grid-cols-12">
                     <section :class="panel" class="space-y-4 xl:col-span-7">
@@ -93,15 +86,13 @@ const wrong = 'mt-1 block text-xs font-medium text-red-600 dark:text-red-400'
                     </section>
                 </div>
 
-                <div class="grid items-start gap-4 lg:grid-cols-2">
-                    <section v-for="f in long" :key="f.name" :class="panel">
-                        <label class="block"><span :class="title">{{ f.title }}</span>
-                            <span :class="note" class="mb-2">{{ f.hint }}</span>
-                            <textarea v-model="form[f.name]" :rows="f.rows" maxlength="5000" :class="area" />
-                            <span :class="note">{{ form[f.name].length }} / 5000</span>
-                            <span v-if="form.errors[f.name]" :class="wrong">{{ form.errors[f.name] }}</span></label>
-                    </section>
-                </div>
+                <section :class="panel">
+                    <label class="block"><span :class="title">School history</span>
+                        <span :class="note" class="mb-2">How the school was founded and how it has grown.</span>
+                        <textarea v-model="form.school_history" rows="8" maxlength="5000" :class="area" />
+                        <span :class="note">{{ form.school_history.length }} / 5000</span>
+                        <span v-if="form.errors.school_history" :class="wrong">{{ form.errors.school_history }}</span></label>
+                </section>
 
                 <div class="sticky bottom-0 flex items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
                     <span v-if="form.progress" class="mr-auto text-sm text-slate-500">Uploading {{ form.progress.percentage }}%</span>

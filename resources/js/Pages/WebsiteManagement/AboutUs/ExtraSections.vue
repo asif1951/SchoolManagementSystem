@@ -1,15 +1,16 @@
 <script setup>
 import Pager from '@/Components/Pager.vue'
+import AboutTabs from '@/Components/Website/AboutTabs.vue'
 import { useFilters } from '@/composables/useFilters'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { button, empty, field, label, panel, primary } from '@/lib/ui'
 import { toast } from '@/toast'
-import { Head, Link, router, useForm } from '@inertiajs/vue3'
+import { Head, router, useForm } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 const props = defineProps({ filters: Object, rows: Object, nextPosition: Number })
 
-const filters = useFilters('website-management.about-sections', props.filters)
+const filters = useFilters('website-management.about-us.sections', props.filters)
 const filtered = computed(() => Object.values(filters).some((v) => v !== ''))
 const clear = () => Object.keys(filters).forEach((k) => { filters[k] = '' })
 
@@ -46,19 +47,21 @@ const pick = (event) => {
 const unpick = () => { forget(); form.photo = null; form.remove_photo = true }
 
 const save = () => {
-    const url = editing.value ? route('website-management.about-sections.update', editing.value.id) : route('website-management.about-sections.store')
+    const url = editing.value ? route('website-management.about-us.sections.update', editing.value.id) : route('website-management.about-us.sections.store')
     form.post(url, { forceFormData: true, preserveScroll: true, preserveState: true, onSuccess: close })
 }
-const remove = (row) => window.confirm(`Delete "${row.title}"?`) && router.delete(route('website-management.about-sections.destroy', row.id), { preserveScroll: true })
+const remove = (row) => window.confirm(`Delete "${row.title}"?`) && router.delete(route('website-management.about-us.sections.destroy', row.id), { preserveScroll: true })
 const errors = computed(() => Object.values(form.errors))
 const area = 'w-full rounded-lg border-slate-300 bg-white text-sm focus:border-brand-600 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950'
 </script>
 
 <template>
-    <Head title="About Us Sections" />
+    <Head title="About Us" />
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
             <div class="max-w-[1500px] space-y-4 px-3 py-4 sm:px-6 lg:px-8 lg:py-6">
+                <AboutTabs active="sections" />
+
                 <section :class="panel">
                     <div class="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_auto_auto]">
                         <label class="col-span-2 lg:col-span-1"><span :class="label">Search</span><input v-model="filters.search" type="search" maxlength="100" placeholder="Title or text…" :class="field"></label>
@@ -68,12 +71,6 @@ const area = 'w-full rounded-lg border-slate-300 bg-white text-sm focus:border-b
                         <div class="flex items-end"><button type="button" :class="[primary, 'w-full whitespace-nowrap']" @click="start()">+ Add section</button></div>
                     </div>
                 </section>
-
-                <p class="text-sm text-slate-500 dark:text-slate-400">
-                    These sections appear on the <a href="/about" target="_blank" rel="noopener" class="font-semibold text-brand-700 hover:underline dark:text-brand-400">About Us page</a>.
-                    Its main text, photo, mission, vision and history are edited in
-                    <Link :href="route('website-management.about-school')" class="font-semibold text-brand-700 hover:underline dark:text-brand-400">About School</Link>.
-                </p>
 
                 <div v-if="rows.data.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                     <article v-for="row in rows.data" :key="row.id" class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
