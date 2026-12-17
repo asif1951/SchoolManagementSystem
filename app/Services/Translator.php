@@ -71,6 +71,7 @@ final class Translator
             Employee::class => [['show_on_website' => true, 'status' => 'active'], ['name_en', 'bio']],
             \App\Models\Exam::class => [['status' => 'open'], ['name', 'instructions']],
             \App\Models\Subject::class => [[], ['name']],
+            \App\Models\JobCircular::class => [['published' => true], ['title', 'department', 'age_limit', 'experience', 'salary', 'location', 'fee', 'interview', 'education', 'responsibilities', 'requirements', 'how_to_apply']],
         ];
     }
 

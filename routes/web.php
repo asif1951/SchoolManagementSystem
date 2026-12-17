@@ -86,6 +86,11 @@ Route::get('/achievements', [\App\Http\Controllers\PublicAchievementController::
 Route::get('/achievements/{achievement}', [\App\Http\Controllers\PublicAchievementController::class, 'show'])->whereNumber('achievement')->name('achievements.show');
 
 Route::get('/result', [\App\Http\Controllers\Exams\PublicController::class, 'index'])->middleware('bangla')->name('result');
+Route::middleware('bangla')->controller(\App\Http\Controllers\PublicJobController::class)->group(function () {
+    Route::get('/jobs', 'index')->name('jobs');
+    Route::get('/jobs/{job}', 'show')->whereNumber('job')->name('jobs.show');
+    Route::post('/jobs/{job}/apply', 'apply')->whereNumber('job')->middleware('throttle:6,10')->name('jobs.apply');
+});
 Route::get('/exam-routine', [\App\Http\Controllers\Exams\PublicRoutineController::class, 'index'])->middleware('bangla')->name('exam-routine');
 Route::post('/result/fetch', [\App\Http\Controllers\Exams\PublicController::class, 'fetch'])
     ->middleware('throttle:10,1')
@@ -220,6 +225,17 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
             Route::post("/{$list}/{person}", [$controller, 'update'])->whereNumber('person')->name("{$list}.update");
             Route::delete("/{$list}/{person}", [$controller, 'destroy'])->whereNumber('person')->name("{$list}.destroy");
         }
+
+        Route::controller(\App\Http\Controllers\JobCircularController::class)->group(function () {
+            Route::get('/job-circulars', 'index')->name('jobs');
+            Route::post('/job-circulars', 'store')->name('jobs.store');
+            Route::post('/job-circulars/{job}', 'update')->whereNumber('job')->name('jobs.update');
+            Route::delete('/job-circulars/{job}', 'destroy')->whereNumber('job')->name('jobs.destroy');
+            Route::get('/job-applications', 'applications')->name('job-applications');
+            Route::put('/job-applications/{application}', 'review')->whereNumber('application')->name('job-applications.review');
+            Route::get('/job-applications/{application}/{kind}', 'file')->whereNumber('application')->whereIn('kind', ['cv', 'photo'])->name('job-applications.file');
+            Route::delete('/job-applications/{application}', 'destroyApplication')->whereNumber('application')->name('job-applications.destroy');
+        });
 
         Route::get('/governing-body', [\App\Http\Controllers\GoverningMemberController::class, 'index'])->name('governing-body');
         Route::post('/governing-body', [\App\Http\Controllers\GoverningMemberController::class, 'store'])->name('governing-body.store');

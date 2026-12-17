@@ -25,14 +25,14 @@ final class Picture
     /** a picture already this small, in size and pixels, is not encoded a second time */
     private const SMALL_BYTES = 450 * 1024;
 
-    public static function store(UploadedFile $file, string $directory, int $maxSide = self::MAX_SIDE): string
+    public static function store(UploadedFile $file, string $directory, int $maxSide = self::MAX_SIDE, string $disk = 'public'): string
     {
         $path = $file->getRealPath();
         $info = @getimagesize($path);
         $type = $info[2] ?? null;
 
         if (! in_array($type, [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
-            return $file->store($directory, 'public');
+            return $file->store($directory, $disk);
         }
 
         [$width, $height] = $info;
@@ -40,13 +40,13 @@ final class Picture
 
         // too many pixels to open in memory: keep the file rather than fail the upload
         if ($width * $height > 60_000_000 || (max($width, $height) <= $maxSide && $file->getSize() <= self::SMALL_BYTES && $turn === 1)) {
-            return $file->store($directory, 'public');
+            return $file->store($directory, $disk);
         }
 
         $source = @imagecreatefromstring((string) file_get_contents($path));
 
         if (! $source) {
-            return $file->store($directory, 'public');
+            return $file->store($directory, $disk);
         }
 
         // a phone writes a portrait photo sideways and notes how to turn it
@@ -75,7 +75,7 @@ final class Picture
         }
 
         $name = $directory . '/' . Str::random(32) . '.' . ($webp ? 'webp' : ($type === IMAGETYPE_PNG ? 'png' : 'jpg'));
-        Storage::disk('public')->put($name, $bytes);
+        Storage::disk($disk)->put($name, $bytes);
 
         return $name;
     }
