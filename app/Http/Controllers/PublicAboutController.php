@@ -57,7 +57,6 @@ class PublicAboutController extends Controller
                 'subtitle'    => $about->about_subtitle    ?? null,
                 'description' => $about->about_description ?? null,
                 'image'       => $about->about_image       ?? null,
-                'history'     => $about->school_history    ?? null,
             ] : null,
 
             'sections' => Lists::page(

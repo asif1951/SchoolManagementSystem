@@ -100,6 +100,7 @@ Route::get('/honorable-chairman', [\App\Http\Controllers\LeaderMessageController
 Route::get('/our-principal', [\App\Http\Controllers\LeaderMessageController::class, 'show'])->defaults('role', 'principal')->name('principal');
 Route::get('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'show'])->name('campus-tour');
 Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'show'])->name('vision-mission');
+Route::get('/history', [\App\Http\Controllers\SchoolHistoryController::class, 'show'])->name('history');
 
 });
 
@@ -198,6 +199,9 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/about-us/sections', [\App\Http\Controllers\AboutSectionController::class, 'store'])->name('about-us.sections.store');
         Route::post('/about-us/sections/{section}', [\App\Http\Controllers\AboutSectionController::class, 'update'])->name('about-us.sections.update');
         Route::delete('/about-us/sections/{section}', [\App\Http\Controllers\AboutSectionController::class, 'destroy'])->name('about-us.sections.destroy');
+
+        Route::get('/history', [\App\Http\Controllers\SchoolHistoryController::class, 'edit'])->name('history');
+        Route::post('/history', [\App\Http\Controllers\SchoolHistoryController::class, 'update'])->name('history.update');
 
         Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'edit'])->name('vision-mission');
         Route::post('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'update'])->name('vision-mission.update');

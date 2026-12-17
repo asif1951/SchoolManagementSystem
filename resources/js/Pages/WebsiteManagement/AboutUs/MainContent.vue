@@ -8,8 +8,8 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 
 const props = defineProps({ about: { type: Object, default: () => ({}) } })
 
-// mission, vision and core values have their own page: Website Management → Vision & Mission
-const names = ['about_title', 'about_subtitle', 'about_description', 'school_history']
+// history, and mission / vision / core values, have their own pages in Website Management
+const names = ['about_title', 'about_subtitle', 'about_description']
 const form = useForm({ ...Object.fromEntries(names.map((n) => [n, props.about[n] ?? ''])), about_image: null })
 
 const preview = ref(null)
@@ -85,14 +85,6 @@ const wrong = 'mt-1 block text-xs font-medium text-red-600 dark:text-red-400'
                         <span v-if="form.errors.about_image" :class="wrong">{{ form.errors.about_image }}</span>
                     </section>
                 </div>
-
-                <section :class="panel">
-                    <label class="block"><span :class="title">School history</span>
-                        <span :class="note" class="mb-2">How the school was founded and how it has grown.</span>
-                        <textarea v-model="form.school_history" rows="8" maxlength="5000" :class="area" />
-                        <span :class="note">{{ form.school_history.length }} / 5000</span>
-                        <span v-if="form.errors.school_history" :class="wrong">{{ form.errors.school_history }}</span></label>
-                </section>
 
                 <div class="sticky bottom-0 flex items-center justify-end gap-3 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
                     <span v-if="form.progress" class="mr-auto text-sm text-slate-500">Uploading {{ form.progress.percentage }}%</span>

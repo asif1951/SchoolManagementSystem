@@ -70,11 +70,6 @@ const gold = 'inline-flex h-11 items-center justify-center rounded-full bg-[#e8b
                 </div>
             </section>
 
-            <section v-if="about?.history" :class="box" class="p-4 sm:p-7">
-                <h2 :class="heading"><span :class="sign" aria-hidden="true">📜</span>{{ t('School History') }}</h2>
-                <p class="mt-4" :class="text">{{ about.history }}</p>
-            </section>
-
             <template v-if="sections.data.length">
                 <div class="pt-2 text-center">
                     <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#92700f] dark:text-[#e8b949]">{{ t('Get to know our school') }}</p>

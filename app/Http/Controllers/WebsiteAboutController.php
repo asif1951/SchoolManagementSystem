@@ -22,7 +22,6 @@ class WebsiteAboutController extends Controller
                 'about_subtitle'    => $about->about_subtitle,
                 'about_description' => $about->about_description,
                 'about_image'       => $about->about_image,
-                'school_history'    => $about->school_history,
             ],
             'flash' => [
                 'success' => session('success'),
@@ -38,7 +37,6 @@ class WebsiteAboutController extends Controller
             'about_subtitle'    => 'nullable|string|max:255',
             'about_description' => 'nullable|string|max:5000',
             'about_image'       => 'nullable|file|image|max:20480',
-            'school_history'    => 'nullable|string|max:5000',
         ]);
 
         $about = WebsiteAbout::current();

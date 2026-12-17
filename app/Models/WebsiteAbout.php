@@ -24,6 +24,7 @@ class WebsiteAbout extends Model
         'about_description',
         'about_image',
         'school_history',
+        'history_image',
         'mission',
         'vision',
         'vision_image',
