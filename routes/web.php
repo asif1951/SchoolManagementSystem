@@ -102,6 +102,7 @@ Route::get('/campus-tour', [\App\Http\Controllers\CampusTourController::class, '
 Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'show'])->name('vision-mission');
 Route::get('/history', [\App\Http\Controllers\SchoolHistoryController::class, 'show'])->name('history');
 Route::get('/founders-and-donors', [\App\Http\Controllers\FounderDonorController::class, 'show'])->name('founders');
+Route::get('/governing-body', [\App\Http\Controllers\GoverningMemberController::class, 'show'])->name('governing-body');
 
 });
 
@@ -206,8 +207,13 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
 
         Route::get('/founders-and-donors', [\App\Http\Controllers\FounderDonorController::class, 'index'])->name('founders');
         Route::post('/founders-and-donors', [\App\Http\Controllers\FounderDonorController::class, 'store'])->name('founders.store');
-        Route::post('/founders-and-donors/{person}', [\App\Http\Controllers\FounderDonorController::class, 'update'])->name('founders.update');
-        Route::delete('/founders-and-donors/{person}', [\App\Http\Controllers\FounderDonorController::class, 'destroy'])->name('founders.destroy');
+        Route::post('/founders-and-donors/{person}', [\App\Http\Controllers\FounderDonorController::class, 'update'])->whereNumber('person')->name('founders.update');
+        Route::delete('/founders-and-donors/{person}', [\App\Http\Controllers\FounderDonorController::class, 'destroy'])->whereNumber('person')->name('founders.destroy');
+
+        Route::get('/governing-body', [\App\Http\Controllers\GoverningMemberController::class, 'index'])->name('governing-body');
+        Route::post('/governing-body', [\App\Http\Controllers\GoverningMemberController::class, 'store'])->name('governing-body.store');
+        Route::post('/governing-body/{person}', [\App\Http\Controllers\GoverningMemberController::class, 'update'])->whereNumber('person')->name('governing-body.update');
+        Route::delete('/governing-body/{person}', [\App\Http\Controllers\GoverningMemberController::class, 'destroy'])->whereNumber('person')->name('governing-body.destroy');
 
         Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'edit'])->name('vision-mission');
         Route::post('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'update'])->name('vision-mission.update');

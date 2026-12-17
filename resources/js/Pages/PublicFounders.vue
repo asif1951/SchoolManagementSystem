@@ -5,10 +5,11 @@ import { useFilters } from '@/composables/useFilters'
 import { usePublicLang } from '@/composables/usePublicLang'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const props = defineProps({ filters: Object, rows: Object, categories: Object })
+// the public page of a list of people: founders and donors, and the governing body
+const props = defineProps({ list: Object, filters: Object, rows: Object, categories: Object })
 
 const { t, num } = usePublicLang()
-const filters = useFilters('founders', props.filters)
+const filters = useFilters(props.list.route, props.filters)
 const total = computed(() => Object.values(props.categories).reduce((a, b) => a + Number(b), 0))
 const chips = computed(() => [['', 'All', total.value], ...Object.entries(props.categories).map(([name, n]) => [name, name, n])])
 
@@ -22,7 +23,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', key); document.bod
 </script>
 
 <template>
-    <Frame :title="t('Founder & Donor List')" :heading="t('Founder & Donor List')" href="/founders-and-donors">
+    <Frame :title="t(list.title)" :heading="t(list.title)" :href="list.url">
         <section class="mb-5 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4 lg:flex-row lg:items-center lg:justify-between dark:border-slate-800 dark:bg-slate-900">
             <div class="flex min-w-0 gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:pb-0" role="group">
                 <button v-for="[value, name, n] in chips" :key="value" type="button" :aria-pressed="filters.category === value" class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition" :class="filters.category === value ? 'border-[#12306b] bg-[#12306b] text-white shadow' : 'border-slate-200 text-slate-600 hover:border-[#e8b949] dark:border-slate-700 dark:text-slate-300'" @click="filters.category = value">
