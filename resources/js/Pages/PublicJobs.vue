@@ -40,7 +40,7 @@ const chips = computed(() => [['', 'All', total.value], ...Object.entries(props.
                     <span v-if="job.salary" class="break-words"><span aria-hidden="true">💰</span> {{ t('Salary') }}: <b>{{ job.salary }}</b></span>
                     <span><span aria-hidden="true">📅</span> {{ t('Last date') }}: <b>{{ job.deadline }}</b></span>
                     <span class="mt-auto flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs font-bold text-[#1d448f] dark:border-slate-800 dark:text-[#9dbbf5]">
-                        {{ t(job.online_apply ? 'View & apply online' : 'View details') }}
+                        {{ t('View details & how to apply') }}
                         <span class="transition group-hover:translate-x-1" aria-hidden="true">→</span>
                     </span>
                 </span>
