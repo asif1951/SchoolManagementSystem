@@ -194,6 +194,11 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::get('/about-school', [WebsiteAboutController::class, 'edit'])->name('about-school');
         Route::post('/about-school', [WebsiteAboutController::class, 'update'])->name('about-school.update');
 
+        Route::get('/about-sections', [\App\Http\Controllers\AboutSectionController::class, 'index'])->name('about-sections');
+        Route::post('/about-sections', [\App\Http\Controllers\AboutSectionController::class, 'store'])->name('about-sections.store');
+        Route::post('/about-sections/{section}', [\App\Http\Controllers\AboutSectionController::class, 'update'])->name('about-sections.update');
+        Route::delete('/about-sections/{section}', [\App\Http\Controllers\AboutSectionController::class, 'destroy'])->name('about-sections.destroy');
+
         Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'edit'])->name('vision-mission');
         Route::post('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'update'])->name('vision-mission.update');
 

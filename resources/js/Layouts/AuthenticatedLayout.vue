@@ -345,6 +345,7 @@ const navigation = [
         children: [
             { name: 'Slider & Welcome Photos', icon: 'home-page', route: '/website-management/home-page' },
             { name: 'About School', icon: 'about-school', route: '/website-management/about-school' },
+            { name: 'About Us Sections', icon: 'about-school', route: '/website-management/about-sections' },
             { name: 'Vision & Mission', icon: 'about-school', route: '/website-management/vision-mission' },
             { name: 'Chairman', icon: 'about-school', route: '/website-management/chairman' },
             { name: 'Principal', icon: 'about-school', route: '/website-management/principal' },

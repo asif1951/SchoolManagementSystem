@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AboutSection;
 use App\Models\Hr\Employee;
+use App\Support\Lists;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -60,6 +62,11 @@ class PublicAboutController extends Controller
                 'vision'      => $about->vision            ?? null,
                 'core_values' => $about->core_values       ?? null,
             ] : null,
+
+            'sections' => Lists::page(
+                AboutSection::query()->where('published', true)->orderBy('position')->orderBy('id')->select(['id', 'title', 'body', 'photo']),
+                6
+            ),
 
             'teachers' => $teachers,
 

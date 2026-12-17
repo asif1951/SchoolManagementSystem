@@ -9,7 +9,10 @@ class WebsiteAbout extends Model
     /** a change is on the home page at once */
     protected static function booted(): void
     {
-        $forget = fn () => cache()->forget('home.about.v2');
+        $forget = function () {
+            cache()->forget('home.about.v2');
+            cache()->forget('website_about');
+        };
 
         static::saved($forget);
         static::deleted($forget);
