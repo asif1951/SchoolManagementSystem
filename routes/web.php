@@ -101,6 +101,7 @@ Route::get('/our-principal', [\App\Http\Controllers\LeaderMessageController::cla
 Route::get('/campus-tour', [\App\Http\Controllers\CampusTourController::class, 'show'])->name('campus-tour');
 Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'show'])->name('vision-mission');
 Route::get('/history', [\App\Http\Controllers\SchoolHistoryController::class, 'show'])->name('history');
+Route::get('/founders-and-donors', [\App\Http\Controllers\FounderDonorController::class, 'show'])->name('founders');
 
 });
 
@@ -202,6 +203,11 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
 
         Route::get('/history', [\App\Http\Controllers\SchoolHistoryController::class, 'edit'])->name('history');
         Route::post('/history', [\App\Http\Controllers\SchoolHistoryController::class, 'update'])->name('history.update');
+
+        Route::get('/founders-and-donors', [\App\Http\Controllers\FounderDonorController::class, 'index'])->name('founders');
+        Route::post('/founders-and-donors', [\App\Http\Controllers\FounderDonorController::class, 'store'])->name('founders.store');
+        Route::post('/founders-and-donors/{person}', [\App\Http\Controllers\FounderDonorController::class, 'update'])->name('founders.update');
+        Route::delete('/founders-and-donors/{person}', [\App\Http\Controllers\FounderDonorController::class, 'destroy'])->name('founders.destroy');
 
         Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'edit'])->name('vision-mission');
         Route::post('/vision-mission', [\App\Http\Controllers\VisionMissionController::class, 'update'])->name('vision-mission.update');

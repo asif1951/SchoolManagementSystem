@@ -347,6 +347,7 @@ const navigation = [
             { name: 'About Us', icon: 'about-school', route: '/website-management/about-us' },
             { name: 'History', icon: 'about-school', route: '/website-management/history' },
             { name: 'Vision & Mission', icon: 'about-school', route: '/website-management/vision-mission' },
+            { name: 'Founder & Donor List', icon: 'about-school', route: '/website-management/founders-and-donors' },
             { name: 'Chairman', icon: 'about-school', route: '/website-management/chairman' },
             { name: 'Principal', icon: 'about-school', route: '/website-management/principal' },
             { name: 'Why Study Here', icon: 'home-page', route: '/website-management/why-study-here' },
