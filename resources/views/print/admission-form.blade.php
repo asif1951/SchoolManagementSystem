@@ -64,11 +64,13 @@
                     <td class="lbl">{{ __('student.medium') }} / {{ __('student.shift') }}</td><td class="line">{{ collect([$student['medium'] ?? null, $student['shift'] ?? null])->filter()->implode(' / ') }}</td>
                 </tr>
                 <tr>
-                    <td class="lbl">{{ __('student.class_section') }}</td><td class="line">{{ $student['class'] ?? '' }}</td>
+                    <td class="lbl">{{ $public ? __('student.class') : __('student.class_section') }}</td><td class="line">{{ $student['class'] ?? '' }}</td>
                 </tr>
-                <tr>
-                    <td class="lbl">{{ __('student.roll') }} / {{ __('student.code') }}</td><td class="line">{{ collect([$student['roll'] ?? null, $student['code'] ?? null])->filter()->implode(' / ') }}</td>
-                </tr>
+                @unless ($public)
+                    <tr>
+                        <td class="lbl">{{ __('student.roll') }} / {{ __('student.code') }}</td><td class="line">{{ collect([$student['roll'] ?? null, $student['code'] ?? null])->filter()->implode(' / ') }}</td>
+                    </tr>
+                @endunless
             </table>
         </div>
         <div class="photo-box">

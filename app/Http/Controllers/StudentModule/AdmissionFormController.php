@@ -218,7 +218,8 @@ class AdmissionFormController extends Controller
     }
 
     /** shared by the office and the public landing page (which prints blank forms only) */
-    public static function printView(Request $request, string $kind, array $values = [], ?array $student = null)
+    /** `$public`: the blank form of the website, where the section and the roll are left to the office */
+    public static function printView(Request $request, string $kind, array $values = [], ?array $student = null, bool $public = false)
     {
         $form = app(AdmissionForm::class);
         $info = app(\App\Services\TabulationBuilder::class)->school();
@@ -226,7 +227,7 @@ class AdmissionFormController extends Controller
 
         return view('print.admission-form', [
             'settings' => $form->settings(), 'fields' => $form->shown(), 'kind' => $kind, 'values' => $values, 'student' => $student,
-            'labels' => trans('student.fields'), 'school' => $info, 'frameColor' => $info['color'], 'hasLogo' => (bool) $info['logo'],
+            'public' => $public, 'labels' => trans('student.fields'), 'school' => $info, 'frameColor' => $info['color'], 'hasLogo' => (bool) $info['logo'],
             'asked' => $asked, 'orientation' => $asked === 'auto' ? 'portrait' : $asked, 'keep' => $request->except('orientation'),
         ]);
     }

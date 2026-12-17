@@ -163,6 +163,6 @@ class PublicAdmissionController extends Controller
     {
         $kind = in_array($request->input('kind'), AdmissionForm::KINDS, true) ? $request->input('kind') : 'new';
 
-        return AdmissionFormController::printView($request, $kind);
+        return AdmissionFormController::printView($request, $kind, public: true);
     }
 }
