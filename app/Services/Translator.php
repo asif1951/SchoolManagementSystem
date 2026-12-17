@@ -57,6 +57,8 @@ final class Translator
             \App\Models\AboutSection::class => [['published' => true], ['title', 'body']],
             \App\Models\FounderDonor::class => [['published' => true], ['name', 'designation', 'contribution', 'since', 'body']],
             \App\Models\GoverningMember::class => [['published' => true], ['name', 'designation', 'since', 'body']],
+            \App\Models\ExGoverningMember::class => [['published' => true], ['name', 'designation', 'since', 'body']],
+            \App\Models\ExPrincipal::class => [['published' => true], ['name', 'designation', 'since', 'body']],
             WebsiteHero::class => [[], ['hero_title', 'hero_subtitle', 'hero_image_alt', 'button1_text', 'button2_text']],
             WebsiteSetting::class => [[], ['school_name', 'school_motto', 'address', 'short_description']],
             WebsiteContact::class => [[], ['address', 'office_hours']],

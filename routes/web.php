@@ -103,6 +103,8 @@ Route::get('/vision-mission', [\App\Http\Controllers\VisionMissionController::cl
 Route::get('/history', [\App\Http\Controllers\SchoolHistoryController::class, 'show'])->name('history');
 Route::get('/founders-and-donors', [\App\Http\Controllers\FounderDonorController::class, 'show'])->name('founders');
 Route::get('/governing-body', [\App\Http\Controllers\GoverningMemberController::class, 'show'])->name('governing-body');
+Route::get('/ex-governing-body', [\App\Http\Controllers\ExGoverningMemberController::class, 'show'])->name('ex-governing-body');
+Route::get('/ex-principals', [\App\Http\Controllers\ExPrincipalController::class, 'show'])->name('ex-principals');
 
 });
 
@@ -209,6 +211,13 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
         Route::post('/founders-and-donors', [\App\Http\Controllers\FounderDonorController::class, 'store'])->name('founders.store');
         Route::post('/founders-and-donors/{person}', [\App\Http\Controllers\FounderDonorController::class, 'update'])->whereNumber('person')->name('founders.update');
         Route::delete('/founders-and-donors/{person}', [\App\Http\Controllers\FounderDonorController::class, 'destroy'])->whereNumber('person')->name('founders.destroy');
+
+        foreach (['ex-governing-body' => \App\Http\Controllers\ExGoverningMemberController::class, 'ex-principals' => \App\Http\Controllers\ExPrincipalController::class] as $list => $controller) {
+            Route::get("/{$list}", [$controller, 'index'])->name($list);
+            Route::post("/{$list}", [$controller, 'store'])->name("{$list}.store");
+            Route::post("/{$list}/{person}", [$controller, 'update'])->whereNumber('person')->name("{$list}.update");
+            Route::delete("/{$list}/{person}", [$controller, 'destroy'])->whereNumber('person')->name("{$list}.destroy");
+        }
 
         Route::get('/governing-body', [\App\Http\Controllers\GoverningMemberController::class, 'index'])->name('governing-body');
         Route::post('/governing-body', [\App\Http\Controllers\GoverningMemberController::class, 'store'])->name('governing-body.store');

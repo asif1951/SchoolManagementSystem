@@ -349,6 +349,8 @@ const navigation = [
             { name: 'Vision & Mission', icon: 'about-school', route: '/website-management/vision-mission' },
             { name: 'Founder & Donor List', icon: 'about-school', route: '/website-management/founders-and-donors' },
             { name: 'Governing Body', icon: 'about-school', route: '/website-management/governing-body' },
+            { name: 'Ex Governing Body', icon: 'about-school', route: '/website-management/ex-governing-body' },
+            { name: 'Our Ex Principals', icon: 'about-school', route: '/website-management/ex-principals' },
             { name: 'Chairman', icon: 'about-school', route: '/website-management/chairman' },
             { name: 'Principal', icon: 'about-school', route: '/website-management/principal' },
             { name: 'Why Study Here', icon: 'home-page', route: '/website-management/why-study-here' },

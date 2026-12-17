@@ -44,6 +44,7 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', key); document.bod
                     <span class="line-clamp-2 break-words text-sm font-bold leading-snug text-[#12306b] sm:text-base dark:text-white">{{ p.name }}</span>
                     <span v-if="p.designation" class="mt-1 line-clamp-2 break-words text-xs font-semibold text-[#92700f] dark:text-[#e8b949]">{{ p.designation }}</span>
                     <span v-if="p.contribution" class="mt-2 line-clamp-2 break-words text-xs leading-5 text-slate-600 dark:text-slate-400">{{ p.contribution }}</span>
+                    <span v-if="p.since" class="mt-2 break-words text-xs text-slate-600 dark:text-slate-400"><span aria-hidden="true">📅</span> {{ p.since }}</span>
                     <span class="mt-auto pt-3 text-xs font-bold text-[#1d448f] group-hover:underline dark:text-[#9dbbf5]">{{ t('View details') }} ›</span>
                 </span>
             </button>
