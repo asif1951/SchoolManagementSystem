@@ -26,7 +26,18 @@ class PublicExamRoutineTest extends TestCase
         $this->travelTo('2027-03-10 06:00:00');
         $this->a = $this->makeClass('Class 6', 'A', 2027);
         $this->b = $this->makeClass('Class 7', 'A', 2027);
-        $this->exam = Exam::create(['academic_year' => '2027', 'name' => 'Half Yearly', 'status' => 'draft']);
+        $this->exam = Exam::create(['academic_year' => '2027', 'name' => 'Half Yearly', 'status' => 'open']);
+    }
+
+    public function test_a_draft_exam_is_not_shown_until_it_is_published(): void
+    {
+        $this->exam->update(['status' => 'draft']);
+        $this->paper($this->a, 'Math', '2027-03-20');
+
+        $this->get('/exam-routine')->assertOk()->assertInertia(fn ($p) => $p->where('rows.total', 0)->has('exams', 0));
+
+        $this->exam->update(['status' => 'open']);
+        $this->assertSame(1, $this->rows()['total']);
     }
 
     private function paper(SchoolClass $class, string $subject, string $date, ?Exam $exam = null): void

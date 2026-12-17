@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 /**
- * The public Exam Routine page: one card per exam and class that has a routine. A class drops off the day after its
- * last paper (or when the office closes the exam) and comes back as soon as a new date is set, so nothing has to be
- * cleaned up by hand or by cron.
+ * The public Exam Routine page: one card per published (open) exam and class that has a routine; a draft is not shown.
+ * A class drops off the day after its last paper (or when the office closes the exam) and comes back as soon as a new
+ * date is set, so nothing has to be cleaned up by hand or by cron.
  */
 class PublicRoutineController extends Controller
 {
@@ -25,7 +25,7 @@ class PublicRoutineController extends Controller
         $running = fn () => DB::table('exam_schedules as es')
             ->join('exams as e', 'e.id', '=', 'es.exam_id')
             ->join('classes as c', 'c.id', '=', 'es.class_id')
-            ->where('e.status', '!=', 'closed')->where('c.status', 'active')
+            ->where('e.status', 'open')->where('c.status', 'active')
             ->groupBy('es.exam_id', 'es.class_id', 'e.name', 'e.academic_year', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title')
             ->havingRaw('MAX(es.date) >= ?', [$today])
             ->select(['es.exam_id', 'es.class_id', 'e.name as exam', 'e.academic_year as year', 'c.class_name', 'c.class_title', 'c.section', 'c.section_title'])
