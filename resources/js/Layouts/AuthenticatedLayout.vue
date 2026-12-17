@@ -351,6 +351,7 @@ const navigation = [
             { name: 'Governing Body', icon: 'about-school', route: '/website-management/governing-body' },
             { name: 'Ex Governing Body', icon: 'about-school', route: '/website-management/ex-governing-body' },
             { name: 'Our Ex Principals', icon: 'about-school', route: '/website-management/ex-principals' },
+            { name: 'Administrators', icon: 'about-school', route: '/website-management/administrators' },
             { name: 'Chairman', icon: 'about-school', route: '/website-management/chairman' },
             { name: 'Principal', icon: 'about-school', route: '/website-management/principal' },
             { name: 'Why Study Here', icon: 'home-page', route: '/website-management/why-study-here' },

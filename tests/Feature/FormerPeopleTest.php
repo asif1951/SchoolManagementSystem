@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Ex Governing Body and Our Ex Principals: the same screens as the founder list, each on its own table. */
+/** Ex Governing Body, Our Ex Principals and Administrators: the same screens as the founder list, each on its own table. */
 class FormerPeopleTest extends TestCase
 {
     use RefreshDatabase;
@@ -17,6 +17,7 @@ class FormerPeopleTest extends TestCase
     private const LISTS = [
         ['ex-governing-body', ExGoverningMember::class, 'Chairman', 'Ex Governing Body'],
         ['ex-principals', ExPrincipal::class, 'Principal', 'Our Ex Principals'],
+        ['administrators', \App\Models\WebsiteAdministrator::class, 'Administrator', 'Administrators'],
     ];
 
     public function test_the_office_adds_edits_and_deletes_a_person(): void
