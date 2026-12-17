@@ -92,7 +92,7 @@ class AccessControlTest extends TestCase
 
     public function test_every_protected_route_is_behind_auth(): void
     {
-        $open = ['home', 'teachers', 'achievements', 'achievements.show', 'events', 'upcoming-events', 'teachers.show', 'staff', 'staff.show', 'photo-gallery', 'photo-gallery.show', 'notices', 'notices.show','vision-mission', 'history', 'founders', 'governing-body', 'ex-governing-body', 'ex-principals', 'administrators', 'campus-tour', 'chairman', 'principal', 'result', 'result.fetch', 'contact', 'contact.store', 'about', 'students.verify',
+        $open = ['home', 'teachers', 'achievements', 'achievements.show', 'events', 'upcoming-events', 'teachers.show', 'staff', 'staff.show', 'photo-gallery', 'photo-gallery.show', 'notices', 'notices.show','vision-mission', 'history', 'founders', 'governing-body', 'ex-governing-body', 'ex-principals', 'administrators', 'exam-routine', 'campus-tour', 'chairman', 'principal', 'result', 'result.fetch', 'contact', 'contact.store', 'about', 'students.verify',
             'login', 'register', 'password.request', 'password.email', 'password.reset', 'password.store',
             'verification.notice', 'verification.verify', 'verification.send', 'storage.local',
             'apply.show', 'apply.store', 'locale', 'visit',

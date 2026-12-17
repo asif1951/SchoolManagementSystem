@@ -69,6 +69,8 @@ final class Translator
             CampusPlace::class => [['published' => true], ['title', 'body']],
             Gallery::class => [[], ['title']],
             Employee::class => [['show_on_website' => true, 'status' => 'active'], ['name_en', 'bio']],
+            \App\Models\Exam::class => [[], ['name', 'instructions']],
+            \App\Models\Subject::class => [[], ['name']],
         ];
     }
 

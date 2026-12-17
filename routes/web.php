@@ -86,6 +86,7 @@ Route::get('/achievements', [\App\Http\Controllers\PublicAchievementController::
 Route::get('/achievements/{achievement}', [\App\Http\Controllers\PublicAchievementController::class, 'show'])->whereNumber('achievement')->name('achievements.show');
 
 Route::get('/result', [\App\Http\Controllers\Exams\PublicController::class, 'index'])->middleware('bangla')->name('result');
+Route::get('/exam-routine', [\App\Http\Controllers\Exams\PublicRoutineController::class, 'index'])->middleware('bangla')->name('exam-routine');
 Route::post('/result/fetch', [\App\Http\Controllers\Exams\PublicController::class, 'fetch'])
     ->middleware('throttle:10,1')
     ->name('result.fetch');
