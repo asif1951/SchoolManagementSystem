@@ -426,6 +426,7 @@ return [
     'form_done_text' => 'Your reference number is :no. The school office will check it and contact the guardian.',
     'form_another' => 'Fill another form',
     'form_office_note' => 'At the office? Staff can fill the same form for you.',
+    'form_section_by_office' => 'The school office gives the section and the roll number after it approves the admission.',
     'form_help_title' => 'Good to know',
     'form_help_1' => 'Fields marked * must be filled in.',
     'form_help_2' => 'The school office checks every form and contacts the guardian.',

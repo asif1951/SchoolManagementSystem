@@ -27,17 +27,21 @@ if (!kinds.value.includes(kind.value) && kinds.value.length) kind.value = kinds.
 const values = () => Object.fromEntries(props.fields.map((f) => [f.key, props.verified && kind.value !== 'new' ? (props.verified.values?.[f.key] ?? '') : '']))
 const form = useForm({
     kind: kind.value, academic_year: props.sessions.includes(props.session) ? props.session : (props.sessions[0] ?? ''),
-    medium_id: '', shift_id: '', class_id: '', roll_number: '', change_reason: '', website: '', ...values(),
+    medium_id: '', shift_id: '', class_name: '', change_reason: '', website: '', ...values(),
 })
 
-// the class list follows the chosen session, medium and shift, as on the office form
-const classList = computed(() => props.classes.filter((c) => c.session === form.academic_year
-    && (!form.medium_id || String(c.medium_id) === form.medium_id) && (!form.shift_id || String(c.shift_id) === form.shift_id)))
+// the classes follow the chosen session, medium and shift, one entry per class: the section and the roll are the office's to give
+const classList = computed(() => {
+    const seen = new Set()
+    return props.classes.filter((c) => c.session === form.academic_year
+        && (!form.medium_id || String(c.medium_id) === form.medium_id) && (!form.shift_id || String(c.shift_id) === form.shift_id)
+        && !seen.has(c.name) && seen.add(c.name))
+})
 
 watchEffect(() => {
     if (!form.medium_id && props.mediums.length === 1) form.medium_id = String(props.mediums[0].id)
     if (!form.shift_id && props.shifts.length === 1) form.shift_id = String(props.shifts[0].id)
-    if (form.class_id && !classList.value.some((c) => String(c.id) === form.class_id)) form.class_id = ''
+    if (form.class_name && !classList.value.some((c) => c.name === form.class_name)) form.class_name = ''
 })
 
 const choose = (k) => {
@@ -162,19 +166,15 @@ const submitButton = 'inline-flex h-12 w-full items-center justify-center rounde
                                         <option v-for="s in shifts" :key="s.id" :value="String(s.id)">{{ s.name }}</option>
                                     </select>
                                 </div>
-                                <div class="lg:col-span-2">
-                                    <label :class="label" for="class_id">{{ kind === 'readmit' ? t('form_new_class') : t('class_section') }} <span class="text-red-600">*</span></label>
-                                    <select id="class_id" v-model="form.class_id" :class="input" required>
+                                <div class="sm:col-span-2 lg:col-span-3">
+                                    <label :class="label" for="class_name">{{ kind === 'readmit' ? t('form_new_class') : t('class') }} <span class="text-red-600">*</span></label>
+                                    <select id="class_name" v-model="form.class_name" :class="input" required>
                                         <option value="">{{ t('select') }}</option>
-                                        <option v-for="c in classList" :key="c.id" :value="String(c.id)">{{ c.label }}</option>
+                                        <option v-for="c in classList" :key="c.name" :value="c.name">{{ c.label }}</option>
                                     </select>
-                                    <p v-if="form.errors.class_id || form.errors.class_name" :class="err" role="alert">{{ form.errors.class_id || form.errors.class_name }}</p>
+                                    <p v-if="form.errors.class_name" :class="err" role="alert">{{ form.errors.class_name }}</p>
                                     <p v-else-if="classes.length && !classList.length" class="mt-1 text-xs text-amber-700 dark:text-amber-400">{{ t('form_no_class_online') }}</p>
-                                </div>
-                                <div>
-                                    <label :class="label" for="roll_number">{{ t('roll') }}</label>
-                                    <input id="roll_number" v-model="form.roll_number" type="text" inputmode="numeric" maxlength="50" :class="input" />
-                                    <p v-if="form.errors.roll_number" :class="err" role="alert">{{ form.errors.roll_number }}</p>
+                                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('form_section_by_office') }}</p>
                                 </div>
                             </div>
                         </template>

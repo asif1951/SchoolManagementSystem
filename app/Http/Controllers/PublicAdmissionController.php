@@ -66,7 +66,9 @@ class PublicAdmissionController extends Controller
             'sessions' => $sessions = $this->openSessions(),
             'classes' => SchoolClass::whereIn('academic_year', $sessions)->where('status', 'active')->get()
                 ->sort([SchoolClass::class, 'compare'])
-                ->map(fn ($c) => ['id' => $c->id, 'label' => $c->full_label, 'session' => (string) $c->academic_year, 'shift_id' => $c->shift_id, 'medium_id' => $c->medium_id])->values(),
+                // one entry per class (not per section): the section is the office's to decide
+                ->unique(fn ($c) => implode('|', [$c->academic_year, $c->medium_id, $c->shift_id, $c->class_name]))
+                ->map(fn ($c) => ['name' => $c->class_name, 'label' => $c->class_title ?: $c->class_name, 'session' => (string) $c->academic_year, 'shift_id' => $c->shift_id, 'medium_id' => $c->medium_id])->values(),
             'shifts' => \App\Models\Shift::active()->ordered()->get(['id', 'name']),
             'mediums' => \App\Models\Medium::active()->ordered()->get(['id', 'name']),
             'verified' => $profile ? ['name' => $profile->name_en, 'code' => $profile->code, 'values' => $this->form->valuesOf($profile, null)] : null,
@@ -128,25 +130,21 @@ class PublicAdmissionController extends Controller
                 $session = (string) $request->input('academic_year');
             }
 
-            // a class of that session, in the chosen medium and shift (a bare class name is still accepted)
+            // only the class, in the chosen medium and shift: the section and the roll are the office's to give when it approves
             $chosen = array_filter(['shift_id' => $request->integer('shift_id'), 'medium_id' => $request->integer('medium_id')]);
-            $rules['class_id'] = ['nullable', 'required_without:class_name', 'integer',
-                Rule::exists('classes', 'id')->where(fn ($q) => $q->where($chosen + ['academic_year' => $session, 'status' => 'active']))];
-            $rules['class_name'] = ['nullable', 'string', 'max:100', function ($attribute, $value, $fail) use ($session) {
-                if (! SchoolClass::where('academic_year', $session)->where('class_name', $value)->where('status', 'active')->exists()) {
+            $rules['class_name'] = ['required', 'string', 'max:100', function ($attribute, $value, $fail) use ($session, $chosen) {
+                if (! SchoolClass::where($chosen + ['academic_year' => $session, 'status' => 'active'])->where('class_name', $value)->exists()) {
                     $fail(__('student.apply_choose_class'));
                 }
             }];
-            $rules['roll_number'] = ['nullable', 'string', 'max:50'];
         } else {
             $rules['change_reason'] = ['nullable', 'string', 'max:500'];
         }
 
-        $d = $request->validate($rules, ['class_id.required_without' => __('student.apply_choose_class'), 'class_id.exists' => __('student.apply_choose_class')]);
-        $classId = isset($d['class_id']) ? (int) $d['class_id'] : null;
+        $d = $request->validate($rules, ['class_name.required' => __('student.apply_choose_class')]);
         $data = $this->form->pick($d, $kind) + [
-            'class_name' => $classId ? SchoolClass::whereKey($classId)->value('class_name') : ($d['class_name'] ?? null),
-            'class_id' => $classId, 'roll_number' => $d['roll_number'] ?? null, 'change_reason' => $d['change_reason'] ?? null,
+            'class_name' => $d['class_name'] ?? null,
+            'class_id' => null, 'roll_number' => null, 'change_reason' => $d['change_reason'] ?? null,
             'academic_year' => $session,
         ];
 
