@@ -11,7 +11,7 @@ class Book extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['in_school' => 'boolean', 'in_business' => 'boolean', 'is_active' => 'boolean', 'purchase_price' => 'float', 'sale_price' => 'float'];
+    protected $casts = ['in_school' => 'boolean', 'in_business' => 'boolean', 'is_active' => 'boolean', 'is_public' => 'boolean', 'purchase_price' => 'float', 'sale_price' => 'float'];
 
     public function category()
     {

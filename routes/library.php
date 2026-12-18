@@ -31,6 +31,7 @@ Route::prefix('library')->name('lib.')->group(function () {
         Route::get('/books', [CatalogController::class, 'books'])->name('books');
         Route::post('/books', [CatalogController::class, 'storeBook'])->middleware('throttle:60,1')->name('books.store');
         Route::put('/books/{book}', [CatalogController::class, 'updateBook'])->whereNumber('book')->middleware('throttle:60,1')->name('books.update');
+        Route::post('/books/{book}/public', [CatalogController::class, 'togglePublic'])->whereNumber('book')->middleware('throttle:120,1')->name('books.public');
         Route::delete('/books/{book}', [CatalogController::class, 'destroyBook'])->whereNumber('book')->name('books.destroy');
 
         Route::get('/stock', [StockController::class, 'index'])->name('stock');

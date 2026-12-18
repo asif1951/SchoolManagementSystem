@@ -12,7 +12,9 @@ use App\Models\SchoolClass;
 use App\Models\StudyGroup;
 use App\Models\Subject;
 use App\Support\Lists;
+use App\Http\Controllers\PublicLibraryController;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -57,7 +59,7 @@ class CatalogController extends LibraryController
 
         return Inertia::render('Library/Books', [
             'scope'      => $scope,
-            'books'      => Lists::page($query->orderBy('id'), 15)->through(fn (Book $b) => $b->only(['id', 'code', 'title', 'author', 'publisher', 'isbn', 'edition', 'category_id', 'type_id', 'class_name', 'subject_id', 'study_group_id', 'purchase_price', 'sale_price', 'low_stock', 'in_school', 'in_business', 'is_active']) + [
+            'books'      => Lists::page($query->orderBy('id'), 15)->through(fn (Book $b) => $b->only(['id', 'code', 'title', 'author', 'publisher', 'isbn', 'edition', 'category_id', 'type_id', 'class_name', 'subject_id', 'study_group_id', 'purchase_price', 'sale_price', 'low_stock', 'in_school', 'in_business', 'is_active', 'is_public']) + [
                 'stock' => (int) $b->stock, 'category' => $b->category?->name, 'type' => $b->type?->name, 'subject' => $b->subject?->name,
             ]),
             'filters'    => $f,
@@ -79,6 +81,7 @@ class CatalogController extends LibraryController
         $d['code'] = $d['code'] ?: 'T' . uniqid();
 
         $book = Book::create($d);
+        Cache::forget(PublicLibraryController::CACHE_KEY);
         if ($auto) {
             $book->update(['code' => sprintf('BK-%05d', $book->id)]);
         }
@@ -90,8 +93,19 @@ class CatalogController extends LibraryController
     {
         $this->setup($request);
         $book->update($this->bookData($request, $book));
+        Cache::forget(PublicLibraryController::CACHE_KEY);
 
         return back()->with('success', "\"{$book->title}\" saved.");
+    }
+
+    /** one click: show the book on the public website's Library page, or take it off */
+    public function togglePublic(Request $request, string $scope, Book $book)
+    {
+        $this->setup($request);
+        $book->update(['is_public' => ! $book->is_public]);
+        Cache::forget(PublicLibraryController::CACHE_KEY);
+
+        return back()->with('success', "\"{$book->title}\" is " . ($book->is_public ? 'now on the website.' : 'no longer on the website.'));
     }
 
     public function destroyBook(Request $request, string $scope, Book $book)
@@ -102,6 +116,7 @@ class CatalogController extends LibraryController
             return back()->with('error', "\"{$book->title}\" has stock or sales records, so it cannot be deleted. Switch it off instead.");
         }
         $book->delete();
+        Cache::forget(PublicLibraryController::CACHE_KEY);
 
         return back()->with('success', "\"{$book->title}\" deleted.");
     }
@@ -139,6 +154,7 @@ class CatalogController extends LibraryController
             'in_school'      => ['required', 'boolean'],
             'in_business'    => ['required', 'boolean'],
             'is_active'      => ['required', 'boolean'],
+            'is_public'      => ['sometimes', 'boolean'],
         ]);
     }
 

@@ -162,4 +162,28 @@ class LibraryModuleTest extends TestCase
 
         return Student::create(['student_name' => 'Stu ' . $n, 'student_id' => 'LB' . $n . '0000', 'academic_year' => (int) $class->academic_year, 'class_id' => $class->id, 'admission_date' => now()->toDateString(), 'status' => 'active']);
     }
+
+    public function test_the_public_library_page_lists_only_public_active_books_without_prices(): void
+    {
+        $this->book(['title' => 'Shown Book', 'is_public' => true]);
+        $this->book(['title' => 'Hidden Book']);
+        $this->book(['title' => 'Off Book', 'is_public' => true, 'is_active' => false]);
+
+        $this->get('/library')->assertOk()->assertInertia(fn (Assert $p) => $p->component('PublicLibrary')
+            ->has('rows.data', 1)->where('rows.data.0.title', 'Shown Book')->missing('rows.data.0.sale_price')->missing('rows.data.0.purchase_price'));
+
+        $this->get('/library?search=nothing-like-it')->assertOk()->assertInertia(fn (Assert $p) => $p->has('rows.data', 0));
+    }
+
+    public function test_the_admin_can_switch_a_book_on_and_off_the_website(): void
+    {
+        $book = $this->book(['title' => 'Toggle Me']);
+
+        $this->actingAs($this->admin)->post(route('lib.books.public', ['scope' => 'school', 'book' => $book->id]))->assertSessionHasNoErrors();
+        $this->assertTrue($book->fresh()->is_public);
+        $this->get('/library')->assertInertia(fn (Assert $p) => $p->has('rows.data', 1));
+
+        $this->actingAs($this->admin)->post(route('lib.books.public', ['scope' => 'school', 'book' => $book->id]));
+        $this->assertFalse($book->fresh()->is_public);
+    }
 }

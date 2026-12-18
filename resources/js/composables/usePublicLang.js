@@ -31,6 +31,7 @@ const bn = {
     'ICT Lab': 'আইসিটি ল্যাব', 'Extra Activities': 'সহশিক্ষা কার্যক্রম', 'Auditorium': 'মিলনায়তন', 'Transport': 'পরিবহন', 'Hostel': 'ছাত্রাবাস',
     'Exam Result': 'পরীক্ষার ফলাফল', 'Academic Result': 'একাডেমিক ফলাফল', 'Evaluation Result': 'মূল্যায়ন ফলাফল', 'Board Exam Result': 'বোর্ড পরীক্ষার ফলাফল', 'Scholarship Result': 'বৃত্তির ফলাফল',
     'Notice': 'নোটিশ', 'News': 'সংবাদ', 'Gallery': 'গ্যালারি', 'Event': 'অনুষ্ঠান', 'Routine': 'রুটিন', 'Download': 'ডাউনলোড', 'Job Circular': 'নিয়োগ বিজ্ঞপ্তি', 'FAQ': 'জিজ্ঞাসা',
+    'Library Books': 'গ্রন্থাগারের বই', 'Search by title, author or publisher...': 'বইয়ের নাম, লেখক বা প্রকাশক দিয়ে খুঁজুন...', 'All categories': 'সব ধরন', 'All classes': 'সব শ্রেণি', 'Category': 'ধরন', 'Class': 'শ্রেণি', 'Author': 'লেখক', 'Publisher': 'প্রকাশক', 'Edition': 'সংস্করণ', 'Available': 'আছে', 'Not available now': 'এখন নেই', 'No book found.': 'কোনো বই পাওয়া যায়নি।', 'No book has been listed yet.': 'এখনো কোনো বই তালিকাভুক্ত হয়নি।',
     // home page
     "Chairman's Message": 'সভাপতির বাণী', "Principal's Message": 'অধ্যক্ষের বাণী', 'Chairman': 'সভাপতি', 'Principal': 'অধ্যক্ষ',
     "Chairman's name": 'সভাপতির নাম', "Principal's name": 'অধ্যক্ষের নাম',

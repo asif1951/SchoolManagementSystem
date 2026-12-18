@@ -76,6 +76,8 @@ Route::get('/staff/{id}', [TeacherController::class, 'staffMember'])->whereNumbe
 Route::get('/notices', [\App\Http\Controllers\PublicNoticeController::class, 'index'])->name('notices');
 Route::get('/notices/{notice}', [\App\Http\Controllers\PublicNoticeController::class, 'show'])->whereNumber('notice')->name('notices.show');
 
+Route::get('/library', [\App\Http\Controllers\PublicLibraryController::class, 'index'])->name('library');
+
 Route::get('/events-and-programs', [\App\Http\Controllers\PublicEventController::class, 'index'])->name('events');
 Route::get('/upcoming-events', [\App\Http\Controllers\PublicEventController::class, 'upcoming'])->name('upcoming-events');
 

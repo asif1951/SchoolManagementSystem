@@ -11,7 +11,7 @@ const props = defineProps({ scope: String, books: Object, filters: Object, categ
 const school = computed(() => props.scope === 'school')
 const f = useLibFilters('lib.books', { scope: props.scope }, props.filters)
 const editing = ref(null)
-const blank = () => ({ code: '', title: '', author: '', publisher: '', isbn: '', edition: '', category_id: '', type_id: '', class_name: '', subject_id: '', study_group_id: '', purchase_price: 0, sale_price: 0, low_stock: 5, in_school: school.value, in_business: !school.value, is_active: true })
+const blank = () => ({ code: '', title: '', author: '', publisher: '', isbn: '', edition: '', category_id: '', type_id: '', class_name: '', subject_id: '', study_group_id: '', purchase_price: 0, sale_price: 0, low_stock: 5, in_school: school.value, in_business: !school.value, is_active: true, is_public: false })
 const form = useForm(blank())
 
 const open = (b = null) => {
@@ -50,7 +50,7 @@ const sort = (k) => { if (f.sort === k) f.dir = f.dir === 'asc' ? 'desc' : 'asc'
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     <tr v-for="b in books.data" :key="b.id" :class="b.is_active ? '' : 'opacity-50'">
                         <td class="whitespace-nowrap px-3 py-2 font-mono text-xs">{{ b.code }}</td>
-                        <td class="px-3 py-2"><p class="font-medium">{{ b.title }}</p><p class="text-xs text-slate-500">{{ [b.author, b.edition, b.type].filter(Boolean).join(' · ') }}</p></td>
+                        <td class="px-3 py-2"><p class="font-medium">{{ b.title }} <button v-if="can.setup" type="button" :title="b.is_public ? 'Shown on the website: click to hide' : 'Click to show on the website'" :class="['ml-1 rounded-full px-2 py-0.5 align-middle text-[10px] font-semibold', b.is_public ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400']" @click="act('post', route('lib.books.public', { scope, book: b.id }))">{{ b.is_public ? '● Public' : '○ Hidden' }}</button></p><p class="text-xs text-slate-500">{{ [b.author, b.edition, b.type].filter(Boolean).join(' · ') }}</p></td>
                         <td class="px-3 py-2 text-xs">{{ [b.class_name, b.subject].filter(Boolean).join(' · ') || '—' }}</td><td class="px-3 py-2 text-xs">{{ b.category || '—' }}</td>
                         <td v-if="!school" class="px-3 py-2 text-right tabular-nums">{{ money(b.purchase_price) }}</td><td v-if="!school" class="px-3 py-2 text-right tabular-nums">{{ money(b.sale_price) }}</td>
                         <td class="px-3 py-2 text-right"><span :class="['rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums', b.stock === 0 ? 'bg-red-100 text-red-700' : b.stock <= b.low_stock ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700']">{{ b.stock }}</span></td>
@@ -83,6 +83,7 @@ const sort = (k) => { if (f.sort === k) f.dir = f.dir === 'asc' ? 'desc' : 'asc'
                 <div class="mt-3 flex flex-wrap gap-4 text-sm">
                     <label class="flex items-center gap-2"><input v-model="form.in_school" type="checkbox" class="rounded border-slate-300" /> School Book Library</label>
                     <label class="flex items-center gap-2"><input v-model="form.in_business" type="checkbox" class="rounded border-slate-300" /> Business Library</label>
+                    <label class="flex items-center gap-2"><input v-model="form.is_public" type="checkbox" class="rounded border-slate-300" /> Show on the public website (Facilities → Library)</label>
                     <label class="flex items-center gap-2"><input v-model="form.is_active" type="checkbox" class="rounded border-slate-300" /> Active</label>
                 </div>
                 <div class="mt-5 flex justify-end gap-2"><button type="button" :class="plain" @click="editing = null">Cancel</button><button type="submit" :class="primary" :disabled="form.processing">{{ form.processing ? 'Saving…' : 'Save' }}</button></div>
