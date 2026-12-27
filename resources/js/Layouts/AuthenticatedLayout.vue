@@ -352,6 +352,7 @@ const navigation = [
             { name: 'Ex Governing Body', icon: 'about-school', route: '/website-management/ex-governing-body' },
             { name: 'Our Ex Principals', icon: 'about-school', route: '/website-management/ex-principals' },
             { name: 'Administrators', icon: 'about-school', route: '/website-management/administrators' },
+            { name: 'Permission & Recognition', icon: 'about-school', route: '/website-management/teaching-permission' },
             { name: 'Job Circular', icon: 'about-school', route: '/website-management/job-circulars' },
             { name: 'Chairman', icon: 'about-school', route: '/website-management/chairman' },
             { name: 'Principal', icon: 'about-school', route: '/website-management/principal' },
@@ -484,10 +485,12 @@ const toggleSection = (menuName, section) => {
 };
 
 const toggleMenu = (menuName) => {
-    expandedMenus.value[menuName] = !expandedMenus.value[menuName];
+    // one menu open at a time, so the sidebar stays short
+    const open = !expandedMenus.value[menuName];
+    expandedMenus.value = open ? { [menuName]: true } : {};
 
     // a menu being opened shows only its sections, except the one holding the current page
-    if (expandedMenus.value[menuName]) {
+    if (open) {
         openSections.value[menuName] = activeSection(menuName);
     }
 };
@@ -563,7 +566,7 @@ const updateActiveMenu = () => {
         activeMenu.value = match.name;
         activeParent.value = match.parent;
         if (match.parent) {
-            expandedMenus.value[match.parent] = true;
+            expandedMenus.value = { [match.parent]: true };
 
             const section = activeSection(match.parent);
             if (section) {
@@ -573,7 +576,7 @@ const updateActiveMenu = () => {
     }
 };
 
-watch(currentRoute, () => {
+watch(() => normalizePath(currentRoute.value), () => {
     updateActiveMenu();
     closeUserDropdown();
 }, { immediate: true });
@@ -687,7 +690,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('admin'));
         <aside class="admin-sidebar fixed inset-y-0 left-0 z-50 flex w-[272px] max-w-[85vw] flex-col text-white transition-transform duration-200 lg:translate-x-0" :class="showingNavigationDropdown ? 'translate-x-0' : '-translate-x-full'">
             <div class="flex h-[72px] shrink-0 items-center gap-3 px-5">
                 <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-lg">
-                    <img v-if="schoolLogo" :src="schoolLogo" :alt="schoolName" class="h-full w-full object-contain p-1" />
+                    <img v-if="schoolLogo" :src="schoolLogo" :alt="schoolName" decoding="sync" class="h-full w-full object-contain p-1" />
                     <ApplicationLogo v-else class="h-7 w-auto fill-current text-brand-600" />
                 </div>
                 <div class="min-w-0 flex-1">
@@ -729,7 +732,10 @@ onBeforeUnmount(() => document.documentElement.classList.remove('admin'));
                             <ChevronDownIcon v-if="item.children" class="h-4 w-4 shrink-0 text-indigo-300/60 transition-transform duration-200" :class="searching || isMenuExpanded(item.name) ? 'rotate-180' : ''" aria-hidden="true" />
                         </component>
 
-                        <div v-if="item.children && (searching || isMenuExpanded(item.name))" class="ml-[1.35rem] space-y-0.5 border-l border-white/10 py-1 pl-3">
+                        <Transition name="menu">
+                        <div v-if="item.children && (searching || isMenuExpanded(item.name))" class="grid grid-rows-[1fr]">
+                        <div class="min-h-0 overflow-hidden">
+                        <div class="ml-[1.35rem] space-y-0.5 border-l border-white/10 py-1 pl-3">
                             <template v-for="(child, index) in item.children" :key="child.name">
                                 <button v-if="child.section && child.section !== item.children[index - 1]?.section" type="button" :aria-expanded="openSections[item.name] === child.section" class="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[10px] font-bold uppercase tracking-widest text-indigo-300/70 hover:text-white" @click="toggleSection(item.name, child.section)">
                                     <span>{{ child.section }}</span>
@@ -740,7 +746,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('admin'));
                                     :href="child.route"
                                     :aria-current="isChildActive(item, child) ? 'page' : undefined"
                                     class="block truncate rounded-lg px-3 py-1.5 text-[13px] transition-colors"
-                                    :class="isChildActive(item, child) ? 'admin-active font-semibold text-white' : 'text-indigo-100/65 hover:bg-white/5 hover:text-white'"
+                                    :class="isChildActive(item, child) ? 'admin-active text-white' : 'text-indigo-100/65 hover:bg-white/5 hover:text-white'"
                                     @click="picked(child, item.name)"
                                     @mouseenter="warm(child)"
                                     @mouseleave="cool"
@@ -748,6 +754,9 @@ onBeforeUnmount(() => document.documentElement.classList.remove('admin'));
                                 >{{ child.name }}</Link>
                             </template>
                         </div>
+                        </div>
+                        </div>
+                        </Transition>
                     </template>
                     <p v-if="!shownNavigation.length" class="px-3 py-6 text-center text-sm text-indigo-200/70">Nothing matches “{{ menuQuery }}”.</p>
                 </nav>
@@ -826,5 +835,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('admin'));
 </template>
 
 <style scoped>
-.sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(165, 180, 252, 0.25) transparent; }
+.menu-enter-active, .menu-leave-active { transition: grid-template-rows .18s ease, opacity .18s ease; }
+.menu-enter-from, .menu-leave-to { grid-template-rows: 0fr; opacity: 0; }
+.sidebar-scroll { scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: rgba(165, 180, 252, 0.25) transparent; }
 </style>

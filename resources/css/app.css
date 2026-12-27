@@ -99,6 +99,7 @@ html.admin {
 }
 
 /* the admin shell */
+html.admin { scrollbar-gutter: stable; }   /* a short page and a long one start at the same place */
 html.admin body { background: #f4f6fb; }
 html.admin.dark body { background: theme('colors.slate.950'); }
 .admin-sidebar { background: linear-gradient(180deg, #1e1b4b 0%, #161338 55%, #0f0d29 100%); }
