@@ -4,11 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** One document of an Information page. On the website while it is published. */
+/** One entry of an Information or Admission page: text, a file, or both. On the website while it is published. */
 class WebsiteDocument extends Model
 {
     /** the pages of the Information menu: address => heading */
-    public const KINDS = [
+    public const INFORMATION = [
         'teaching-permission' => 'Teaching Permission & Recognition Letter',
         'nationalization' => 'Nationalization',
         'statistics-report' => 'Statistics Report',
@@ -17,7 +17,19 @@ class WebsiteDocument extends Model
         'citizen-charter' => 'Citizen Charter',
     ];
 
-    protected $fillable = ['kind', 'title', 'authority', 'memo_no', 'issued_on', 'file', 'published'];
+    /** the pages of the Admission menu ("Why Study Here" has its own points) */
+    public const ADMISSION = [
+        'how-to-apply' => 'How to Apply',
+        'admission-test' => 'Admission Test',
+        'admission-policy' => 'Admission Policy',
+        'registration-system' => 'Registration System',
+        'admission-notice' => 'Admission Notice',
+        'admission-result' => 'Admission Result',
+    ];
+
+    public const KINDS = self::INFORMATION + self::ADMISSION;
+
+    protected $fillable = ['kind', 'title', 'body', 'authority', 'memo_no', 'issued_on', 'file', 'published'];
 
     protected $casts = [
         'issued_on' => 'date:Y-m-d',

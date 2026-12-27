@@ -1,5 +1,6 @@
 <script setup>
 import Frame from '@/Components/Achievements/Frame.vue'
+import RichText from '@/Components/Achievements/RichText.vue'
 import Pager from '@/Components/Pager.vue'
 import { useFilters } from '@/composables/useFilters'
 import { usePublicLang } from '@/composables/usePublicLang'
@@ -27,8 +28,8 @@ watch(closer, (el) => el?.focus())
         </div>
 
         <div v-if="rows.data.length" class="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-            <article v-for="letter in rows.data" :key="letter.id" class="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-[0_3px_14px_rgba(11,31,72,0.07)] transition hover:border-[#e8b949] hover:shadow-[0_14px_34px_rgba(11,31,72,0.18)] dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#e8b949]">
-                <button type="button" class="block aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#e8b949] bg-slate-100 dark:bg-slate-800" :aria-label="`${t('View')}: ${letter.title}`" @click="open = letter">
+            <article v-for="letter in rows.data" :key="letter.id" :class="letter.body ? 'sm:col-span-2 lg:col-span-3' : ''" class="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-[0_3px_14px_rgba(11,31,72,0.07)] transition hover:border-[#e8b949] hover:shadow-[0_14px_34px_rgba(11,31,72,0.18)] dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#e8b949]">
+                <button v-if="letter.file && !letter.body" type="button" class="block aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#e8b949] bg-slate-100 dark:bg-slate-800" :aria-label="`${t('View')}: ${letter.title}`" @click="open = letter">
                     <span v-if="isPdf(letter.file)" class="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0b1f48] to-[#1d448f] text-white">
                         <span class="text-5xl" aria-hidden="true">📄</span>
                         <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-bold ring-1 ring-white/20">PDF</span>
@@ -37,10 +38,11 @@ watch(closer, (el) => el?.focus())
                 </button>
                 <div class="flex flex-1 flex-col gap-1.5 p-4 text-sm text-slate-600 dark:text-slate-300">
                     <h3 class="break-words text-base font-extrabold leading-snug text-[#0b1f48] dark:text-white">{{ letter.title }}</h3>
+                    <RichText v-if="letter.body" :text="letter.body" class="text-[15px] leading-7" />
                     <p v-if="letter.authority" class="break-words">{{ letter.authority }}</p>
                     <p v-if="letter.memo_no" class="break-words text-xs">{{ t('Memo no') }}: <b>{{ letter.memo_no }}</b></p>
                     <p v-if="letter.issued_on" class="text-xs">{{ t('Date of issue') }}: <b>{{ letter.issued_on }}</b></p>
-                    <div class="mt-auto grid grid-cols-2 gap-2 pt-3">
+                    <div v-if="letter.file" class="mt-auto grid grid-cols-2 gap-2 pt-3 sm:max-w-xs">
                         <button type="button" class="rounded-lg bg-[#12306b] px-3 py-2 text-xs font-bold text-white hover:bg-[#1d448f]" @click="open = letter">{{ t('View') }}</button>
                         <a :href="url(letter.file)" download class="rounded-lg border border-slate-200 px-3 py-2 text-center text-xs font-bold text-[#1d448f] hover:border-[#e8b949] dark:border-slate-700 dark:text-[#9dbbf5]">{{ t('Download') }}</a>
                     </div>

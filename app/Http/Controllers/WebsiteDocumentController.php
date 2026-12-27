@@ -7,6 +7,7 @@ use App\Services\Translator;
 use App\Support\Lists;
 use App\Support\Picture;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /** The pages of the website's Information menu, and their screen under Website Management. */
@@ -23,7 +24,7 @@ class WebsiteDocumentController extends Controller
 
         return $query
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('authority', 'like', $like)
-                ->orWhere('memo_no', 'like', $like)->orWhereIn('title', $also)))
+                ->orWhere('memo_no', 'like', $like)->orWhere('body', 'like', $like)->orWhereIn('title', $also)))
             ->orderByDesc('issued_on')->orderByDesc('id');
     }
 
@@ -33,7 +34,7 @@ class WebsiteDocumentController extends Controller
         $search = $this->search($request);
         $page = Lists::page($this->matching(WebsiteDocument::where('kind', $kind)->where('published', true), $search, Translator::sourcesLike($search)), 9);
         $page->through(fn (WebsiteDocument $letter) => [
-            'id' => $letter->id, 'title' => $letter->title, 'authority' => $letter->authority, 'memo_no' => $letter->memo_no,
+            'id' => $letter->id, 'title' => $letter->title, 'body' => $letter->body, 'authority' => $letter->authority, 'memo_no' => $letter->memo_no,
             'issued_on' => $letter->issued_on?->format('d M Y'), 'file' => $letter->file,
         ]);
 
@@ -49,7 +50,8 @@ class WebsiteDocumentController extends Controller
 
         return Inertia::render('WebsiteManagement/Documents', [
             'kind' => $kind,
-            'kinds' => WebsiteDocument::KINDS,
+            'group' => isset(WebsiteDocument::ADMISSION[$kind]) ? 'admission' : 'information',
+            'kinds' => isset(WebsiteDocument::ADMISSION[$kind]) ? WebsiteDocument::ADMISSION : WebsiteDocument::INFORMATION,
             'filters' => $f,
             'rows' => Lists::page($this->matching(WebsiteDocument::where('kind', $kind)
                 ->when($f['status'] !== '', fn ($q) => $q->where('published', $f['status'] === 'live')), $f['search']), 12),
@@ -60,19 +62,30 @@ class WebsiteDocumentController extends Controller
     {
         $d = $request->validate([
             'title' => ['required', 'string', 'max:255'],
+            'body' => ['nullable', 'string', 'max:20000'],
+            'remove_file' => ['nullable', 'boolean'],
             'authority' => ['nullable', 'string', 'max:255'],
             'memo_no' => ['nullable', 'string', 'max:120'],
             'issued_on' => ['nullable', 'date_format:Y-m-d'],
             'published' => ['required', 'boolean'],
-            'attachment' => [$letter->exists ? 'nullable' : 'required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
         ], [
-            'title.required' => 'Write the name of the document.', 'attachment.required' => 'Choose the document as a PDF or a picture.',
+            'title.required' => 'Write the name of the document.', 
             'attachment.mimes' => 'The document must be a PDF or a picture.', 'attachment.max' => 'The document may be at most 25 MB.',
         ]);
 
         $had = $letter->file;
-        unset($d['attachment']);
+        $remove = (bool) ($d['remove_file'] ?? false);
+        unset($d['attachment'], $d['remove_file']);
         $letter->fill($d);
+
+        if (! $request->hasFile('attachment') && ($remove || ! $had) && blank($d['body'] ?? null)) {
+            throw ValidationException::withMessages(['attachment' => 'Write the text, or choose a PDF or a picture.']);
+        }
+
+        if ($remove) {
+            $letter->file = null;
+        }
 
         if ($request->hasFile('attachment')) {
             $letter->file = Picture::store($request->file('attachment'), 'website/documents');

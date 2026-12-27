@@ -10,6 +10,11 @@ use Inertia\Inertia;
 /** The screen where the office writes the "Why Study Here" points of the home page. */
 class StudyReasonController extends Controller
 {
+    public function show()
+    {
+        return Inertia::render('PublicWhyStudy', ['reasons' => StudyReason::forHome()]);
+    }
+
     public function edit()
     {
         return Inertia::render('WebsiteManagement/StudyReasons', [

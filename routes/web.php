@@ -115,6 +115,7 @@ Route::get('/ex-principals', [\App\Http\Controllers\ExPrincipalController::class
 Route::get('/administrators', [\App\Http\Controllers\WebsiteAdministratorController::class, 'show'])->name('administrators');
 Route::get('/{kind}', [\App\Http\Controllers\WebsiteDocumentController::class, 'show'])->whereIn('kind', array_keys(\App\Models\WebsiteDocument::KINDS))->name('information');
 Route::get('/facilities/{kind}', [\App\Http\Controllers\FacilityController::class, 'show'])->whereIn('kind', array_keys(\App\Models\FacilityItem::KINDS))->name('facility');
+Route::get('/why-study-here', [\App\Http\Controllers\StudyReasonController::class, 'show'])->name('why-study-here');
 
 });
 
@@ -237,8 +238,16 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
             Route::delete('/{item}', 'destroy')->whereNumber('item')->name('facilities.destroy');
         });
 
+        Route::redirect('/admission-pages', '/website-management/admission-pages/how-to-apply');
+        Route::controller(\App\Http\Controllers\WebsiteDocumentController::class)->prefix('admission-pages/{kind}')->whereIn('kind', array_keys(\App\Models\WebsiteDocument::ADMISSION))->group(function () {
+            Route::get('/', 'index')->name('admission-pages');
+            Route::post('/', 'store')->name('admission-pages.store');
+            Route::post('/{letter}', 'update')->whereNumber('letter')->name('admission-pages.update');
+            Route::delete('/{letter}', 'destroy')->whereNumber('letter')->name('admission-pages.destroy');
+        });
+
         Route::redirect('/information', '/website-management/information/teaching-permission');
-        Route::controller(\App\Http\Controllers\WebsiteDocumentController::class)->prefix('information/{kind}')->whereIn('kind', array_keys(\App\Models\WebsiteDocument::KINDS))->group(function () {
+        Route::controller(\App\Http\Controllers\WebsiteDocumentController::class)->prefix('information/{kind}')->whereIn('kind', array_keys(\App\Models\WebsiteDocument::INFORMATION))->group(function () {
             Route::get('/', 'index')->name('information');
             Route::post('/', 'store')->name('information.store');
             Route::post('/{letter}', 'update')->whereNumber('letter')->name('information.update');

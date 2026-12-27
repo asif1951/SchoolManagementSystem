@@ -7,8 +7,9 @@ import { toast } from '@/toast'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 
-const props = defineProps({ kind: String, kinds: Object, filters: Object, rows: Object })
-const base = 'website-management.information'
+const props = defineProps({ kind: String, group: String, kinds: Object, filters: Object, rows: Object })
+const base = props.group === 'admission' ? 'website-management.admission-pages' : 'website-management.information'
+const menu = props.group === 'admission' ? 'Admission' : 'Information'
 
 const filters = useFilters(base, props.filters, ['search'], props.kind)
 const filtered = computed(() => Object.values(filters).some((v) => v !== ''))
@@ -16,13 +17,13 @@ const clear = () => Object.keys(filters).forEach((k) => { filters[k] = '' })
 
 const shown = ref(false)
 const editing = ref(null)
-const blank = { title: '', authority: '', memo_no: '', issued_on: '', published: true }
-const form = useForm({ ...blank, attachment: null })
+const blank = { title: '', body: '', authority: '', memo_no: '', issued_on: '', published: true }
+const form = useForm({ ...blank, attachment: null, remove_file: false })
 
 const start = (row = null) => {
     editing.value = row
     form.clearErrors()
-    Object.assign(form, Object.fromEntries(Object.entries(blank).map(([k, v]) => [k, row ? (row[k] ?? '') : v])), { attachment: null })
+    Object.assign(form, Object.fromEntries(Object.entries(blank).map(([k, v]) => [k, row ? (row[k] ?? '') : v])), { attachment: null, remove_file: false })
     shown.value = true
 }
 const close = () => { shown.value = false }
@@ -41,7 +42,7 @@ const save = () => {
 }
 const remove = (row) => window.confirm(`Delete "${row.title}"?`) && router.delete(route(`${base}.destroy`, [props.kind, row.id]), { preserveScroll: true })
 const errors = computed(() => Object.values(form.errors))
-const isPdf = (file) => /\.pdf$/i.test(file)
+const isPdf = (file) => !!file && /\.pdf$/i.test(file)
 const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 </script>
 
@@ -52,13 +53,13 @@ const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB'
             <div class="max-w-[1500px] space-y-4 px-3 py-4 sm:px-6 lg:px-8 lg:py-6">
                 <header class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 dark:text-white">Information Pages</h1>
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Shown on the website under Information → {{ kinds[kind] }}.</p>
+                        <h1 class="text-lg font-bold text-slate-900 dark:text-white">{{ menu }} Pages</h1>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Shown on the website under {{ menu }} → {{ kinds[kind] }}.</p>
                     </div>
                     <a :href="`/${kind}`" target="_blank" rel="noopener" :class="[button, 'inline-flex items-center']">View page</a>
                 </header>
 
-                <nav class="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap" aria-label="Information pages">
+                <nav class="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap" :aria-label="`${menu} pages`">
                     <Link v-for="(name, slug) in kinds" :key="slug" :href="route(base, slug)" :aria-current="slug === kind ? 'page' : undefined" class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition" :class="slug === kind ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-brand-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'">{{ name }}</Link>
                 </nav>
 
@@ -74,10 +75,11 @@ const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB'
 
                 <div v-if="rows.data.length" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                     <article v-for="row in rows.data" :key="row.id" class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                        <a :href="`/storage/${row.file}`" target="_blank" rel="noopener" class="block aspect-[4/3] bg-slate-100 dark:bg-slate-800">
+                        <a v-if="row.file" :href="`/storage/${row.file}`" target="_blank" rel="noopener" class="block aspect-[4/3] bg-slate-100 dark:bg-slate-800">
                             <span v-if="isPdf(row.file)" class="flex h-full items-center justify-center text-4xl" aria-label="PDF file">📄</span>
                             <img v-else :src="`/storage/${row.file}`" :alt="row.title" loading="lazy" decoding="async" class="h-full w-full object-cover object-top">
                         </a>
+                        <span v-if="!row.file" class="flex aspect-[4/3] items-center justify-center bg-slate-100 text-4xl dark:bg-slate-800" aria-hidden="true">📝</span>
                         <div class="flex flex-1 flex-col p-3">
                             <span class="self-start rounded-full px-2.5 py-1 text-xs font-semibold" :class="row.published ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'">{{ row.published ? 'On the website' : 'Draft' }}</span>
                             <h3 class="mt-2 line-clamp-2 break-words text-sm font-semibold text-slate-900 dark:text-white">{{ row.title }}</h3>
@@ -105,24 +107,26 @@ const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB'
                 <div class="space-y-3 overflow-y-auto p-4 text-slate-800 dark:text-slate-200">
                     <ul v-if="errors.length" class="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"><li v-for="e in errors" :key="e">{{ e }}</li></ul>
                     <label class="block"><span :class="label">Name *</span><input v-model="form.title" type="text" maxlength="255" required :placeholder="kinds[kind]" :class="field"></label>
+                    <label class="block"><span :class="label">Text</span><textarea v-model="form.body" rows="6" maxlength="20000" placeholder="Write it here, or add a file below" class="w-full rounded-lg border-slate-300 bg-white text-sm focus:border-brand-600 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950" /><span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">Bold: **like this**. Table: | between the columns, the first row is the heading.</span></label>
                     <label class="block"><span :class="label">Issued by</span><input v-model="form.authority" type="text" maxlength="255" placeholder="Board of Intermediate and Secondary Education" :class="field"></label>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <label><span :class="label">Memo no</span><input v-model="form.memo_no" type="text" maxlength="120" :class="field"></label>
                         <label><span :class="label">Date of issue</span><input v-model="form.issued_on" type="date" :class="field"></label>
                     </div>
                     <div>
-                        <span :class="label">File (PDF or picture){{ editing ? '' : ' *' }}</span>
+                        <span :class="label">File (PDF or picture, optional when the text is written)</span>
                         <label class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 py-4 text-center text-sm dark:border-slate-700">
                             <span class="max-w-full break-all font-semibold">📎 {{ form.attachment?.name || (editing ? 'Choose another file to replace the current one' : 'Choose a file') }}</span>
                             <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="sr-only" @change="pick">
                         </label>
                     </div>
+                    <label v-if="editing?.file && !form.attachment" class="flex items-center gap-2 text-sm"><input v-model="form.remove_file" type="checkbox" class="rounded"> Remove the current file</label>
                     <label class="flex items-center gap-2 text-sm"><input v-model="form.published" type="checkbox" class="rounded"> Publish on the website (untick to keep it as a draft)</label>
                 </div>
                 <footer class="flex items-center justify-end gap-2 border-t border-slate-200 p-3 dark:border-slate-800">
                     <span v-if="form.progress" class="mr-auto text-sm text-slate-500">Uploading {{ form.progress.percentage }}%</span>
                     <button type="button" :class="button" @click="close">Cancel</button>
-                    <button type="submit" :class="primary" :disabled="form.processing || !form.title.trim() || (!editing && !form.attachment)">{{ form.processing ? 'Saving…' : 'Save' }}</button>
+                    <button type="submit" :class="primary" :disabled="form.processing || !form.title.trim()">{{ form.processing ? 'Saving…' : 'Save' }}</button>
                 </footer>
             </form>
         </div>

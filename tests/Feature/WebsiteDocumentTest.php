@@ -22,7 +22,8 @@ class WebsiteDocumentTest extends TestCase
 
         foreach (array_keys(WebsiteDocument::KINDS) as $kind) {
             $this->get("/{$kind}")->assertOk()->assertInertia(fn ($p) => $p->component('PublicDocuments')->where('kind', $kind));
-            $this->actingAs($admin)->get("/website-management/information/{$kind}")->assertOk();
+            $section = isset(WebsiteDocument::ADMISSION[$kind]) ? 'admission-pages' : 'information';
+            $this->actingAs($admin)->get("/website-management/{$section}/{$kind}")->assertOk();
         }
     }
 
@@ -60,5 +61,16 @@ class WebsiteDocumentTest extends TestCase
 
         $this->actingAs($teacher)->get(self::URL)->assertForbidden();
         $this->actingAs($teacher)->post(self::URL, ['title' => 'x'])->assertForbidden();
+    }
+
+    public function test_an_admission_page_can_be_written_without_a_file(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $url = '/website-management/admission-pages/how-to-apply';
+
+        $this->actingAs($admin)->post($url, ['title' => 'Steps', 'body' => 'Fill in the form.', 'published' => true])->assertSessionHasNoErrors();
+        $this->get('/how-to-apply')->assertInertia(fn ($p) => $p->where('rows.data.0.body', 'Fill in the form.')->where('rows.data.0.file', null));
+        $this->actingAs($admin)->get($url)->assertInertia(fn ($p) => $p->where('group', 'admission')->where('rows.total', 1));
+        $this->get('/why-study-here')->assertOk()->assertInertia(fn ($p) => $p->component('PublicWhyStudy')->has('reasons', 3));
     }
 }
