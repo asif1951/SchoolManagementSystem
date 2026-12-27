@@ -475,7 +475,9 @@ watch(openSections, (value) => {
     }
 }, { deep: true });
 
-const activeSection = (menuName) => navigation.find((item) => item.name === menuName)?.children?.find((child) => child.name === activeMenu.value)?.section ?? null;
+const activeSection = (menuName) => (activeParent.value === menuName
+    ? navigation.find((item) => item.name === menuName)?.children?.find((child) => child.name === activeMenu.value)?.section ?? null
+    : null);
 
 const toggleSection = (menuName, section) => {
     openSections.value[menuName] = openSections.value[menuName] === section ? null : section;
@@ -526,7 +528,9 @@ const currentRoute = computed(() => {
     return url;
 });
 
+// a page's name is not unique (both libraries have a Dashboard and Reports), so the menu it sits in is kept too
 const activeMenu = ref('Dashboard');
+const activeParent = ref(null);
 
 const normalizePath = (path) => {
     const clean = (path || '').split('?')[0].split('#')[0].replace(/\/+$/, '');
@@ -557,6 +561,7 @@ const updateActiveMenu = () => {
 
     if (match) {
         activeMenu.value = match.name;
+        activeParent.value = match.parent;
         if (match.parent) {
             expandedMenus.value[match.parent] = true;
 
@@ -574,11 +579,15 @@ watch(currentRoute, () => {
 }, { immediate: true });
 
 const isParentActive = (item) => {
-    return !!(item.children && item.children.some(child => activeMenu.value === child.name));
+    return activeParent.value === item.name;
+};
+
+const isChildActive = (parent, child) => {
+    return activeParent.value === parent.name && activeMenu.value === child.name;
 };
 
 const isLeafActive = (item) => {
-    return activeMenu.value === item.name && !item.children;
+    return !activeParent.value && activeMenu.value === item.name && !item.children;
 };
 
 // A page is fetched as soon as its menu entry is pointed at (or touched), so the click opens it at once. The copy is
@@ -641,16 +650,17 @@ const openFirstMatch = () => {
         router.visit(target.route);
     }
 };
-const picked = (item) => {
+const picked = (item, parent = null) => {
     activeMenu.value = item.name;
+    activeParent.value = parent;
     menuQuery.value = '';
     showingNavigationDropdown.value = false;
 };
 
 const crumb = computed(() => {
-    const parent = navigation.find((item) => item.name === activeMenu.value || item.children?.some((c) => c.name === activeMenu.value));
-    if (!parent) return 'Administration';
-    return parent.name === activeMenu.value ? (MENU_ORDER[menuPlace(parent.name)]?.group || 'Administration') : parent.name;
+    if (activeParent.value) return activeParent.value;
+
+    return MENU_ORDER[menuPlace(activeMenu.value)]?.group || 'Administration';
 });
 
 const initial = computed(() => user.value?.name?.charAt(0)?.toUpperCase() ?? 'U');
@@ -728,10 +738,10 @@ onBeforeUnmount(() => document.documentElement.classList.remove('admin'));
                                 <Link
                                     v-show="!child.section || openSections[item.name] === child.section"
                                     :href="child.route"
-                                    :aria-current="activeMenu === child.name ? 'page' : undefined"
+                                    :aria-current="isChildActive(item, child) ? 'page' : undefined"
                                     class="block truncate rounded-lg px-3 py-1.5 text-[13px] transition-colors"
-                                    :class="activeMenu === child.name ? 'admin-active font-semibold text-white' : 'text-indigo-100/65 hover:bg-white/5 hover:text-white'"
-                                    @click="picked(child)"
+                                    :class="isChildActive(item, child) ? 'admin-active font-semibold text-white' : 'text-indigo-100/65 hover:bg-white/5 hover:text-white'"
+                                    @click="picked(child, item.name)"
                                     @mouseenter="warm(child)"
                                     @mouseleave="cool"
                                     @touchstart.passive="warm(child, 0)"
