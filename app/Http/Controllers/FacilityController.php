@@ -50,7 +50,9 @@ class FacilityController extends Controller
             'kinds' => FacilityItem::KINDS,
             'filters' => $f,
             'rows' => Lists::page($this->matching(FacilityItem::where('kind', $kind)
-                ->when($f['status'] !== '', fn ($q) => $q->where('published', $f['status'] === 'live')), $f['search']), 12),
+                ->when($f['status'] !== '', fn ($q) => $q->where('published', $f['status'] === 'live')), $f['search']), 12)
+                // an entry without pictures has none stored: the screen counts them, so it is given an empty list
+                ->through(fn (FacilityItem $item) => array_merge($item->toArray(), ['photos' => $item->photos ?? []])),
             'maxPhotos' => self::MAX_PHOTOS,
         ]);
     }

@@ -38,6 +38,10 @@ class FacilityPagesTest extends TestCase
         $this->get('/facilities/ict-lab')->assertInertia(fn ($p) => $p->where('rows.total', 1));
         $this->get('/facilities/hostel')->assertInertia(fn ($p) => $p->where('rows.total', 0));
 
+        // an entry without pictures still gives the screen a list of them
+        FacilityItem::create(['kind' => 'transport', 'title' => 'Bus', 'published' => true]);
+        $this->actingAs($admin)->get('/website-management/facilities/transport')->assertInertia(fn ($p) => $p->where('rows.data.0.photos', []));
+
         // not reachable through another page's address
         $this->actingAs($admin)->delete("/website-management/facilities/hostel/{$item->id}")->assertNotFound();
 
