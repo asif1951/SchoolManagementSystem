@@ -29,7 +29,7 @@ watch(closer, (el) => el?.focus())
 
         <div v-if="rows.data.length" class="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             <article v-for="letter in rows.data" :key="letter.id" :class="letter.body ? 'sm:col-span-2 lg:col-span-3' : ''" class="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-[0_3px_14px_rgba(11,31,72,0.07)] transition hover:border-[#e8b949] hover:shadow-[0_14px_34px_rgba(11,31,72,0.18)] dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#e8b949]">
-                <button v-if="letter.file && !letter.body" type="button" class="block aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#e8b949] bg-slate-100 dark:bg-slate-800" :aria-label="`${t('View')}: ${letter.title}`" @click="open = letter">
+                <button v-if="letter.file" type="button" :class="letter.body ? 'sm:max-w-sm' : ''" class="block aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#e8b949] bg-slate-100 dark:bg-slate-800" :aria-label="`${t('View')}: ${letter.title}`" @click="open = letter">
                     <span v-if="isPdf(letter.file)" class="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0b1f48] to-[#1d448f] text-white">
                         <span class="text-5xl" aria-hidden="true">📄</span>
                         <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-bold ring-1 ring-white/20">PDF</span>
