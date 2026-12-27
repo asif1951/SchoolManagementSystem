@@ -8,6 +8,7 @@ const stored = typeof window !== 'undefined' ? window.localStorage.getItem('publ
 const lang = ref(stored === 'bn' ? 'bn' : 'en')
 
 const bn = {
+    'Search...': 'খুঁজুন...', 'Nothing found.': 'কিছু পাওয়া যায়নি।',
     // the Information pages
     'Search documents...': 'নথি খুঁজুন...', 'View': 'দেখুন', 'Memo no': 'স্মারক নং', 'Date of issue': 'ইস্যুর তারিখ', 'Open in new tab': 'নতুন ট্যাবে খুলুন',
     'No document found.': 'কোনো নথি পাওয়া যায়নি।', 'Nothing has been published yet.': 'এখনো কিছু প্রকাশিত হয়নি।',

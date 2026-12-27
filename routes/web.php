@@ -114,6 +114,7 @@ Route::get('/ex-governing-body', [\App\Http\Controllers\ExGoverningMemberControl
 Route::get('/ex-principals', [\App\Http\Controllers\ExPrincipalController::class, 'show'])->name('ex-principals');
 Route::get('/administrators', [\App\Http\Controllers\WebsiteAdministratorController::class, 'show'])->name('administrators');
 Route::get('/{kind}', [\App\Http\Controllers\WebsiteDocumentController::class, 'show'])->whereIn('kind', array_keys(\App\Models\WebsiteDocument::KINDS))->name('information');
+Route::get('/facilities/{kind}', [\App\Http\Controllers\FacilityController::class, 'show'])->whereIn('kind', array_keys(\App\Models\FacilityItem::KINDS))->name('facility');
 
 });
 
@@ -227,6 +228,14 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
             Route::post("/{$list}/{person}", [$controller, 'update'])->whereNumber('person')->name("{$list}.update");
             Route::delete("/{$list}/{person}", [$controller, 'destroy'])->whereNumber('person')->name("{$list}.destroy");
         }
+
+        Route::redirect('/facilities', '/website-management/facilities/playground');
+        Route::controller(\App\Http\Controllers\FacilityController::class)->prefix('facilities/{kind}')->whereIn('kind', array_keys(\App\Models\FacilityItem::KINDS))->group(function () {
+            Route::get('/', 'index')->name('facilities');
+            Route::post('/', 'store')->name('facilities.store');
+            Route::post('/{item}', 'update')->whereNumber('item')->name('facilities.update');
+            Route::delete('/{item}', 'destroy')->whereNumber('item')->name('facilities.destroy');
+        });
 
         Route::redirect('/information', '/website-management/information/teaching-permission');
         Route::controller(\App\Http\Controllers\WebsiteDocumentController::class)->prefix('information/{kind}')->whereIn('kind', array_keys(\App\Models\WebsiteDocument::KINDS))->group(function () {

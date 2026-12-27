@@ -73,6 +73,7 @@ final class Translator
             \App\Models\Subject::class => [[], ['name']],
             \App\Models\JobCircular::class => [['published' => true], ['title', 'department', 'age_limit', 'experience', 'salary', 'location', 'fee', 'interview', 'education', 'responsibilities', 'requirements', 'how_to_apply']],
             \App\Models\WebsiteDocument::class => [['published' => true], ['title', 'authority']],
+            \App\Models\FacilityItem::class => [['published' => true], ['title', 'body']],
         ];
     }
 
