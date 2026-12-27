@@ -2,13 +2,13 @@
 import { router } from '@inertiajs/vue3'
 import { onBeforeUnmount, reactive, watch } from 'vue'
 
-export function useFilters(name, initial, typed = ['search']) {
+export function useFilters(name, initial, typed = ['search'], params = undefined) {
     const filters = reactive({ ...initial })
     let timer = null
     const load = () => {
         clearTimeout(timer)
         const query = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== '' && v !== null))
-        router.get(window.route(name), query, { preserveState: true, preserveScroll: true, replace: true })
+        router.get(window.route(name, params), query, { preserveState: true, preserveScroll: true, replace: true })
     }
     for (const key of Object.keys(initial)) {
         watch(() => filters[key], () => {

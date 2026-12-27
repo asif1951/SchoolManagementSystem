@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\RecognitionLetter;
+use App\Models\WebsiteDocument;
 use App\Services\Translator;
 use App\Support\Lists;
 use App\Support\Picture;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-/** Information → Teaching Permission & Recognition Letter, and its screen under Website Management. */
-class RecognitionLetterController extends Controller
+/** The pages of the website's Information menu, and their screen under Website Management. */
+class WebsiteDocumentController extends Controller
 {
     private function search(Request $request): string
     {
@@ -27,34 +27,36 @@ class RecognitionLetterController extends Controller
             ->orderByDesc('issued_on')->orderByDesc('id');
     }
 
-    /** the public page */
-    public function show(Request $request)
+    /** a public page */
+    public function show(Request $request, string $kind)
     {
         $search = $this->search($request);
-        $page = Lists::page($this->matching(RecognitionLetter::where('published', true), $search, Translator::sourcesLike($search)), 9);
-        $page->through(fn (RecognitionLetter $letter) => [
+        $page = Lists::page($this->matching(WebsiteDocument::where('kind', $kind)->where('published', true), $search, Translator::sourcesLike($search)), 9);
+        $page->through(fn (WebsiteDocument $letter) => [
             'id' => $letter->id, 'title' => $letter->title, 'authority' => $letter->authority, 'memo_no' => $letter->memo_no,
             'issued_on' => $letter->issued_on?->format('d M Y'), 'file' => $letter->file,
         ]);
 
-        return Inertia::render('PublicRecognition', ['filters' => ['search' => $search], 'rows' => $page]);
+        return Inertia::render('PublicDocuments', ['kind' => $kind, 'heading' => WebsiteDocument::KINDS[$kind], 'filters' => ['search' => $search], 'rows' => $page]);
     }
 
-    public function index(Request $request)
+    public function index(Request $request, string $kind)
     {
         $f = [
             'search' => $this->search($request),
             'status' => in_array($request->input('status'), ['live', 'draft'], true) ? $request->input('status') : '',
         ];
 
-        return Inertia::render('WebsiteManagement/RecognitionLetters', [
+        return Inertia::render('WebsiteManagement/Documents', [
+            'kind' => $kind,
+            'kinds' => WebsiteDocument::KINDS,
             'filters' => $f,
-            'rows' => Lists::page($this->matching(RecognitionLetter::query()
+            'rows' => Lists::page($this->matching(WebsiteDocument::where('kind', $kind)
                 ->when($f['status'] !== '', fn ($q) => $q->where('published', $f['status'] === 'live')), $f['search']), 12),
         ]);
     }
 
-    private function save(Request $request, RecognitionLetter $letter): void
+    private function save(Request $request, WebsiteDocument $letter): void
     {
         $d = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -64,8 +66,8 @@ class RecognitionLetterController extends Controller
             'published' => ['required', 'boolean'],
             'attachment' => [$letter->exists ? 'nullable' : 'required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:25600'],
         ], [
-            'title.required' => 'Write the name of the letter.', 'attachment.required' => 'Choose the letter as a PDF or a picture.',
-            'attachment.mimes' => 'The letter must be a PDF or a picture.', 'attachment.max' => 'The letter may be at most 25 MB.',
+            'title.required' => 'Write the name of the document.', 'attachment.required' => 'Choose the document as a PDF or a picture.',
+            'attachment.mimes' => 'The document must be a PDF or a picture.', 'attachment.max' => 'The document may be at most 25 MB.',
         ]);
 
         $had = $letter->file;
@@ -73,7 +75,7 @@ class RecognitionLetterController extends Controller
         $letter->fill($d);
 
         if ($request->hasFile('attachment')) {
-            $letter->file = Picture::store($request->file('attachment'), 'website/recognition');
+            $letter->file = Picture::store($request->file('attachment'), 'website/documents');
         }
 
         $letter->save();
@@ -83,26 +85,26 @@ class RecognitionLetterController extends Controller
         }
     }
 
-    public function store(Request $request)
+    public function store(Request $request, string $kind)
     {
-        $this->save($request, new RecognitionLetter);
+        $this->save($request, new WebsiteDocument(['kind' => $kind]));
 
-        return back()->with('success', 'The letter was added.');
+        return back()->with('success', 'The document was added.');
     }
 
-    public function update(Request $request, int $letter)
+    public function update(Request $request, string $kind, int $letter)
     {
-        $this->save($request, RecognitionLetter::findOrFail($letter));
+        $this->save($request, WebsiteDocument::where('kind', $kind)->findOrFail($letter));
 
-        return back()->with('success', 'The letter was saved.');
+        return back()->with('success', 'The document was saved.');
     }
 
-    public function destroy(int $letter)
+    public function destroy(string $kind, int $letter)
     {
-        $letter = RecognitionLetter::findOrFail($letter);
+        $letter = WebsiteDocument::where('kind', $kind)->findOrFail($letter);
         $letter->delete();
         Picture::delete($letter->file);
 
-        return back()->with('success', 'The letter was deleted.');
+        return back()->with('success', 'The document was deleted.');
     }
 }

@@ -4,13 +4,13 @@ import { useFilters } from '@/composables/useFilters'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { button, empty, field, label, panel, primary } from '@/lib/ui'
 import { toast } from '@/toast'
-import { Head, router, useForm } from '@inertiajs/vue3'
+import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 
-const props = defineProps({ filters: Object, rows: Object })
-const base = 'website-management.recognition'
+const props = defineProps({ kind: String, kinds: Object, filters: Object, rows: Object })
+const base = 'website-management.information'
 
-const filters = useFilters(base, props.filters)
+const filters = useFilters(base, props.filters, ['search'], props.kind)
 const filtered = computed(() => Object.values(filters).some((v) => v !== ''))
 const clear = () => Object.keys(filters).forEach((k) => { filters[k] = '' })
 
@@ -31,40 +31,44 @@ const pick = (event) => {
     const file = event.target.files[0]
     event.target.value = ''
     if (!file) return
-    if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name)) return toast('The letter must be a PDF or a picture.', 'error')
+    if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name)) return toast('The document must be a PDF or a picture.', 'error')
     form.attachment = file
 }
 
 const save = () => {
-    const url = editing.value ? route(`${base}.update`, editing.value.id) : route(`${base}.store`)
+    const url = editing.value ? route(`${base}.update`, [props.kind, editing.value.id]) : route(`${base}.store`, props.kind)
     form.post(url, { forceFormData: true, preserveScroll: true, preserveState: true, onSuccess: close })
 }
-const remove = (row) => window.confirm(`Delete "${row.title}"?`) && router.delete(route(`${base}.destroy`, row.id), { preserveScroll: true })
+const remove = (row) => window.confirm(`Delete "${row.title}"?`) && router.delete(route(`${base}.destroy`, [props.kind, row.id]), { preserveScroll: true })
 const errors = computed(() => Object.values(form.errors))
 const isPdf = (file) => /\.pdf$/i.test(file)
 const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 </script>
 
 <template>
-    <Head title="Permission & Recognition" />
+    <Head :title="kinds[kind]" />
     <AuthenticatedLayout>
         <div class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-200">
             <div class="max-w-[1500px] space-y-4 px-3 py-4 sm:px-6 lg:px-8 lg:py-6">
                 <header class="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h1 class="text-lg font-bold text-slate-900 dark:text-white">Teaching Permission &amp; Recognition Letter</h1>
-                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Shown on the website under Information → Teaching Permission &amp; Recognition Letter.</p>
+                        <h1 class="text-lg font-bold text-slate-900 dark:text-white">Information Pages</h1>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Shown on the website under Information → {{ kinds[kind] }}.</p>
                     </div>
-                    <a href="/teaching-permission" target="_blank" rel="noopener" :class="[button, 'inline-flex items-center']">View page</a>
+                    <a :href="`/${kind}`" target="_blank" rel="noopener" :class="[button, 'inline-flex items-center']">View page</a>
                 </header>
+
+                <nav class="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap" aria-label="Information pages">
+                    <Link v-for="(name, slug) in kinds" :key="slug" :href="route(base, slug)" :aria-current="slug === kind ? 'page' : undefined" class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition" :class="slug === kind ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-brand-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'">{{ name }}</Link>
+                </nav>
 
                 <section :class="panel">
                     <div class="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_auto_auto]">
-                        <label class="col-span-2 lg:col-span-1"><span :class="label">Search</span><input v-model="filters.search" type="search" maxlength="100" placeholder="Name, authority or memo no…" :class="field"></label>
+                        <label class="col-span-2 lg:col-span-1"><span :class="label">Search</span><input v-model="filters.search" type="search" maxlength="100" placeholder="Name, issued by or memo no…" :class="field"></label>
                         <label class="col-span-2 lg:col-span-1"><span :class="label">Status</span>
                             <select v-model="filters.status" :class="field"><option value="">All</option><option value="live">On the website</option><option value="draft">Draft</option></select></label>
                         <div class="flex items-end"><button type="button" :class="[button, 'w-full whitespace-nowrap']" :disabled="!filtered" @click="clear">Clear filters</button></div>
-                        <div class="flex items-end"><button type="button" :class="[primary, 'w-full whitespace-nowrap']" @click="start()">+ New letter</button></div>
+                        <div class="flex items-end"><button type="button" :class="[primary, 'w-full whitespace-nowrap']" @click="start()">+ New document</button></div>
                     </div>
                 </section>
 
@@ -86,7 +90,7 @@ const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB'
                         </div>
                     </article>
                 </div>
-                <p v-else :class="empty">{{ filtered ? 'Nothing matches these filters.' : 'No letter yet. Press “New letter” to add the first one.' }}</p>
+                <p v-else :class="empty">{{ filtered ? 'Nothing matches these filters.' : 'Nothing here yet. Press “New document” to add the first one.' }}</p>
 
                 <Pager :page="rows" />
             </div>
@@ -95,19 +99,19 @@ const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB'
         <div v-if="shown" class="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 sm:items-center sm:p-4" role="dialog" aria-modal="true" @keydown.esc="close">
             <form class="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl dark:bg-slate-900" @submit.prevent="save">
                 <header class="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-                    <h2 class="font-semibold text-slate-900 dark:text-white">{{ editing ? 'Edit letter' : 'New letter' }}</h2>
+                    <h2 class="font-semibold text-slate-900 dark:text-white">{{ editing ? 'Edit document' : 'New document' }}</h2>
                     <button type="button" class="h-8 w-8 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close" @click="close">✕</button>
                 </header>
                 <div class="space-y-3 overflow-y-auto p-4 text-slate-800 dark:text-slate-200">
                     <ul v-if="errors.length" class="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"><li v-for="e in errors" :key="e">{{ e }}</li></ul>
-                    <label class="block"><span :class="label">Name of the letter *</span><input v-model="form.title" type="text" maxlength="255" required placeholder="Recognition letter (Class 6–8)" :class="field"></label>
+                    <label class="block"><span :class="label">Name *</span><input v-model="form.title" type="text" maxlength="255" required :placeholder="kinds[kind]" :class="field"></label>
                     <label class="block"><span :class="label">Issued by</span><input v-model="form.authority" type="text" maxlength="255" placeholder="Board of Intermediate and Secondary Education" :class="field"></label>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <label><span :class="label">Memo no</span><input v-model="form.memo_no" type="text" maxlength="120" :class="field"></label>
                         <label><span :class="label">Date of issue</span><input v-model="form.issued_on" type="date" :class="field"></label>
                     </div>
                     <div>
-                        <span :class="label">Letter (PDF or picture){{ editing ? '' : ' *' }}</span>
+                        <span :class="label">File (PDF or picture){{ editing ? '' : ' *' }}</span>
                         <label class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 px-4 py-4 text-center text-sm dark:border-slate-700">
                             <span class="max-w-full break-all font-semibold">📎 {{ form.attachment?.name || (editing ? 'Choose another file to replace the current one' : 'Choose a file') }}</span>
                             <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="sr-only" @change="pick">

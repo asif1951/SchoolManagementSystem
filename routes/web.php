@@ -113,7 +113,7 @@ Route::get('/governing-body', [\App\Http\Controllers\GoverningMemberController::
 Route::get('/ex-governing-body', [\App\Http\Controllers\ExGoverningMemberController::class, 'show'])->name('ex-governing-body');
 Route::get('/ex-principals', [\App\Http\Controllers\ExPrincipalController::class, 'show'])->name('ex-principals');
 Route::get('/administrators', [\App\Http\Controllers\WebsiteAdministratorController::class, 'show'])->name('administrators');
-Route::get('/teaching-permission', [\App\Http\Controllers\RecognitionLetterController::class, 'show'])->name('recognition');
+Route::get('/{kind}', [\App\Http\Controllers\WebsiteDocumentController::class, 'show'])->whereIn('kind', array_keys(\App\Models\WebsiteDocument::KINDS))->name('information');
 
 });
 
@@ -228,11 +228,12 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
             Route::delete("/{$list}/{person}", [$controller, 'destroy'])->whereNumber('person')->name("{$list}.destroy");
         }
 
-        Route::controller(\App\Http\Controllers\RecognitionLetterController::class)->group(function () {
-            Route::get('/teaching-permission', 'index')->name('recognition');
-            Route::post('/teaching-permission', 'store')->name('recognition.store');
-            Route::post('/teaching-permission/{letter}', 'update')->whereNumber('letter')->name('recognition.update');
-            Route::delete('/teaching-permission/{letter}', 'destroy')->whereNumber('letter')->name('recognition.destroy');
+        Route::redirect('/information', '/website-management/information/teaching-permission');
+        Route::controller(\App\Http\Controllers\WebsiteDocumentController::class)->prefix('information/{kind}')->whereIn('kind', array_keys(\App\Models\WebsiteDocument::KINDS))->group(function () {
+            Route::get('/', 'index')->name('information');
+            Route::post('/', 'store')->name('information.store');
+            Route::post('/{letter}', 'update')->whereNumber('letter')->name('information.update');
+            Route::delete('/{letter}', 'destroy')->whereNumber('letter')->name('information.destroy');
         });
 
         Route::controller(\App\Http\Controllers\JobCircularController::class)->group(function () {

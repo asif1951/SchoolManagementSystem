@@ -5,10 +5,10 @@ import { useFilters } from '@/composables/useFilters'
 import { usePublicLang } from '@/composables/usePublicLang'
 import { ref, watch } from 'vue'
 
-const props = defineProps({ filters: Object, rows: Object })
+const props = defineProps({ kind: String, heading: String, filters: Object, rows: Object })
 
 const { t } = usePublicLang()
-const filters = useFilters('recognition', props.filters)
+const filters = useFilters('information', props.filters, ['search'], props.kind)
 
 const isPdf = (file) => /\.pdf$/i.test(file)
 const url = (file) => `/storage/${file}`
@@ -21,14 +21,14 @@ watch(closer, (el) => el?.focus())
 </script>
 
 <template>
-    <Frame :title="t('Teaching Permission & Recognition Letter')" :heading="t('Teaching Permission & Recognition Letter')" href="/teaching-permission">
+    <Frame :title="t(heading)" :heading="t(heading)" :href="`/${kind}`">
         <div v-if="rows.total || filters.search" class="mb-5 flex justify-end">
-            <input v-model="filters.search" type="search" maxlength="100" :placeholder="t('Search letters...')" :aria-label="t('Search letters...')" class="h-10 w-full rounded-lg border-slate-300 bg-white py-0 text-sm focus:border-[#12306b] focus:ring-[#12306b] sm:w-80 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+            <input v-model="filters.search" type="search" maxlength="100" :placeholder="t('Search documents...')" :aria-label="t('Search documents...')" class="h-10 w-full rounded-lg border-slate-300 bg-white py-0 text-sm focus:border-[#12306b] focus:ring-[#12306b] sm:w-80 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
         </div>
 
         <div v-if="rows.data.length" class="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             <article v-for="letter in rows.data" :key="letter.id" class="flex min-w-0 flex-col overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-[0_3px_14px_rgba(11,31,72,0.07)] transition hover:border-[#e8b949] hover:shadow-[0_14px_34px_rgba(11,31,72,0.18)] dark:border-slate-800 dark:bg-slate-900 dark:hover:border-[#e8b949]">
-                <button type="button" class="block aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#e8b949] bg-slate-100 dark:bg-slate-800" :aria-label="`${t('View letter')}: ${letter.title}`" @click="open = letter">
+                <button type="button" class="block aspect-[4/3] w-full overflow-hidden border-b-[3px] border-[#e8b949] bg-slate-100 dark:bg-slate-800" :aria-label="`${t('View')}: ${letter.title}`" @click="open = letter">
                     <span v-if="isPdf(letter.file)" class="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0b1f48] to-[#1d448f] text-white">
                         <span class="text-5xl" aria-hidden="true">📄</span>
                         <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-bold ring-1 ring-white/20">PDF</span>
@@ -41,7 +41,7 @@ watch(closer, (el) => el?.focus())
                     <p v-if="letter.memo_no" class="break-words text-xs">{{ t('Memo no') }}: <b>{{ letter.memo_no }}</b></p>
                     <p v-if="letter.issued_on" class="text-xs">{{ t('Date of issue') }}: <b>{{ letter.issued_on }}</b></p>
                     <div class="mt-auto grid grid-cols-2 gap-2 pt-3">
-                        <button type="button" class="rounded-lg bg-[#12306b] px-3 py-2 text-xs font-bold text-white hover:bg-[#1d448f]" @click="open = letter">{{ t('View letter') }}</button>
+                        <button type="button" class="rounded-lg bg-[#12306b] px-3 py-2 text-xs font-bold text-white hover:bg-[#1d448f]" @click="open = letter">{{ t('View') }}</button>
                         <a :href="url(letter.file)" download class="rounded-lg border border-slate-200 px-3 py-2 text-center text-xs font-bold text-[#1d448f] hover:border-[#e8b949] dark:border-slate-700 dark:text-[#9dbbf5]">{{ t('Download') }}</a>
                     </div>
                 </div>
@@ -49,7 +49,7 @@ watch(closer, (el) => el?.focus())
         </div>
         <div v-else class="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
             <p class="text-4xl" aria-hidden="true">📄</p>
-            <p class="mt-3 text-sm text-slate-500">{{ t(filters.search ? 'No letter found.' : 'No letter has been published yet.') }}</p>
+            <p class="mt-3 text-sm text-slate-500">{{ t(filters.search ? 'No document found.' : 'Nothing has been published yet.') }}</p>
         </div>
 
         <Pager :page="rows" />

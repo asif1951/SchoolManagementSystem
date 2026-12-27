@@ -352,7 +352,7 @@ const navigation = [
             { name: 'Ex Governing Body', icon: 'about-school', route: '/website-management/ex-governing-body' },
             { name: 'Our Ex Principals', icon: 'about-school', route: '/website-management/ex-principals' },
             { name: 'Administrators', icon: 'about-school', route: '/website-management/administrators' },
-            { name: 'Permission & Recognition', icon: 'about-school', route: '/website-management/teaching-permission' },
+            { name: 'Information Pages', icon: 'about-school', route: '/website-management/information' },
             { name: 'Job Circular', icon: 'about-school', route: '/website-management/job-circulars' },
             { name: 'Chairman', icon: 'about-school', route: '/website-management/chairman' },
             { name: 'Principal', icon: 'about-school', route: '/website-management/principal' },

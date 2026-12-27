@@ -8,9 +8,9 @@ const stored = typeof window !== 'undefined' ? window.localStorage.getItem('publ
 const lang = ref(stored === 'bn' ? 'bn' : 'en')
 
 const bn = {
-    // teaching permission and recognition letters
-    'Search letters...': 'পত্র খুঁজুন...', 'View letter': 'পত্র দেখুন', 'Memo no': 'স্মারক নং', 'Date of issue': 'ইস্যুর তারিখ', 'Open in new tab': 'নতুন ট্যাবে খুলুন',
-    'No letter found.': 'কোনো পত্র পাওয়া যায়নি।', 'No letter has been published yet.': 'এখনো কোনো পত্র প্রকাশিত হয়নি।',
+    // the Information pages
+    'Search documents...': 'নথি খুঁজুন...', 'View': 'দেখুন', 'Memo no': 'স্মারক নং', 'Date of issue': 'ইস্যুর তারিখ', 'Open in new tab': 'নতুন ট্যাবে খুলুন',
+    'No document found.': 'কোনো নথি পাওয়া যায়নি।', 'Nothing has been published yet.': 'এখনো কিছু প্রকাশিত হয়নি।',
     // header
     'EIIN': 'ইআইআইএন', 'Institution Code': 'প্রতিষ্ঠান কোড', 'Estd': 'স্থাপিত', 'Online Admission': 'অনলাইন ভর্তি',
     'Login': 'লগইন', 'Register': 'রেজিস্টার', 'Logout': 'লগআউট', 'Dashboard': 'ড্যাশবোর্ড', 'Profile': 'প্রোফাইল', 'Menu': 'মেনু',
