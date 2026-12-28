@@ -148,6 +148,8 @@ class PublicAcademicController extends Controller
             'filters' => ['year' => $year, 'search' => $search],
             'years' => $years,
             'rows' => (new LengthAwarePaginator($found->forPage($page, $perPage)->values(), $found->count(), $perPage, $page, ['path' => $request->url()]))->withQueryString(),
+            // the whole list, sent only when a visitor downloads or prints it
+            'all' => Inertia::optional(fn () => $found),
             // the days of the week with no school
             'weekly' => array_values(array_map(fn ($d) => $d['en'], array_diff_key(RoutineService::DAYS, array_flip($calendar->weekdays())))),
         ]);

@@ -1,9 +1,8 @@
 <script setup>
 import Frame from '@/Components/Achievements/Frame.vue'
+import PaperButtons from '@/Components/Website/PaperButtons.vue'
 import { usePublicLang } from '@/composables/usePublicLang'
-import { toast } from '@/toast'
 import { router, usePage } from '@inertiajs/vue3'
-import { ref } from 'vue'
 
 const props = defineProps({ filters: Object, years: Array, classes: Array, routine: Object })
 
@@ -13,22 +12,8 @@ const go = (change) => router.get(route('class-schedule'), { ...props.filters, .
 const control = 'h-10 w-full rounded-lg border-slate-300 bg-slate-50 py-0 text-sm focus:border-[#12306b] focus:ring-[#12306b] dark:border-slate-700 dark:bg-slate-950'
 const cell = (day, period) => props.routine.cells[`${day.id}-${period.id}`]
 
-// the sheet is made in the browser; its code is fetched only when a button is pressed
 const page = usePage()
-const busy = ref(false)
-const paper = async (action) => {
-    if (busy.value) return
-    busy.value = true
-    try {
-        const make = await import('@/lib/schedulePdf')
-        await make[action](props.routine, props.filters.year, page.props.school, t, num)
-    } catch {
-        toast(t('Could not make the file. Please try again.'), 'error')
-    } finally {
-        busy.value = false
-    }
-}
-const act = 'inline-flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-bold transition disabled:opacity-60 sm:flex-none'
+const make = (paper) => paper.scheduleSheet({ school: page.props.school, title: `${t('Class Schedule')} ${num(props.filters.year)}`, routine: props.routine, t, num })
 </script>
 
 <template>
@@ -49,10 +34,7 @@ const act = 'inline-flex h-10 flex-1 items-center justify-center gap-2 whitespac
                         <h2 class="break-words text-lg font-extrabold">{{ routine.name }}</h2>
                         <p v-if="routine.shift_name || routine.medium_name" class="text-xs font-semibold text-[#e8b949]">{{ [routine.shift_name, routine.medium_name].filter(Boolean).join(' · ') }}</p>
                     </div>
-                    <div class="flex shrink-0 gap-2">
-                        <button type="button" :disabled="busy" :class="[act, 'bg-[#e8b949] text-[#0b1f48] hover:bg-[#f2cb68]']" @click="paper('downloadSchedule')"><span aria-hidden="true">⬇️</span> {{ t('Download PDF') }}</button>
-                        <button type="button" :disabled="busy" :class="[act, 'bg-white/15 ring-1 ring-inset ring-white/30 hover:bg-white/25']" @click="paper('printSchedule')"><span aria-hidden="true">🖨️</span> {{ t('Print') }}</button>
-                    </div>
+                    <PaperButtons on-dark :make="make" :name="`class-routine-${routine.name}-${filters.year}`" />
                 </header>
 
                 <!-- a wide screen: the week as a table -->

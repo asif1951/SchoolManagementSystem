@@ -1,7 +1,9 @@
 <script setup>
 import Frame from '@/Components/Achievements/Frame.vue'
+import PaperButtons from '@/Components/Website/PaperButtons.vue'
 import { usePublicLang } from '@/composables/usePublicLang'
-import { router } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
+import { computed } from 'vue'
 
 const props = defineProps({ filters: Object, years: Array, classes: Array, subjects: Array, chapters: Array })
 
@@ -9,6 +11,14 @@ const { t, num } = usePublicLang()
 // the server answers with what it could show, so the controls always follow its answer
 const go = (change) => router.get(route('syllabus'), { ...props.filters, ...change }, { preserveState: true, preserveScroll: true, replace: true })
 const control = 'h-10 w-full rounded-lg border-slate-300 bg-slate-50 py-0 text-sm focus:border-[#12306b] focus:ring-[#12306b] dark:border-slate-700 dark:bg-slate-950'
+
+const page = usePage()
+const subject = computed(() => props.subjects.find((s) => s.id === props.filters.subject)?.name ?? '')
+const make = (paper) => paper.tableSheet({
+    school: page.props.school, title: `${t('Syllabus')} ${num(props.filters.year)}`, sub: [props.classes.find((c) => c.key === props.filters.class)?.name, subject.value].filter(Boolean).join(' · '),
+    columns: [{ title: '#', width: 1, center: true }, { title: t('Chapter'), width: 14, bold: true }],
+    rows: props.chapters.map((c, i) => [num(i + 1), [c.name, ...c.topics.map((topic) => `•  ${topic}`)]]),
+})
 </script>
 
 <template>
@@ -26,7 +36,10 @@ const control = 'h-10 w-full rounded-lg border-slate-300 bg-slate-50 py-0 text-s
                 </div>
             </section>
 
-            <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">{{ num(chapters.length) }} {{ t(chapters.length === 1 ? 'chapter' : 'chapters') }}</p>
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-slate-600 dark:text-slate-300">{{ num(chapters.length) }} {{ t(chapters.length === 1 ? 'chapter' : 'chapters') }}</p>
+                <PaperButtons :make="make" :name="`syllabus-${filters.class}-${subject}-${filters.year}`" class="w-full sm:w-auto" />
+            </div>
             <ol class="grid items-start gap-3 lg:grid-cols-2">
                 <li v-for="(c, i) in chapters" :key="c.id" class="flex gap-3 rounded-[14px] border border-slate-200 bg-white p-4 shadow-[0_3px_14px_rgba(11,31,72,0.07)] dark:border-slate-800 dark:bg-slate-900">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#12306b] text-sm font-bold text-white">{{ num(i + 1) }}</span>

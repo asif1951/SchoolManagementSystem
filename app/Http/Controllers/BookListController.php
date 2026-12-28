@@ -16,6 +16,9 @@ class BookListController extends Controller
     /** how many books can be added in one go */
     private const MAX_ROWS = 30;
 
+    /** the most books one PDF of the public page holds */
+    private const MAX_PRINT = 1000;
+
     private function text(Request $request, string $key, int $max = 100): string
     {
         return trim(mb_substr((string) $request->input($key, ''), 0, $max));
@@ -43,15 +46,18 @@ class BookListController extends Controller
         $classes = SchoolClass::sortNames($live()->where('academic_year', $year)->distinct()->pluck('class_name'))->all();
         $class = $this->text($request, 'class');
         $f = ['year' => $year, 'class' => in_array($class, $classes, true) ? $class : '', 'search' => $this->text($request, 'search')];
+        $books = fn () => $this->matching($live()->where('academic_year', $year)->when($f['class'] !== '', fn ($q) => $q->where('class_name', $f['class'])),
+            $f['search'], Translator::sourcesLike($f['search']));
+        $row = fn (BookListItem $b) => ['id' => $b->id, 'class' => $b->class_name, 'title' => $b->title, 'subject' => $b->subject, 'author' => $b->author, 'publisher' => $b->publisher];
 
         return Inertia::render('PublicBookList', [
             'filters' => $f,
             'years' => $years,
             // 'key' goes back in the address; 'name' may be shown in Bangla
             'classes' => array_map(fn ($c) => ['key' => $c, 'name' => $c], $classes),
-            'rows' => Lists::page($this->matching($live()->where('academic_year', $year)->when($f['class'] !== '', fn ($q) => $q->where('class_name', $f['class'])),
-                $f['search'], Translator::sourcesLike($f['search'])), 30)
-                ->through(fn (BookListItem $b) => ['id' => $b->id, 'class' => $b->class_name, 'title' => $b->title, 'subject' => $b->subject, 'author' => $b->author, 'publisher' => $b->publisher]),
+            'rows' => Lists::page($books(), 30)->through($row),
+            // the whole list, read only when a visitor downloads or prints it
+            'all' => Inertia::optional(fn () => $books()->limit(self::MAX_PRINT)->get()->map($row)),
         ]);
     }
 

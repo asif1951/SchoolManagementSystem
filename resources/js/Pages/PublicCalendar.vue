@@ -1,8 +1,9 @@
 <script setup>
 import Frame from '@/Components/Achievements/Frame.vue'
+import PaperButtons from '@/Components/Website/PaperButtons.vue'
 import { usePublicLang } from '@/composables/usePublicLang'
 import { addDays, COLORS, DOTS, weekday, WEEK_ORDER, WEEKDAYS } from '@/lib/calendar'
-import { Link } from '@inertiajs/vue3'
+import { Link, usePage } from '@inertiajs/vue3'
 import { computed } from 'vue'
 
 const props = defineProps({ filters: Object, first_date: String, last_date: String, today_date: String, events: Array, closed_dates: Array })
@@ -37,18 +38,35 @@ const days = computed(() => {
     }
     return out
 })
+
+// the month as a grid, then every event of it in a list
+const page = usePage()
+const make = async (paper) => {
+    const head = { school: page.props.school, title: t('Academic Calendar'), sub: show(start.value, { month: 'long', year: 'numeric' }) }
+    const grid = await paper.monthSheet({
+        ...head, closed: t('School closed'), weekdays: WEEK_ORDER.map((d) => t(WEEKDAYS[d])),
+        days: days.value.map((d) => d && { day: num(Number(d.date.slice(8))), closed: d.closed, events: d.events.map(title) }),
+    })
+    if (!props.events.length) return grid
+    return paper.join(grid, await paper.tableSheet({
+        ...head, landscape: true,
+        columns: [{ title: '#', width: 1, center: true }, { title: t('Event'), width: 9, bold: true }, { title: t('Date'), width: 6 }, { title: t('Type'), width: 4 }],
+        rows: props.events.map((e, i) => [num(i + 1), [title(e), e.for && `${t('For')}: ${e.for}`], span(e), [t(type(e)[0]), e.tentative && t('Tentative')].filter(Boolean)]),
+    }))
+}
 </script>
 
 <template>
     <Frame :title="t('Academic Calendar')" :heading="t('Academic Calendar')" href="/academic-calendar">
         <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <section class="overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-[0_3px_14px_rgba(11,31,72,0.07)] dark:border-slate-800 dark:bg-slate-900">
-                <header class="flex items-center justify-between gap-3 border-b-[3px] border-[#e8b949] bg-[#12306b] px-4 py-3 text-white">
-                    <h2 class="text-lg font-extrabold">{{ show(start, { month: 'long', year: 'numeric' }) }}</h2>
+                <header class="flex flex-wrap items-center gap-3 border-b-[3px] border-[#e8b949] bg-[#12306b] px-4 py-3 text-white">
+                    <h2 class="flex-1 text-lg font-extrabold">{{ show(start, { month: 'long', year: 'numeric' }) }}</h2>
+                    <PaperButtons on-dark :make="make" :name="`academic-calendar-${filters.month}`" class="order-last w-full sm:order-none sm:w-auto" />
                     <nav class="flex gap-2">
                         <template v-for="[name, sign, href] in steps" :key="name">
-                            <Link v-if="href" :href="href" preserve-scroll preserve-state :aria-label="t(name)" class="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xl hover:bg-white/25">{{ sign }}</Link>
-                            <span v-else class="flex h-9 w-9 items-center justify-center rounded-lg bg-white/5 text-xl text-white/30" aria-hidden="true">{{ sign }}</span>
+                            <Link v-if="href" :href="href" preserve-scroll preserve-state :aria-label="t(name)" class="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 text-xl hover:bg-white/25">{{ sign }}</Link>
+                            <span v-else class="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-xl text-white/30" aria-hidden="true">{{ sign }}</span>
                         </template>
                     </nav>
                 </header>

@@ -13,6 +13,7 @@ const bn = {
     'Search documents...': 'নথি খুঁজুন...', 'View': 'দেখুন', 'Memo no': 'স্মারক নং', 'Date of issue': 'ইস্যুর তারিখ', 'Open in new tab': 'নতুন ট্যাবে খুলুন',
     'No document found.': 'কোনো নথি পাওয়া যায়নি।', 'Nothing has been published yet.': 'এখনো কিছু প্রকাশিত হয়নি।',
     // the Academic pages
+    'Chapter': 'অধ্যায়', 'Type': 'ধরন',
     'Download PDF': 'পিডিএফ ডাউনলোড', 'Could not make the file. Please try again.': 'ফাইলটি তৈরি করা যায়নি। আবার চেষ্টা করুন।',
     'Session': 'শিক্ষাবর্ষ', 'Period': 'পিরিয়ড', 'Break': 'বিরতি', 'No class routine has been published yet.': 'এখনো কোনো ক্লাস রুটিন প্রকাশিত হয়নি।',
     'Previous month': 'আগের মাস', 'Next month': 'পরের মাস', 'Events of this month': 'এই মাসের কার্যক্রম', 'Nothing is planned this month.': 'এই মাসে কোনো কার্যক্রম নেই।',

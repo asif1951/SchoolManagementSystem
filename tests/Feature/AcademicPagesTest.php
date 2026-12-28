@@ -64,6 +64,24 @@ class AcademicPagesTest extends TestCase
         $this->get('/holiday-list?year=1&page=99')->assertInertia(fn ($p) => $p->where('filters.year', $year)->where('rows.total', 1));
     }
 
+    public function test_a_long_list_is_sent_whole_only_for_its_pdf(): void
+    {
+        $year = (string) now('Asia/Dhaka')->year;
+        foreach (range(1, 35) as $i) {
+            BookListItem::create(['academic_year' => $year, 'class_name' => 'Class 6', 'title' => "Book {$i}", 'published' => $i !== 35]);
+        }
+        foreach (range(1, 25) as $i) {
+            CalendarEvent::create(['type' => 'holiday', 'title' => "Holiday {$i}", 'starts_on' => "{$year}-05-" . sprintf('%02d', $i), 'ends_on' => "{$year}-05-" . sprintf('%02d', $i), 'audience' => $i === 25 ? 'teachers' : 'all', 'off' => true, 'repeat' => 'none']);
+        }
+
+        foreach (['/book-list' => 30, '/holiday-list' => 20] as $url => $perPage) {
+            $total = $url === '/book-list' ? 34 : 24;
+            $this->get($url)->assertInertia(fn ($p) => $p->has('rows.data', $perPage)->where('rows.total', $total)->missing('all')
+                ->reloadOnly('all', fn ($r) => $r->has('all', $total)));
+        }
+        $this->get('/book-list?search=Book 34')->assertInertia(fn ($p) => $p->reloadOnly('all', fn ($r) => $r->has('all', 1)));
+    }
+
     public function test_the_syllabus_comes_from_the_syllabus_master(): void
     {
         $this->setUpTeaching();

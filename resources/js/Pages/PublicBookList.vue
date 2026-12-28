@@ -1,8 +1,11 @@
 <script setup>
 import Frame from '@/Components/Achievements/Frame.vue'
 import Pager from '@/Components/Pager.vue'
+import PaperButtons from '@/Components/Website/PaperButtons.vue'
+import { allRows } from '@/composables/useAllRows'
 import { useFilters } from '@/composables/useFilters'
 import { usePublicLang } from '@/composables/usePublicLang'
+import { usePage } from '@inertiajs/vue3'
 import { computed } from 'vue'
 
 const props = defineProps({ filters: Object, years: Array, classes: Array, rows: Object })
@@ -11,13 +14,21 @@ const { t, num } = usePublicLang()
 const filters = useFilters('book-list', props.filters)
 const control = 'h-10 w-full rounded-lg border-slate-300 bg-slate-50 py-0 text-sm focus:border-[#12306b] focus:ring-[#12306b] dark:border-slate-700 dark:bg-slate-950'
 // the books of this page under their class
-const groups = computed(() => {
+const byClass = (books) => {
     const out = []
-    for (const b of props.rows.data) {
+    for (const b of books) {
         if (out.at(-1)?.name !== b.class) out.push({ name: b.class, books: [] })
         out.at(-1).books.push(b)
     }
     return out
+}
+const groups = computed(() => byClass(props.rows.data))
+
+const page = usePage()
+const make = async (paper) => paper.tableSheet({
+    school: page.props.school, title: `${t('Book List')} ${num(props.filters.year)}`, sub: props.classes.find((c) => c.key === props.filters.class)?.name ?? '',
+    columns: [{ title: '#', width: 1, center: true }, { title: t('Book'), width: 6, bold: true }, { title: t('Subject'), width: 4 }, { title: t('Author'), width: 5 }, { title: t('Publisher'), width: 3 }],
+    rows: byClass(await allRows(props.rows)).flatMap((g) => [{ group: g.name }, ...g.books.map((b, i) => [num(i + 1), b.title, b.subject, b.author, b.publisher])]),
 })
 </script>
 
@@ -29,6 +40,10 @@ const groups = computed(() => {
             <select v-model="filters.year" :aria-label="t('Session')" :class="control" @change="filters.class = ''"><option v-for="y in years" :key="y" :value="y">{{ num(y) }}</option></select>
         </section>
 
+        <div v-if="groups.length" class="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-slate-600 dark:text-slate-300">{{ t('Total') }}: <b class="text-slate-900 dark:text-white">{{ num(rows.total) }}</b></p>
+            <PaperButtons :make="make" :name="['book-list', filters.class, filters.year].filter(Boolean).join('-')" class="w-full sm:w-auto" />
+        </div>
         <div v-if="groups.length" class="grid items-start gap-5 lg:grid-cols-2">
             <section v-for="g in groups" :key="g.name" :class="groups.length === 1 ? 'lg:col-span-2' : ''" class="overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-[0_3px_14px_rgba(11,31,72,0.07)] dark:border-slate-800 dark:bg-slate-900">
                 <h2 class="border-b-[3px] border-[#e8b949] bg-[#12306b] px-4 py-3 text-lg font-extrabold text-white">{{ g.name }}</h2>
