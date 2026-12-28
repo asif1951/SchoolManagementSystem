@@ -12,6 +12,16 @@ const bn = {
     // the Information pages
     'Search documents...': 'নথি খুঁজুন...', 'View': 'দেখুন', 'Memo no': 'স্মারক নং', 'Date of issue': 'ইস্যুর তারিখ', 'Open in new tab': 'নতুন ট্যাবে খুলুন',
     'No document found.': 'কোনো নথি পাওয়া যায়নি।', 'Nothing has been published yet.': 'এখনো কিছু প্রকাশিত হয়নি।',
+    // the Academic pages
+    'Session': 'শিক্ষাবর্ষ', 'Period': 'পিরিয়ড', 'Break': 'বিরতি', 'No class routine has been published yet.': 'এখনো কোনো ক্লাস রুটিন প্রকাশিত হয়নি।',
+    'Previous month': 'আগের মাস', 'Next month': 'পরের মাস', 'Events of this month': 'এই মাসের কার্যক্রম', 'Nothing is planned this month.': 'এই মাসে কোনো কার্যক্রম নেই।',
+    'School closed': 'বিদ্যালয় বন্ধ', 'Tentative': 'সম্ভাব্য', 'For': 'প্রযোজ্য',
+    'Holiday': 'ছুটি', 'Vacation': 'অবকাশ', 'Emergency closure': 'জরুরি বন্ধ', 'Make-up day': 'বিকল্প ক্লাসের দিন', 'Exam': 'পরীক্ষা', 'Term / semester': 'সাময়িক', 'School event': 'বিদ্যালয়ের অনুষ্ঠান',
+    'Parent meeting': 'অভিভাবক সভা', 'Result publication': 'ফল প্রকাশ', 'Admission period': 'ভর্তির সময়', 'Fee due date': 'ফি জমার শেষ তারিখ',
+    'Weekly holiday': 'সাপ্তাহিক ছুটি', 'Search holidays...': 'ছুটি খুঁজুন...', 'No holiday found.': 'কোনো ছুটি পাওয়া যায়নি।', 'No holiday has been added for this year yet.': 'এই বছরের কোনো ছুটি এখনো যুক্ত হয়নি।',
+    'Occasion': 'উপলক্ষ', 'day': 'দিন', 'days': 'দিন',
+    'chapters': 'টি অধ্যায়', 'chapter': 'টি অধ্যায়', 'No syllabus has been added yet.': 'এখনো কোনো সিলেবাস যুক্ত হয়নি।',
+    'Search by book, subject or author...': 'বই, বিষয় বা লেখক দিয়ে খুঁজুন...', 'Book': 'বই', 'The book list has not been published yet.': 'বইয়ের তালিকা এখনো প্রকাশিত হয়নি।',
     // header
     'EIIN': 'ইআইআইএন', 'Institution Code': 'প্রতিষ্ঠান কোড', 'Estd': 'স্থাপিত', 'Online Admission': 'অনলাইন ভর্তি',
     'Login': 'লগইন', 'Register': 'রেজিস্টার', 'Logout': 'লগআউট', 'Dashboard': 'ড্যাশবোর্ড', 'Profile': 'প্রোফাইল', 'Menu': 'মেনু',

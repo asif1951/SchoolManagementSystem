@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
-/** The pages of the website's Information menu, and their screen under Website Management. */
+/** The written pages of the website's Information, Admission and Academic menus, and their screen under Website Management. */
 class WebsiteDocumentController extends Controller
 {
     private function search(Request $request): string
@@ -50,8 +50,8 @@ class WebsiteDocumentController extends Controller
 
         return Inertia::render('WebsiteManagement/Documents', [
             'kind' => $kind,
-            'group' => isset(WebsiteDocument::ADMISSION[$kind]) ? 'admission' : 'information',
-            'kinds' => isset(WebsiteDocument::ADMISSION[$kind]) ? WebsiteDocument::ADMISSION : WebsiteDocument::INFORMATION,
+            'group' => WebsiteDocument::groupOf($kind),
+            'kinds' => WebsiteDocument::GROUPS[WebsiteDocument::groupOf($kind)],
             'filters' => $f,
             'rows' => Lists::page($this->matching(WebsiteDocument::where('kind', $kind)
                 ->when($f['status'] !== '', fn ($q) => $q->where('published', $f['status'] === 'live')), $f['search']), 12),

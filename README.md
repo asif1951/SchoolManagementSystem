@@ -178,6 +178,15 @@ back to 30 days ahead); `homework.manage` (Admin, Head Teacher) for anyone's and
 
 Tests: `php artisan test --filter=Homework`
 
+## Academic pages of the website
+
+Most of the Academic menu shows what is already kept elsewhere: Class Schedule (published routines), Academic Calendar and
+Holiday List (Academic Calendar, without teachers-only events and draft exams), Syllabus (Syllabus Master), Our Former
+Teachers (HR → Old Teachers with "Show on website"). Only Academic Rules and Leave Information (Website Management →
+**Academic Pages**) and the **Book List** are written by hand.
+
+Tests: `php artisan test --filter=AcademicPages`
+
 ## Academic Calendar
 
 Every date of the school year in one place (menu: **Academic Calendar**), in the English and Bangla calendars. Holidays,

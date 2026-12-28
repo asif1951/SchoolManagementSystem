@@ -114,6 +114,14 @@ Route::get('/ex-governing-body', [\App\Http\Controllers\ExGoverningMemberControl
 Route::get('/ex-principals', [\App\Http\Controllers\ExPrincipalController::class, 'show'])->name('ex-principals');
 Route::get('/administrators', [\App\Http\Controllers\WebsiteAdministratorController::class, 'show'])->name('administrators');
 Route::get('/{kind}', [\App\Http\Controllers\WebsiteDocumentController::class, 'show'])->whereIn('kind', array_keys(\App\Models\WebsiteDocument::KINDS))->name('information');
+Route::controller(\App\Http\Controllers\PublicAcademicController::class)->group(function () {
+    Route::get('/class-schedule', 'schedule')->name('class-schedule');
+    Route::get('/academic-calendar', 'calendar')->name('academic-calendar');
+    Route::get('/holiday-list', 'holidays')->name('holiday-list');
+    Route::get('/syllabus', 'syllabus')->name('syllabus');
+    Route::get('/former-teachers', 'formerTeachers')->name('former-teachers');
+});
+Route::get('/book-list', [\App\Http\Controllers\BookListController::class, 'show'])->name('book-list');
 Route::get('/facilities/{kind}', [\App\Http\Controllers\FacilityController::class, 'show'])->whereIn('kind', array_keys(\App\Models\FacilityItem::KINDS))->name('facility');
 Route::get('/why-study-here', [\App\Http\Controllers\StudyReasonController::class, 'show'])->name('why-study-here');
 
@@ -244,6 +252,21 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
             Route::post('/', 'store')->name('admission-pages.store');
             Route::post('/{letter}', 'update')->whereNumber('letter')->name('admission-pages.update');
             Route::delete('/{letter}', 'destroy')->whereNumber('letter')->name('admission-pages.destroy');
+        });
+
+        Route::redirect('/academic-pages', '/website-management/academic-pages/academic-rules');
+        Route::controller(\App\Http\Controllers\WebsiteDocumentController::class)->prefix('academic-pages/{kind}')->whereIn('kind', array_keys(\App\Models\WebsiteDocument::ACADEMIC))->group(function () {
+            Route::get('/', 'index')->name('academic-pages');
+            Route::post('/', 'store')->name('academic-pages.store');
+            Route::post('/{letter}', 'update')->whereNumber('letter')->name('academic-pages.update');
+            Route::delete('/{letter}', 'destroy')->whereNumber('letter')->name('academic-pages.destroy');
+        });
+
+        Route::controller(\App\Http\Controllers\BookListController::class)->prefix('book-list')->group(function () {
+            Route::get('/', 'index')->name('book-list');
+            Route::post('/', 'store')->name('book-list.store');
+            Route::put('/{book}', 'update')->whereNumber('book')->name('book-list.update');
+            Route::delete('/{book}', 'destroy')->whereNumber('book')->name('book-list.destroy');
         });
 
         Route::redirect('/information', '/website-management/information/teaching-permission');

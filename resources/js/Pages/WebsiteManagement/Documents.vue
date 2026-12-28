@@ -8,8 +8,11 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 
 const props = defineProps({ kind: String, group: String, kinds: Object, filters: Object, rows: Object })
-const base = props.group === 'admission' ? 'website-management.admission-pages' : 'website-management.information'
-const menu = props.group === 'admission' ? 'Admission' : 'Information'
+const [base, menu] = {
+    information: ['website-management.information', 'Information'],
+    admission: ['website-management.admission-pages', 'Admission'],
+    academic: ['website-management.academic-pages', 'Academic'],
+}[props.group]
 
 const filters = useFilters(base, props.filters, ['search'], props.kind)
 const filtered = computed(() => Object.values(filters).some((v) => v !== ''))
@@ -99,7 +102,7 @@ const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB'
         </div>
 
         <div v-if="shown" class="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 sm:items-center sm:p-4" role="dialog" aria-modal="true" @keydown.esc="close">
-            <form class="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl dark:bg-slate-900" @submit.prevent="save">
+            <form class="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white text-slate-800 shadow-2xl sm:rounded-2xl dark:bg-slate-900 dark:text-slate-200" @submit.prevent="save">
                 <header class="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
                     <h2 class="font-semibold text-slate-900 dark:text-white">{{ editing ? 'Edit document' : 'New document' }}</h2>
                     <button type="button" class="h-8 w-8 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close" @click="close">✕</button>

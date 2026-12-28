@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** One entry of an Information or Admission page: text, a file, or both. On the website while it is published. */
+/** One entry of an Information, Admission or Academic page: text, a file, or both. On the website while it is published. */
 class WebsiteDocument extends Model
 {
     /** the pages of the Information menu: address => heading */
@@ -27,7 +27,27 @@ class WebsiteDocument extends Model
         'admission-result' => 'Admission Result',
     ];
 
-    public const KINDS = self::INFORMATION + self::ADMISSION;
+    /** the pages of the Academic menu that are written by hand (the others show the routine, calendar, syllabus and HR) */
+    public const ACADEMIC = [
+        'academic-rules' => 'Academic Rules',
+        'leave-information' => 'Leave Information',
+    ];
+
+    /** menu => its pages */
+    public const GROUPS = ['information' => self::INFORMATION, 'admission' => self::ADMISSION, 'academic' => self::ACADEMIC];
+
+    public const KINDS = self::INFORMATION + self::ADMISSION + self::ACADEMIC;
+
+    public static function groupOf(string $kind): string
+    {
+        foreach (self::GROUPS as $group => $kinds) {
+            if (isset($kinds[$kind])) {
+                return $group;
+            }
+        }
+
+        return 'information';
+    }
 
     protected $fillable = ['kind', 'title', 'body', 'authority', 'memo_no', 'issued_on', 'file', 'published'];
 
