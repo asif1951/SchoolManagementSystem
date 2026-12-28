@@ -1,7 +1,9 @@
 <script setup>
 import Frame from '@/Components/Achievements/Frame.vue'
 import { usePublicLang } from '@/composables/usePublicLang'
-import { router } from '@inertiajs/vue3'
+import { toast } from '@/toast'
+import { router, usePage } from '@inertiajs/vue3'
+import { ref } from 'vue'
 
 const props = defineProps({ filters: Object, years: Array, classes: Array, routine: Object })
 
@@ -10,6 +12,23 @@ const { t, num } = usePublicLang()
 const go = (change) => router.get(route('class-schedule'), { ...props.filters, ...change }, { preserveState: true, preserveScroll: true, replace: true })
 const control = 'h-10 w-full rounded-lg border-slate-300 bg-slate-50 py-0 text-sm focus:border-[#12306b] focus:ring-[#12306b] dark:border-slate-700 dark:bg-slate-950'
 const cell = (day, period) => props.routine.cells[`${day.id}-${period.id}`]
+
+// the sheet is made in the browser; its code is fetched only when a button is pressed
+const page = usePage()
+const busy = ref(false)
+const paper = async (action) => {
+    if (busy.value) return
+    busy.value = true
+    try {
+        const make = await import('@/lib/schedulePdf')
+        await make[action](props.routine, props.filters.year, page.props.school, t, num)
+    } catch {
+        toast(t('Could not make the file. Please try again.'), 'error')
+    } finally {
+        busy.value = false
+    }
+}
+const act = 'inline-flex h-10 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-bold transition disabled:opacity-60 sm:flex-none'
 </script>
 
 <template>
@@ -25,9 +44,15 @@ const cell = (day, period) => props.routine.cells[`${day.id}-${period.id}`]
             </section>
 
             <section class="overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-[0_3px_14px_rgba(11,31,72,0.07)] dark:border-slate-800 dark:bg-slate-900">
-                <header class="border-b-[3px] border-[#e8b949] bg-[#12306b] px-4 py-3 text-white">
-                    <h2 class="break-words text-lg font-extrabold">{{ routine.name }}</h2>
-                    <p v-if="routine.shift_name || routine.medium_name" class="text-xs font-semibold text-[#e8b949]">{{ [routine.shift_name, routine.medium_name].filter(Boolean).join(' · ') }}</p>
+                <header class="flex flex-col gap-3 border-b-[3px] border-[#e8b949] bg-[#12306b] px-4 py-3 text-white sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                        <h2 class="break-words text-lg font-extrabold">{{ routine.name }}</h2>
+                        <p v-if="routine.shift_name || routine.medium_name" class="text-xs font-semibold text-[#e8b949]">{{ [routine.shift_name, routine.medium_name].filter(Boolean).join(' · ') }}</p>
+                    </div>
+                    <div class="flex shrink-0 gap-2">
+                        <button type="button" :disabled="busy" :class="[act, 'bg-[#e8b949] text-[#0b1f48] hover:bg-[#f2cb68]']" @click="paper('downloadSchedule')"><span aria-hidden="true">⬇️</span> {{ t('Download PDF') }}</button>
+                        <button type="button" :disabled="busy" :class="[act, 'bg-white/15 ring-1 ring-inset ring-white/30 hover:bg-white/25']" @click="paper('printSchedule')"><span aria-hidden="true">🖨️</span> {{ t('Print') }}</button>
+                    </div>
                 </header>
 
                 <!-- a wide screen: the week as a table -->

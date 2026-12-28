@@ -81,7 +81,9 @@ function page(card, school, logo, t, rows, offset, last) {
     return Uint8Array.from(data, (c) => c.charCodeAt(0))
 }
 
-function wrap(images) {
+/** JPEG pages (all of one size, in pixels) as a PDF; A4, upright or lying */
+export function wrap(images, width = W, height = H) {
+    const [pw, ph] = width > height ? [842, 595] : [595, 842]
     const enc = new TextEncoder()
     const parts = [], offsets = []
     let size = 0
@@ -102,10 +104,10 @@ function wrap(images) {
     obj(2, `<< /Type /Pages /Count ${images.length} /Kids [${images.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}] >>`)
     images.forEach((jpeg, i) => {
         const n = 3 + i * 3
-        const draw = 'q 595 0 0 842 0 0 cm /I Do Q'
-        obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /I ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`)
+        const draw = `q ${pw} 0 0 ${ph} 0 0 cm /I Do Q`
+        obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /I ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`)
         obj(n + 1, `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`)
-        obj(n + 2, `<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`, jpeg, '\nendstream')
+        obj(n + 2, `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`, jpeg, '\nendstream')
     })
     const count = 3 + images.length * 3
     const xref = size
