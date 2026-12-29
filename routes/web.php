@@ -161,6 +161,19 @@ Route::post('/locale', function (\Illuminate\Http\Request $request) {
 // delivery receipts the SMS gateways post back; found only by the gateway's long random token
 Route::match(['get', 'post'], '/sms/receipt/{token}', [\App\Http\Controllers\Sms\ReceiptController::class, 'store'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:600,1')->name('sms.receipt');
 
+// Pay Fees Online: found by student ID and date of birth, like the result
+Route::controller(\App\Http\Controllers\Fees\PublicPayController::class)->prefix('pay-fees')->group(function () {
+    Route::get('/', 'index')->middleware('bangla')->name('pay-fees');
+    Route::post('/dues', 'dues')->middleware('throttle:fee-lookup')->name('pay-fees.dues');
+    Route::post('/pay', 'pay')->middleware('throttle:fee-lookup')->name('pay-fees.pay');
+    Route::where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
+        Route::get('/status/{token}', 'status')->middleware('bangla')->name('pay-fees.status');
+        Route::get('/status/{token}/check', 'check')->middleware('throttle:fee-status')->name('pay-fees.check');
+        // called by the gateway from outside: no session, no CSRF token, no limit by address (all notices come from one)
+        Route::match(['get', 'post'], '/return/{token}/{result}', 'returned')->whereIn('result', ['success', 'fail', 'cancel', 'ipn'])->withoutMiddleware('web')->name('pay-fees.return');
+    });
+});
+
 // the online copy of a certificate: reached only by its long random address (also the QR code printed on it)
 Route::get('/verify/certificate/{token}', [\App\Http\Controllers\Certificates\PublicController::class, 'show'])
     ->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1')->name('certificate.verify');

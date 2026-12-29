@@ -48,3 +48,9 @@ Artisan::command('sms:automation', function (\App\Services\Sms\Automation $a) {
 
 \Illuminate\Support\Facades\Schedule::command('sms:upkeep')->everyMinute()->withoutOverlapping(5);
 \Illuminate\Support\Facades\Schedule::command('sms:automation')->everyFiveMinutes()->withoutOverlapping(10);
+
+
+// fees paid on the website: confirmed with the gateway and receipted while any are left, also those whose notice was lost
+\Illuminate\Support\Facades\Schedule::call(function () {
+    \App\Models\Fees\OnlinePayment::where('next_check_at', '<=', now())->exists() && \App\Jobs\SettleOnlinePayments::dispatch();
+})->name('fees:online')->everyMinute();

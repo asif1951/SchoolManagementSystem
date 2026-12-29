@@ -27,7 +27,7 @@ class CollectionController extends Controller
             'classes' => fn () => collect($this->classes())->map(fn ($c) => ['id' => $c['id'], 'label' => "{$c['label']} ({$c['session']})"]),
             'copies' => fn () => ['all' => Receipts::COPIES, 'usual' => Receipts::settings()['copies']],
             'student' => $student ? $this->panel($student, $accounts) : null,
-            'methods' => fn () => DB::table('payment_methods as m')->join('cash_accounts as c', 'c.id', '=', 'm.cash_account_id')->where('m.is_active', true)->where('c.is_active', true)
+            'methods' => fn () => DB::table('payment_methods as m')->join('cash_accounts as c', 'c.id', '=', 'm.cash_account_id')->where('m.is_active', true)->where('c.is_active', true)->where('m.id', '<>', \App\Services\Fees\Online\Setup::methodId())
                 ->orderBy('m.sort_order')->get(['m.id', 'm.name', 'm.kind', 'm.reference']),
             // a new form gets a new token, so one payment cannot be saved twice
             'token' => (string) \Illuminate\Support\Str::uuid(), 'can' => $this->can($request),

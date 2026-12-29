@@ -34,13 +34,13 @@ class Collection
         return $rules['discount']['allow'] && $user->canDo('fees.discount') && (! $roles || $user->role === User::ROLE_ADMIN || in_array($user->role, $roles, true));
     }
 
-    public function quote(Student $student, array $choice, User $by, bool $lock = false): array
+    public function quote(Student $student, array $choice, User $by, bool $lock = false, ?string $lateOn = null): array
     {
         $on = now('Asia/Dhaka')->toDateString();
         $profile = Accounts::profile($student);
         $class = $student->schoolClass;
         $rules = $this->rules->for($class?->class_name);
-        $open = $this->accounts->open($profile, $on, $lock);
+        $open = $this->accounts->open($profile, $lateOn ?? $on, $lock);   // an online payment owes the late fee of the day it was begun
         $held = $this->accounts->advance($profile, $lock);
         $errors = [];
         $warnings = [];
@@ -223,14 +223,14 @@ class Collection
     /**
      * @param  array<int,array{method:int, amount:mixed, reference:?string}>  $payments
      */
-    public function collect(Student $student, array $choice, array $payments, string $token, User $by, bool $confirmed = false, ?string $note = null): Receipt
+    public function collect(Student $student, array $choice, array $payments, string $token, User $by, bool $confirmed = false, ?string $note = null, ?string $lateOn = null): Receipt
     {
         try {
-            return DB::transaction(function () use ($student, $choice, $payments, $token, $by, $confirmed, $note) {
+            return DB::transaction(function () use ($student, $choice, $payments, $token, $by, $confirmed, $note, $lateOn) {
                 // one collection at a time for a student
                 $student = Student::query()->lockForUpdate()->findOrFail($student->id);
                 ! DB::table('fee_receipts')->where('token', $token)->exists() || Money::fail('collect', 'This payment has already been saved.');
-                $q = $this->quote($student, $choice, $by, lock: true);
+                $q = $this->quote($student, $choice, $by, lock: true, lateOn: $lateOn);
                 $q['errors'] === [] || Money::fail('collect', $q['errors'][0]);
                 $q['warnings'] === [] || $confirmed || Money::fail('collect', $q['warnings'][0] . ' Confirm to collect anyway.');
 

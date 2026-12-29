@@ -9,6 +9,21 @@ const lang = ref(stored === 'bn' ? 'bn' : 'en')
 
 const bn = {
     'Search...': 'খুঁজুন...', 'Nothing found.': 'কিছু পাওয়া যায়নি।',
+    // Pay Fees Online
+    'Pay Fees Online': 'অনলাইনে ফি দিন', 'Online payment has not started yet. Please pay at the school office.': 'অনলাইন পেমেন্ট এখনো চালু হয়নি। বিদ্যালয়ের অফিসে ফি দিন।', 'Show my fees': 'আমার ফি দেখুন',
+    'Could not load. Please try again.': 'আনা যায়নি। আবার চেষ্টা করুন।', 'No student matches these details. Check the student ID and date of birth.': 'এই তথ্যে কোনো শিক্ষার্থী পাওয়া যায়নি। আইডি ও জন্মতারিখ মিলিয়ে দেখুন।',
+    'late fee': 'বিলম্ব ফি', 'Nothing is due. Thank you.': 'কোনো ফি বাকি নেই। ধন্যবাদ।', 'Total chosen': 'মোট', 'Pay a part only (optional)': 'আংশিক দিতে চাইলে (ঐচ্ছিক)', 'Pay': 'পরিশোধ করুন',
+    'Opening the payment page…': 'পেমেন্ট পেজ খোলা হচ্ছে…', 'bKash, Nagad, Rocket, cards and internet banking, through SSLCommerz.': 'বিকাশ, নগদ, রকেট, কার্ড ও ইন্টারনেট ব্যাংকিং, SSLCommerz-এর মাধ্যমে।',
+    'Earlier online payments': 'আগের অনলাইন পেমেন্ট', 'Being confirmed': 'নিশ্চিত করা হচ্ছে', 'Paid': 'পরিশোধিত', 'Received by the school': 'বিদ্যালয় পেয়েছে', 'Refunded': 'ফেরত দেওয়া হয়েছে',
+    'The payment page could not be opened. Please try again in a moment.': 'পেমেন্ট পেজ খোলা যায়নি। একটু পরে আবার চেষ্টা করুন।', 'Your earlier payment is still being confirmed. Please wait a little.': 'আপনার আগের পেমেন্ট এখনো নিশ্চিত করা হচ্ছে। একটু অপেক্ষা করুন।',
+    'The least that can be paid online is ৳ 10.': 'অনলাইনে কমপক্ষে ৳ ১০ দেওয়া যায়।', 'The most that can be paid online at once is ৳ 5,00,000.': 'অনলাইনে একবারে সর্বোচ্চ ৳ ৫,০০,০০০ দেওয়া যায়।', 'Part payment is not allowed.': 'আংশিক পরিশোধ করা যাবে না।',
+    'Some of the chosen dues are no longer open. Choose again.': 'বেছে নেওয়া কিছু ফি আর বাকি নেই। আবার বেছে নিন।',
+    'Your payment is being confirmed': 'আপনার পেমেন্ট নিশ্চিত করা হচ্ছে', 'When many pay together this can take some time. You need not pay again. You may close this page: the receipt will be here.': 'অনেকে একসাথে ফি দিলে কিছুটা সময় লাগতে পারে। আবার টাকা দিতে হবে না। পেজটি বন্ধ করতে পারেন, রসিদ এখানেই থাকবে।',
+    'Payment complete': 'পেমেন্ট সম্পন্ন', 'Thank you. The receipt is below.': 'ধন্যবাদ। রসিদ নিচে দেওয়া হলো।', 'The school has received your payment': 'বিদ্যালয় আপনার পেমেন্ট পেয়েছে', 'The office will make the receipt. You need not pay again.': 'অফিস থেকে রসিদ তৈরি করা হবে। আবার টাকা দিতে হবে না।',
+    'This payment was refunded': 'এই পেমেন্ট ফেরত দেওয়া হয়েছে', 'The school office can tell you more.': 'বিস্তারিত জানতে বিদ্যালয়ের অফিসে যোগাযোগ করুন।', 'The payment is not finished': 'পেমেন্ট শেষ হয়নি',
+    'If money was taken from your account, wait a little: it is confirmed by itself. Otherwise you can pay again.': 'অ্যাকাউন্ট থেকে টাকা কেটে থাকলে একটু অপেক্ষা করুন, নিজে থেকেই নিশ্চিত হবে। না কাটলে আবার দিতে পারেন।',
+    'The payment was cancelled': 'পেমেন্ট বাতিল করা হয়েছে', 'No fee was paid. You can try again.': 'কোনো ফি দেওয়া হয়নি। আবার চেষ্টা করতে পারেন।', 'The payment did not go through': 'পেমেন্ট সফল হয়নি', 'The payment was not finished in time': 'সময়ের মধ্যে পেমেন্ট শেষ হয়নি',
+    'Payment no': 'পেমেন্ট নম্বর', 'Receipt no': 'রসিদ নম্বর', 'Print or save as PDF': 'প্রিন্ট বা পিডিএফ', 'Pay again': 'আবার দিন', 'Back to my fees': 'আমার ফি-তে ফিরে যান',
     // the Student pages
     'Fee': 'ফি', 'When': 'কখন', 'Amount': 'পরিমাণ', 'Section': 'শাখা', 'Monthly': 'মাসিক', 'One time': 'এককালীন', 'Yearly': 'বার্ষিক', 'Per exam': 'প্রতি পরীক্ষা', 'As announced': 'ঘোষণা অনুযায়ী',
     'All students': 'সকল শিক্ষার্থী', 'All others': 'অন্য সকলে', 'No fee has been published yet.': 'এখনো কোনো ফি প্রকাশিত হয়নি।', 'How to pay by mobile banking': 'মোবাইল ব্যাংকিংয়ে ফি দেওয়ার নিয়ম',

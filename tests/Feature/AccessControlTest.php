@@ -99,6 +99,7 @@ class AccessControlTest extends TestCase
             'admission.show', 'admission.print', 'admission.verify', 'admission.forget', 'admission.store',   // the admission form landing page
             'receipt.verify',                                // public by design: the QR code on a money receipt
             'certificate.verify',                            // public by design: the QR code on a certificate
+            'pay-fees', 'pay-fees.dues', 'pay-fees.pay', 'pay-fees.status', 'pay-fees.check', 'pay-fees.return',   // fees paid on the website
             'sms.receipt'];                                  // public by design: the delivery receipt a gateway posts back (long random token)
 
         foreach (app('router')->getRoutes() as $route) {

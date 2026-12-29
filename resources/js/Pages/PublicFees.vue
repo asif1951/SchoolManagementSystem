@@ -53,6 +53,7 @@ const make = (paper) => paper.tableSheet({
                     </dl>
                 </article>
             </div>
+            <Link href="/pay-fees" class="mr-6 mt-5 inline-flex h-11 items-center rounded-lg bg-[#12306b] px-5 text-sm font-bold text-white hover:bg-[#1d448f]">{{ t('Pay Fees Online') }}</Link>
             <Link href="/mobile-banking" class="mt-5 inline-block text-sm font-bold text-[#1d448f] hover:underline dark:text-[#9dbbf5]">{{ t('How to pay by mobile banking') }} →</Link>
         </template>
         <div v-else class="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">

@@ -170,6 +170,7 @@ const navigation = [
             { name: 'Income & Expense', icon: 'users', route: '/accounts/income-expense', ability: ['accounts.view', 'accounts.setup'] },
             { name: 'Fee Collection', icon: 'users', route: '/fees', ability: 'fees.collect', section: 'Student Fees' },
             { name: 'Receipts', icon: 'users', route: '/fees/receipts', ability: ['fees.view', 'fees.collect'], section: 'Student Fees' },
+            { name: 'Online Payments', icon: 'users', route: '/fees/online', ability: ['fees.view', 'fees.reports', 'fees.manage_structures'], section: 'Student Fees' },
             { name: 'Student Due List', icon: 'users', route: '/fees/dues', ability: ['fees.reports', 'fees.view'], section: 'Student Fees' },
             { name: 'Student Ledger', icon: 'users', route: '/fees/ledger', ability: ['fees.reports', 'fees.view'], section: 'Student Fees' },
             { name: 'Fee Generation', icon: 'users', route: '/fees/generate', ability: 'fees.manage_structures', section: 'Student Fees' },

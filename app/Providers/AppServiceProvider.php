@@ -4,7 +4,10 @@ namespace App\Providers;
 
 use App\Models\SchoolClass;
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,6 +27,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Pay Fees Online. Counted by student first: a mobile network puts thousands of families behind one address.
+        RateLimiter::for('fee-lookup', fn (Request $r) => [
+            Limit::perMinute(15)->by('fee-student:' . mb_substr((string) (is_string($id = $r->input('student_id')) ? trim($id) : ''), 0, 30)),
+            Limit::perMinute(600)->by('fee-ip:' . $r->ip()),
+        ]);
+        RateLimiter::for('fee-status', fn (Request $r) => Limit::perMinute(60)->by('fee-status:' . $r->route('token')));
+
         // the public website's writing is translated to Bangla as soon as it is saved
         foreach (array_keys(\App\Services\Translator::sources()) as $model) {
             $model::saved(fn ($row) => \App\Services\Translator::saved($row));

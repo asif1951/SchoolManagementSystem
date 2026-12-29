@@ -4,6 +4,7 @@ use App\Http\Controllers\Fees\ApprovalController;
 use App\Http\Controllers\Fees\CancellationController;
 use App\Http\Controllers\Fees\CollectionController;
 use App\Http\Controllers\Fees\GenerationController;
+use App\Http\Controllers\Fees\OnlineController;
 use App\Http\Controllers\Fees\ReceiptController;
 use App\Http\Controllers\Fees\ReportController;
 use App\Http\Controllers\Fees\SetupController;
@@ -47,6 +48,13 @@ Route::prefix('fees')->name('fee.')->group(function () {
         Route::post('/cancellations', 'store')->name('cancellations.store');
         Route::get('/cancellations/{cancellation}/dues', 'items')->whereNumber('cancellation')->name('cancellations.items');
         Route::post('/cancellations/{cancellation}/decide', 'decide')->whereNumber('cancellation')->name('cancellations.decide');
+    });
+
+    // what was paid on the website, and the gateway's settings
+    Route::controller(OnlineController::class)->group(function () {
+        Route::get('/online', 'index')->name('online');
+        Route::put('/online/setup', 'save')->middleware('throttle:20,1')->name('online.setup');
+        Route::post('/online/{payment}/resolve', 'resolve')->whereNumber('payment')->name('online.resolve');
     });
 
     Route::controller(GenerationController::class)->group(function () {

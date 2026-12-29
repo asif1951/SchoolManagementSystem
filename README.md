@@ -195,6 +195,19 @@ appear on the Dashboard and as a count on the envelope at the top, for those wit
 
 Tests: `php artisan test --filter=StudentPages`
 
+## Paying fees online
+
+Website → Student → **Pay Fees Online** (`/pay-fees`): student ID and date of birth, choose the dues, pay through SSLCommerz,
+get the receipt. Off until it is switched on under Accounts → **Online Payments** → *Gateway settings*:
+
+1. *Test*: enter a sandbox Store ID and password. Only staff who may edit fee setup see the page; no receipt is made.
+2. *Live*: enter the Store ID and password of the school's own merchant account.
+
+The first save makes the "Online Payment" method and the "SSLCommerz" bank account in the books. Receipts are made by
+`App\Jobs\SettleOnlinePayments`, so the two cron jobs of DEPLOY.md (`schedule:run` and `queue:work`) must be running.
+
+Tests: `php artisan test --filter=OnlinePayment`
+
 ## Academic Calendar
 
 Every date of the school year in one place (menu: **Academic Calendar**), in the English and Bangla calendars. Holidays,
