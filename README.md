@@ -187,6 +187,14 @@ Teachers (HR → Old Teachers with "Show on website"). Only Academic Rules and L
 
 Tests: `php artisan test --filter=AcademicPages`
 
+## Student pages of the website
+
+Tuition Fees shows Accounts → Fee Setup (active fee heads), Exam Schedule the published exam routines, and Exam System adds
+the year's grading scale. The rest is written under Website Management → **Student Pages**. Messages of the Contact page
+appear on the Dashboard and as a count on the envelope at the top, for those with `website.manage`.
+
+Tests: `php artisan test --filter=StudentPages`
+
 ## Academic Calendar
 
 Every date of the school year in one place (menu: **Academic Calendar**), in the English and Bangla calendars. Holidays,

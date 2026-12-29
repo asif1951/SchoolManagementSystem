@@ -6,9 +6,9 @@ import { useFilters } from '@/composables/useFilters'
 import { usePublicLang } from '@/composables/usePublicLang'
 import { ref, watch } from 'vue'
 
-const props = defineProps({ kind: String, heading: String, filters: Object, rows: Object })
+const props = defineProps({ kind: String, heading: String, filters: Object, rows: Object, grades: { type: Array, default: () => [] } })
 
-const { t } = usePublicLang()
+const { t, num } = usePublicLang()
 const filters = useFilters('information', props.filters, ['search'], props.kind)
 
 const isPdf = (file) => /\.pdf$/i.test(file)
@@ -49,12 +49,25 @@ watch(closer, (el) => el?.focus())
                 </div>
             </article>
         </div>
-        <div v-else class="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
+        <div v-else-if="filters.search || !grades.length" class="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
             <p class="text-4xl" aria-hidden="true">📄</p>
             <p class="mt-3 text-sm text-slate-500">{{ t(filters.search ? 'No document found.' : 'Nothing has been published yet.') }}</p>
         </div>
 
         <Pager :page="rows" />
+
+        <!-- Exam System: the grading scale the results are made with -->
+        <section v-if="grades.length" class="max-w-3xl overflow-hidden rounded-[14px] border border-slate-200 bg-white shadow-[0_3px_14px_rgba(11,31,72,0.07)] dark:border-slate-800 dark:bg-slate-900" :class="(rows.data.length || filters.search) && 'mt-5'">
+            <h2 class="bg-[#12306b] px-4 py-3 font-extrabold text-white">{{ t('Grading system') }}</h2>
+            <table class="w-full text-center text-sm sm:text-[15px]">
+                <thead><tr class="border-b border-slate-200 text-[#0b1f48] dark:border-slate-800 dark:text-white"><th v-for="h in ['Marks (%)', 'Grade', 'Grade point']" :key="h" class="px-3 py-2.5 !text-center">{{ t(h) }}</th></tr></thead>
+                <tbody>
+                    <tr v-for="g in grades" :key="g.grade" class="border-b border-slate-100 last:border-0 dark:border-slate-800" :class="g.fail ? 'text-red-600 dark:text-red-400' : 'text-slate-700 dark:text-slate-300'">
+                        <td class="px-3 py-2.5">{{ num(g.marks) }}</td><td class="px-3 py-2.5 font-extrabold">{{ g.grade }}</td><td class="px-3 py-2.5">{{ num(g.point) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
 
         <div v-if="open" class="fixed inset-0 z-[90] flex flex-col bg-black/85 p-2 sm:p-4" role="dialog" aria-modal="true" :aria-label="open.title" @keydown.esc="open = null" @click.self="open = null">
             <div class="mx-auto mb-2 flex w-full max-w-4xl items-center justify-between gap-3 text-white">

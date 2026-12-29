@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\ContactMessage;
 use App\Models\Notice;
 use App\Models\WebsiteSetting;
 use App\Models\WebsiteHero;
@@ -56,6 +57,8 @@ class HandleInertiaRequests extends Middleware
                 'error'   => session('error'),
                 'warning' => session('warning'),
             ],
+            // new messages of the Contact page, counted on the index of `status`, only for those who may read them
+            'unreadMessages' => fn () => $request->user()?->canDo('website.manage') ? ContactMessage::unread()->count() : 0,
             // the notice strip of the public website
             'latestNotices' => fn () => Notice::ticker(),
             // ✅ Global school settings

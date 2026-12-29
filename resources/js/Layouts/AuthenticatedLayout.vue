@@ -8,12 +8,16 @@ import { useTheme } from '@/composables/useTheme';
 import {
     AcademicCapIcon, ArrowTopRightOnSquareIcon, ArrowRightStartOnRectangleIcon, Bars3Icon, BanknotesIcon, BookOpenIcon, BuildingLibraryIcon,
     BuildingOffice2Icon, CalendarDaysIcon, ChatBubbleLeftRightIcon, CheckBadgeIcon, ChevronDownIcon, ClipboardDocumentCheckIcon, ClockIcon,
-    Cog6ToothIcon, DocumentCheckIcon, GlobeAltIcon, IdentificationIcon, LanguageIcon, LightBulbIcon, MagnifyingGlassIcon, MoonIcon, PhotoIcon,
+    Cog6ToothIcon, DocumentCheckIcon, EnvelopeIcon, GlobeAltIcon, IdentificationIcon, LanguageIcon, LightBulbIcon, MagnifyingGlassIcon, MoonIcon, PhotoIcon,
     PresentationChartLineIcon, ReceiptPercentIcon, RectangleGroupIcon, ShieldCheckIcon, Squares2X2Icon, SunIcon, UserCircleIcon,
     UserGroupIcon, UsersIcon, XMarkIcon,
 } from '@heroicons/vue/24/outline';
 
 const page = usePage();
+
+// messages of the website's Contact page nobody has opened yet
+const unread = computed(() => Number(page.props.unreadMessages || 0));
+const unreadLabel = computed(() => (unread.value > 99 ? '99+' : unread.value));
 
 const showingNavigationDropdown = ref(false);
 
@@ -354,6 +358,7 @@ const navigation = [
             { name: 'Administrators', icon: 'about-school', route: '/website-management/administrators' },
             { name: 'Academic Pages', icon: 'about-school', route: '/website-management/academic-pages' },
             { name: 'Book List', icon: 'about-school', route: '/website-management/book-list' },
+            { name: 'Student Pages', icon: 'about-school', route: '/website-management/student-pages' },
             { name: 'Admission Pages', icon: 'about-school', route: '/website-management/admission-pages' },
             { name: 'Information Pages', icon: 'about-school', route: '/website-management/information' },
             { name: 'Facility Pages', icon: 'about-school', route: '/website-management/facilities' },
@@ -755,7 +760,7 @@ onBeforeUnmount(() => document.documentElement.classList.remove('admin'));
                                     @mouseenter="warm(child)"
                                     @mouseleave="cool"
                                     @touchstart.passive="warm(child, 0)"
-                                >{{ child.name }}</Link>
+                                >{{ child.name }}<span v-if="unread && child.route === '/website-management/messages'" class="ml-2 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{{ unreadLabel }}</span></Link>
                             </template>
                         </div>
                         </div>
@@ -793,6 +798,10 @@ onBeforeUnmount(() => document.documentElement.classList.remove('admin'));
                 </div>
 
                 <div class="flex shrink-0 items-center gap-2">
+                    <Link v-if="can('website.manage')" href="/website-management/messages" class="btn relative !px-2.5" :title="unread ? `${unread} new message(s) from the website` : 'Messages from the website'" :aria-label="unread ? `${unread} new message(s) from the website` : 'Messages from the website'">
+                        <EnvelopeIcon class="h-5 w-5" aria-hidden="true" />
+                        <span v-if="unread" class="absolute -right-1.5 -top-1.5 min-w-[1.25rem] rounded-full bg-rose-600 px-1 text-center text-[11px] font-bold leading-5 text-white" aria-hidden="true">{{ unreadLabel }}</span>
+                    </Link>
                     <Link href="/" class="btn !px-2.5 sm:!px-3.5" title="Back to Site" aria-label="Back to Site">
                         <ArrowTopRightOnSquareIcon class="h-4 w-4" aria-hidden="true" /><span class="hidden sm:inline">Back to Site</span>
                     </Link>

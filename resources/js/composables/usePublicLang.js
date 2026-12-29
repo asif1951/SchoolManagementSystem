@@ -9,6 +9,10 @@ const lang = ref(stored === 'bn' ? 'bn' : 'en')
 
 const bn = {
     'Search...': 'খুঁজুন...', 'Nothing found.': 'কিছু পাওয়া যায়নি।',
+    // the Student pages
+    'Fee': 'ফি', 'When': 'কখন', 'Amount': 'পরিমাণ', 'Section': 'শাখা', 'Monthly': 'মাসিক', 'One time': 'এককালীন', 'Yearly': 'বার্ষিক', 'Per exam': 'প্রতি পরীক্ষা', 'As announced': 'ঘোষণা অনুযায়ী',
+    'All students': 'সকল শিক্ষার্থী', 'All others': 'অন্য সকলে', 'No fee has been published yet.': 'এখনো কোনো ফি প্রকাশিত হয়নি।', 'How to pay by mobile banking': 'মোবাইল ব্যাংকিংয়ে ফি দেওয়ার নিয়ম',
+    'Grading system': 'গ্রেডিং পদ্ধতি', 'Marks (%)': 'নম্বর (%)', 'Grade point': 'গ্রেড পয়েন্ট',
     // the Information pages
     'Search documents...': 'নথি খুঁজুন...', 'View': 'দেখুন', 'Memo no': 'স্মারক নং', 'Date of issue': 'ইস্যুর তারিখ', 'Open in new tab': 'নতুন ট্যাবে খুলুন',
     'No document found.': 'কোনো নথি পাওয়া যায়নি।', 'Nothing has been published yet.': 'এখনো কিছু প্রকাশিত হয়নি।',

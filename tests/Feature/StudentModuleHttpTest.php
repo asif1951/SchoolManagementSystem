@@ -87,7 +87,8 @@ class StudentModuleHttpTest extends TestCase
         $this->get('/student-module/students')->assertOk();
         $queries = count(DB::getQueryLog());
 
-        $this->assertLessThanOrEqual(14, $queries, "the list ran {$queries} queries");        // a fixed handful, whatever the number of students
+        // a fixed handful, whatever the number of students; one of them counts the unread website messages for the envelope at the top
+        $this->assertLessThanOrEqual(15, $queries, "the list ran {$queries} queries");
     }
 
     public function test_search_finds_by_code_name_start_and_guardian_mobile(): void

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ContactMessage;
 use App\Models\Hr\Employee;
 use App\Models\Student;
 use App\Models\SchoolClass;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
@@ -50,6 +52,10 @@ class DashboardController extends Controller
             'isAdmin' => $isAdmin,
             'visitors' => VisitorController::forDashboard(),
             'period'  => Cache::remember("dashboard.period.{$range}.{$from}.{$to}", self::CACHE_SECONDS, fn () => $this->periodSummary($range, $from, $to)),
+
+            // what visitors wrote on the Contact page: never cached, and only for those who may read them
+            'messages' => $user?->canDo('website.manage') ? ContactMessage::orderByDesc('id')->limit(5)->get(['id', 'name', 'phone', 'email', 'subject', 'message', 'status', 'created_at'])
+                ->map(fn (ContactMessage $m) => ['message' => Str::limit(Str::squish($m->message), 140), 'ago' => $m->created_at?->diffForHumans()] + $m->toArray()) : null,
 
             // Per-user part — never cached.
             'user' => [

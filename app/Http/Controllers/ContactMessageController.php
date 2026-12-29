@@ -35,6 +35,8 @@ class ContactMessageController extends Controller
 
         return Inertia::render('WebsiteManagement/Messages', [
             'messages' => $messages,
+            // the message a link of the dashboard asks for
+            'opened'   => $request->filled('open') ? ContactMessage::find((int) $request->input('open')) : null,
             'filters'  => [
                 'search' => $request->search,
                 'status' => $request->status ?? 'all',

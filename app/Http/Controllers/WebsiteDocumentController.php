@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GradingScale;
+use App\Models\ResultPolicy;
 use App\Models\WebsiteDocument;
 use App\Services\Translator;
 use App\Support\Lists;
@@ -10,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
-/** The written pages of the website's Information, Admission and Academic menus, and their screen under Website Management. */
+/** The written pages of the website's Information, Admission, Academic and Student menus, and their screen under Website Management. */
 class WebsiteDocumentController extends Controller
 {
     private function search(Request $request): string
@@ -38,7 +40,26 @@ class WebsiteDocumentController extends Controller
             'issued_on' => $letter->issued_on?->format('d M Y'), 'file' => $letter->file,
         ]);
 
-        return Inertia::render('PublicDocuments', ['kind' => $kind, 'heading' => WebsiteDocument::KINDS[$kind], 'filters' => ['search' => $search], 'rows' => $page]);
+        return Inertia::render('PublicDocuments', [
+            'kind' => $kind, 'heading' => WebsiteDocument::KINDS[$kind], 'filters' => ['search' => $search], 'rows' => $page,
+            'grades' => $kind === 'exam-system' ? $this->grades() : [],
+        ]);
+    }
+
+    /** the grading scale the results of this year are made with, highest grade first */
+    private function grades(): array
+    {
+        $scale = ResultPolicy::where('academic_year', (string) now('Asia/Dhaka')->year)->first()?->gradingScale ?? GradingScale::where('is_default', true)->first();
+        $above = null;
+
+        return $scale ? $scale->rows->map(function ($row) use (&$above) {
+            $from = (float) $row->min_percent;
+            // up to just under the next grade: 79 below 80, 79.49 below 79.5
+            $to = $above === null ? 100.0 : round($above - (floor($above) === $above ? 1 : 0.01), 2);
+            $above = $from;
+
+            return ['grade' => $row->grade, 'point' => number_format((float) $row->grade_point, 2), 'marks' => $to > $from ? "{$from} – {$to}" : (string) $from, 'fail' => $row->is_fail];
+        })->all() : [];
     }
 
     public function index(Request $request, string $kind)

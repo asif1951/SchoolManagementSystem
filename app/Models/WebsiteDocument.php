@@ -33,10 +33,20 @@ class WebsiteDocument extends Model
         'leave-information' => 'Leave Information',
     ];
 
-    /** menu => its pages */
-    public const GROUPS = ['information' => self::INFORMATION, 'admission' => self::ADMISSION, 'academic' => self::ACADEMIC];
+    /** the pages of the Student menu that are written by hand (Tuition Fees shows Fee Setup, Exam Schedule the exam routines) */
+    public const STUDENT = [
+        'mobile-banking' => 'Mobile Banking',
+        'daily-activities' => 'Daily Activities',
+        'student-uniform' => 'Student Uniform',
+        'exam-system' => 'Exam System',
+        'rules-and-regulations' => 'Rules & Regulations',
+        'scholarship' => 'Scholarship',
+    ];
 
-    public const KINDS = self::INFORMATION + self::ADMISSION + self::ACADEMIC;
+    /** menu => its pages */
+    public const GROUPS = ['information' => self::INFORMATION, 'admission' => self::ADMISSION, 'academic' => self::ACADEMIC, 'student' => self::STUDENT];
+
+    public const KINDS = self::INFORMATION + self::ADMISSION + self::ACADEMIC + self::STUDENT;
 
     public static function groupOf(string $kind): string
     {

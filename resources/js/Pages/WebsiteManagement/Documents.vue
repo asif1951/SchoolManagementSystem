@@ -12,7 +12,22 @@ const [base, menu] = {
     information: ['website-management.information', 'Information'],
     admission: ['website-management.admission-pages', 'Admission'],
     academic: ['website-management.academic-pages', 'Academic'],
+    student: ['website-management.student-pages', 'Student'],
 }[props.group]
+
+// a Student page is plain writing: it has no issuer, memo number or date of issue
+const letters = props.group !== 'student'
+// the pages of the Student menu that fill themselves, and where their figures are kept
+const automatic = [['Tuition Fees', 'Fee Setup', '/fees/setup'], ['Exam Schedule', 'Exam Module', '/exam']]
+// what to write on each page
+const hints = {
+    'mobile-banking': 'bKash (Merchant): 01XXXXXXXXX\nReference: Student ID\n\nMethod | Number | Type\nbKash | 01XXXXXXXXX | Merchant\nNagad | 01XXXXXXXXX | Merchant',
+    'daily-activities': 'Time | Activity\n9:45 AM | Assembly\n10:00 AM | Classes begin\n1:00 PM | Tiffin break',
+    'student-uniform': '**Boys**\nWhite shirt, navy blue trousers, black shoes\n\n**Girls**\nWhite dress, navy blue belt, black shoes',
+    'exam-system': 'How many exams there are in a year, how the marks are divided, the pass mark…\n\nThe grading table is added by itself.',
+    'rules-and-regulations': '1. Be at school 15 minutes before the assembly.\n2. Wear the full uniform every day.',
+    scholarship: 'Who can apply, how much it is, the last date and the papers needed…',
+}
 
 const filters = useFilters(base, props.filters, ['search'], props.kind)
 const filtered = computed(() => Object.values(filters).some((v) => v !== ''))
@@ -65,10 +80,14 @@ const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB'
                 <nav class="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap" :aria-label="`${menu} pages`">
                     <Link v-for="(name, slug) in kinds" :key="slug" :href="route(base, slug)" :aria-current="slug === kind ? 'page' : undefined" class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition" :class="slug === kind ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-brand-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'">{{ name }}</Link>
                 </nav>
+                <p v-if="group === 'student'" class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
+                    These pages fill themselves:
+                    <template v-for="([name, place, href], i) in automatic" :key="name">{{ i ? ', ' : '' }}<b>{{ name }}</b> from <Link :href="href" class="font-semibold underline">{{ place }}</Link></template>.
+                </p>
 
                 <section :class="panel">
                     <div class="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_auto_auto]">
-                        <label class="col-span-2 lg:col-span-1"><span :class="label">Search</span><input v-model="filters.search" type="search" maxlength="100" placeholder="Name, issued by or memo no…" :class="field"></label>
+                        <label class="col-span-2 lg:col-span-1"><span :class="label">Search</span><input v-model="filters.search" type="search" maxlength="100" :placeholder="letters ? 'Name, issued by or memo no…' : 'Name or text…'" :class="field"></label>
                         <label class="col-span-2 lg:col-span-1"><span :class="label">Status</span>
                             <select v-model="filters.status" :class="field"><option value="">All</option><option value="live">On the website</option><option value="draft">Draft</option></select></label>
                         <div class="flex items-end"><button type="button" :class="[button, 'w-full whitespace-nowrap']" :disabled="!filtered" @click="clear">Clear filters</button></div>
@@ -110,9 +129,9 @@ const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB'
                 <div class="space-y-3 overflow-y-auto p-4 text-slate-800 dark:text-slate-200">
                     <ul v-if="errors.length" class="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300"><li v-for="e in errors" :key="e">{{ e }}</li></ul>
                     <label class="block"><span :class="label">Name *</span><input v-model="form.title" type="text" maxlength="255" required :placeholder="kinds[kind]" :class="field"></label>
-                    <label class="block"><span :class="label">Text</span><textarea v-model="form.body" rows="6" maxlength="20000" placeholder="Write it here, or add a file below" class="w-full rounded-lg border-slate-300 bg-white text-sm focus:border-brand-600 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950" /><span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">Bold: **like this**. Table: | between the columns, the first row is the heading.</span></label>
-                    <label class="block"><span :class="label">Issued by</span><input v-model="form.authority" type="text" maxlength="255" placeholder="Board of Intermediate and Secondary Education" :class="field"></label>
-                    <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="block"><span :class="label">Text</span><textarea v-model="form.body" :rows="letters ? 6 : 9" maxlength="20000" :placeholder="hints[kind] ?? 'Write it here, or add a file below'" class="w-full rounded-lg border-slate-300 bg-white text-sm focus:border-brand-600 focus:ring-brand-600 dark:border-slate-700 dark:bg-slate-950" /><span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">Bold: **like this**. Table: | between the columns, the first row is the heading.</span></label>
+                    <label v-if="letters" class="block"><span :class="label">Issued by</span><input v-model="form.authority" type="text" maxlength="255" placeholder="Board of Intermediate and Secondary Education" :class="field"></label>
+                    <div v-if="letters" class="grid gap-3 sm:grid-cols-2">
                         <label><span :class="label">Memo no</span><input v-model="form.memo_no" type="text" maxlength="120" :class="field"></label>
                         <label><span :class="label">Date of issue</span><input v-model="form.issued_on" type="date" :class="field"></label>
                     </div>

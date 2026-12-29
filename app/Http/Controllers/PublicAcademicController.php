@@ -20,7 +20,8 @@ use Inertia\Inertia;
 
 /**
  * The pages of the website's Academic menu that show what the school already keeps elsewhere: the published class
- * routines, the Academic Calendar, the Syllabus Master and the old teachers of HR. Nothing is typed again for them.
+ * routines, the Academic Calendar, the Syllabus Master and the old teachers of HR; and Tuition Fees of the Student menu,
+ * from Fee Setup. Nothing is typed again for them.
  */
 class PublicAcademicController extends Controller
 {
@@ -36,6 +37,37 @@ class PublicAcademicController extends Controller
         $now = (string) now('Asia/Dhaka')->year;
 
         return in_array($asked, $years, true) ? $asked : (in_array($now, $years, true) ? $now : ($years[0] ?? ''));
+    }
+
+    // ------------------------------------------------------------------
+    // tuition fees (Student menu)
+    // ------------------------------------------------------------------
+
+    /** what one class pays, from Accounts → Fee Setup: only the fee heads in use, never anything of a student */
+    public function fees(Request $request)
+    {
+        $set = fn () => DB::table('fee_amounts as a')->join('fee_heads as h', 'h.id', '=', 'a.fee_head_id')->where('h.is_active', true)->where('a.amount', '>', 0);
+        $years = $set()->distinct()->orderByDesc('a.academic_year')->pluck('a.academic_year')->map(fn ($y) => (string) $y)->all();
+        $year = $this->session($request, $years);
+        $classes = $year === '' ? [] : SchoolClass::sortNames($set()->where('a.academic_year', $year)->distinct()->pluck('a.class_name'))->all();
+        $class = $this->text($request, 'class');
+        $class = in_array($class, $classes, true) ? $class : ($classes[0] ?? '');
+
+        $rows = $class === '' ? collect() : $set()->where('a.academic_year', $year)->where('a.class_name', $class)
+            ->leftJoin('study_groups as g', 'g.id', '=', 'a.study_group_id')->leftJoin('shifts as s', 's.id', '=', 'a.shift_id')
+            ->orderBy('h.sort_order')->orderBy('h.id')->orderBy('a.section')->orderBy('a.study_group_id')->orderBy('a.shift_id')
+            ->get(['a.id', 'a.fee_head_id', 'a.section', 'a.amount', 'h.name_en', 'h.name_bn', 'h.frequency', 'g.name as group_name', 's.name as shift_name']);
+
+        return Inertia::render('PublicFees', [
+            'filters' => ['year' => $year, 'class' => $class],
+            'years' => $years,
+            'classes' => array_map(fn ($c) => ['key' => $c, 'name' => $c], $classes),
+            // one entry per fee; it has several amounts when a section, group or shift pays its own
+            'fees' => $rows->groupBy('fee_head_id')->map(fn ($of) => [
+                'id' => $of[0]->fee_head_id, 'name' => $of[0]->name_en, 'name_bn' => $of[0]->name_bn, 'type' => $of[0]->frequency,
+                'amounts' => $of->map(fn ($r) => ['id' => $r->id, 'section' => $r->section, 'group' => $r->group_name, 'shift' => $r->shift_name, 'amount' => (float) $r->amount])->values(),
+            ])->values(),
+        ]);
     }
 
     // ------------------------------------------------------------------

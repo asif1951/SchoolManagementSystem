@@ -120,6 +120,7 @@ Route::controller(\App\Http\Controllers\PublicAcademicController::class)->group(
     Route::get('/holiday-list', 'holidays')->name('holiday-list');
     Route::get('/syllabus', 'syllabus')->name('syllabus');
     Route::get('/former-teachers', 'formerTeachers')->name('former-teachers');
+    Route::get('/tuition-fees', 'fees')->name('tuition-fees');
 });
 Route::get('/book-list', [\App\Http\Controllers\BookListController::class, 'show'])->name('book-list');
 Route::get('/facilities/{kind}', [\App\Http\Controllers\FacilityController::class, 'show'])->whereIn('kind', array_keys(\App\Models\FacilityItem::KINDS))->name('facility');
@@ -260,6 +261,14 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
             Route::post('/', 'store')->name('academic-pages.store');
             Route::post('/{letter}', 'update')->whereNumber('letter')->name('academic-pages.update');
             Route::delete('/{letter}', 'destroy')->whereNumber('letter')->name('academic-pages.destroy');
+        });
+
+        Route::redirect('/student-pages', '/website-management/student-pages/mobile-banking');
+        Route::controller(\App\Http\Controllers\WebsiteDocumentController::class)->prefix('student-pages/{kind}')->whereIn('kind', array_keys(\App\Models\WebsiteDocument::STUDENT))->group(function () {
+            Route::get('/', 'index')->name('student-pages');
+            Route::post('/', 'store')->name('student-pages.store');
+            Route::post('/{letter}', 'update')->whereNumber('letter')->name('student-pages.update');
+            Route::delete('/{letter}', 'destroy')->whereNumber('letter')->name('student-pages.destroy');
         });
 
         Route::controller(\App\Http\Controllers\BookListController::class)->prefix('book-list')->group(function () {

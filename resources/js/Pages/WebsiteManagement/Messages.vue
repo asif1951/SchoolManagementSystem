@@ -9,7 +9,11 @@ const props = defineProps({
     messages: { type: Object, required: true },
     filters: { type: Object, default: () => ({}) },
     stats: { type: Object, default: () => ({}) },
+    opened: { type: Object, default: null },
 })
+
+// a link of the dashboard opens its message at once
+onMounted(() => props.opened && openMessage({ ...props.opened }))
 
 const page = usePage()
 
@@ -53,6 +57,7 @@ const openMessage = (message) => {
             onSuccess: () => {
                 // Update local
                 message.status = 'read'
+                if (selectedMessage.value?.id === message.id) selectedMessage.value = { ...message }
             },
         })
     }

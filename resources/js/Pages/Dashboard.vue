@@ -25,6 +25,8 @@ const props = defineProps({
     upcomingEvents:   { type: Array,  default: () => [] },
     recentActivities: { type: Array,  default: () => [] },
     visitors:         { type: Object, default: () => ({}) },
+    messages:         { type: Array,  default: null },          // null: not for this user
+    unreadMessages:   { type: Number, default: 0 },
 })
 
 const visitorFigures = [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['total', 'Total']]
@@ -118,6 +120,30 @@ const month = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { month: 'shor
                     <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ c.note }}</p>
                 </Link>
             </div>
+
+            <section v-if="messages" class="panel min-w-0 p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-3">
+                    <h3 class="flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                        Messages from the Contact page
+                        <span v-if="unreadMessages" class="rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white">{{ count(unreadMessages) }} new</span>
+                    </h3>
+                    <Link href="/website-management/messages" class="shrink-0 text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300">View all</Link>
+                </div>
+                <ul v-if="messages.length" class="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+                    <li v-for="m in messages" :key="m.id">
+                        <Link :href="`/website-management/messages?open=${m.id}`" class="-mx-2 flex items-start gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60">
+                            <span class="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" :class="m.status === 'new' ? 'bg-rose-500' : 'bg-slate-300 dark:bg-slate-600'" :title="m.status === 'new' ? 'New' : 'Read'" />
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate text-sm text-slate-800 dark:text-slate-100" :class="m.status === 'new' ? 'font-bold' : 'font-medium'">{{ m.name }}<template v-if="m.subject"> · {{ m.subject }}</template></span>
+                                <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ m.message }}</span>
+                                <span class="block truncate text-xs text-slate-500 dark:text-slate-400">{{ [m.phone, m.email].filter(Boolean).join(' · ') }}</span>
+                            </span>
+                            <span class="shrink-0 text-[11px] text-slate-500 dark:text-slate-400">{{ m.ago }}</span>
+                        </Link>
+                    </li>
+                </ul>
+                <p v-else class="py-6 text-center text-sm text-slate-400">No message yet. What visitors write on the Contact page comes here.</p>
+            </section>
 
             <section class="panel min-w-0 p-4 sm:p-5">
                 <h3 class="text-sm font-bold text-slate-900 dark:text-white">Website visitors</h3>
