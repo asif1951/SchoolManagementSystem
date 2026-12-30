@@ -17,7 +17,7 @@ export function useT(namespace = 'student') {
         }
 
         Object.entries(params).forEach(([name, replacement]) => {
-            value = value.replaceAll(`:${name}`, String(replacement))
+            value = value.replace(new RegExp(`:${name}(?![a-z_])`, 'g'), () => String(replacement))
         })
 
         return value

@@ -50,8 +50,8 @@ const input = 'h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-
 
                 <div v-if="flash.error || errors.dues || errors.override_reason || errors.status || errors.remark" class="mb-4 rounded-md border border-l-4 border-slate-200 border-l-red-600 bg-white px-4 py-3 text-sm dark:border-slate-700 dark:border-l-red-500 dark:bg-slate-900" role="alert">{{ flash.error || errors.dues || errors.override_reason || errors.status || errors.remark }}</div>
 
-                <div class="mb-3 flex gap-1 border-b border-slate-200 dark:border-slate-800" role="tablist">
-                    <button v-for="[s, key] in tabs" :key="s" type="button" role="tab" :aria-selected="status === s" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium"
+                <div class="mb-3 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-slate-800" role="tablist">
+                    <button v-for="[s, key] in tabs" :key="s" type="button" role="tab" :aria-selected="status === s" class="-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium"
                             :class="status === s ? 'border-blue-700 text-blue-700 dark:border-blue-400 dark:text-blue-400' : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400'"
                             @click="router.get(route('sm.transfers.index'), { status: s }, { preserveState: true, replace: true })">
                         {{ t(key) }} <span class="ml-1 rounded bg-slate-200 px-1.5 text-xs dark:bg-slate-700">{{ counts[s] || 0 }}</span>

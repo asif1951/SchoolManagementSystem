@@ -83,7 +83,7 @@ const chipOff = 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark
                         <h1 class="text-xl font-semibold text-slate-900 dark:text-white">Daily routine</h1>
                         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">The published routine on each date. Weekly off days and off dates are left out by themselves.</p>
                     </div>
-                    <div class="flex gap-2">
+                    <div class="flex flex-wrap gap-2">
                         <a :href="printUrl" target="_blank" rel="noopener" class="btn btn-primary">Print{{ f.class_id ? '' : ' (each class on its own page)' }}</a>
                         <Link :href="route('routine.off-days')" class="btn">Off days</Link>
                         <Link :href="route('routine.index')" class="btn">Class routines</Link>
