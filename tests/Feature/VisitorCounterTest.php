@@ -20,12 +20,12 @@ class VisitorCounterTest extends TestCase
 
     public function test_a_browser_is_counted_once_a_day(): void
     {
-        $this->postJson(route('visit'))->assertOk()->assertJson(['today' => 1, 'total' => 1])->assertCookie('visited_on', '2026-12-17');
+        $this->postJson(route('visit'))->assertOk()->assertJson(['today' => 1, 'total' => 1])->assertPlainCookie('visited_on', '2026-12-17');
 
-        $this->withCredentials()->withCookie('visited_on', '2026-12-17')->postJson(route('visit'))->assertJson(['today' => 1, 'total' => 1]);
+        $this->withCredentials()->withUnencryptedCookie('visited_on', '2026-12-17')->postJson(route('visit'))->assertJson(['today' => 1, 'total' => 1]);
 
         $this->travel(1)->days();
-        $this->withCredentials()->withCookie('visited_on', '2026-12-17')->postJson(route('visit'))->assertJson(['today' => 1, 'total' => 2]);
+        $this->withCredentials()->withUnencryptedCookie('visited_on', '2026-12-17')->postJson(route('visit'))->assertJson(['today' => 1, 'total' => 2]);
     }
 
     public function test_crawlers_are_not_counted(): void

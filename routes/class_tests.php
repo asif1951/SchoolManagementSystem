@@ -13,5 +13,6 @@ Route::prefix('class-tests')->name('class-tests')->controller(ClassTestControlle
     Route::get('/{test}/result', 'result')->whereNumber('test')->name('.result');
     Route::get('/{test}/result/print', 'printResult')->whereNumber('test')->middleware('throttle:60,1')->name('.result.print');
     Route::put('/{test}/marks', 'marks')->whereNumber('test')->middleware('throttle:240,1')->name('.marks');
+    Route::put('/{test}/publish', 'publish')->whereNumber('test')->name('.publish');
     Route::delete('/{test}', 'destroy')->whereNumber('test')->name('.destroy');
 });

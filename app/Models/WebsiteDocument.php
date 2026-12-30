@@ -43,10 +43,17 @@ class WebsiteDocument extends Model
         'scholarship' => 'Scholarship',
     ];
 
-    /** menu => its pages */
-    public const GROUPS = ['information' => self::INFORMATION, 'admission' => self::ADMISSION, 'academic' => self::ACADEMIC, 'student' => self::STUDENT];
+    /** the pages of the Result menu that are added by hand (Exam, Academic and Class Test Result show what is published) */
+    public const RESULT = [
+        'board-exam-result' => 'Board Exam Result',
+        'evaluation-result' => 'Evaluation Result',
+        'scholarship-result' => 'Scholarship Result',
+    ];
 
-    public const KINDS = self::INFORMATION + self::ADMISSION + self::ACADEMIC + self::STUDENT;
+    /** menu => its pages */
+    public const GROUPS = ['information' => self::INFORMATION, 'admission' => self::ADMISSION, 'academic' => self::ACADEMIC, 'student' => self::STUDENT, 'result' => self::RESULT];
+
+    public const KINDS = self::INFORMATION + self::ADMISSION + self::ACADEMIC + self::STUDENT + self::RESULT;
 
     public static function groupOf(string $kind): string
     {

@@ -22,7 +22,7 @@ class WebsiteDocumentTest extends TestCase
 
         foreach (array_keys(WebsiteDocument::KINDS) as $kind) {
             $this->get("/{$kind}")->assertOk()->assertInertia(fn ($p) => $p->component('PublicDocuments')->where('kind', $kind));
-            $section = ['information' => 'information', 'admission' => 'admission-pages', 'academic' => 'academic-pages', 'student' => 'student-pages'][WebsiteDocument::groupOf($kind)];
+            $section = ['information' => 'information', 'admission' => 'admission-pages', 'academic' => 'academic-pages', 'student' => 'student-pages', 'result' => 'result-pages'][WebsiteDocument::groupOf($kind)];
             $this->actingAs($admin)->get("/website-management/{$section}/{$kind}")->assertOk();
         }
     }

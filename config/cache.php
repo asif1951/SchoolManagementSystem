@@ -17,6 +17,11 @@ return [
 
     'default' => env('CACHE_STORE', 'database'),
 
+    // The website on the day of a result (App\Http\Middleware\ServePublicPage, App\Services\Exams\PublicResults): ready-made
+    // pages and the count of wrong tries. Files, so that a crowd does not reach the database for them.
+    'public_store' => env('PUBLIC_CACHE_STORE', 'file'),
+    'public_pages' => env('PUBLIC_PAGE_CACHE', true),
+
     /*
     |--------------------------------------------------------------------------
     | Cache Stores

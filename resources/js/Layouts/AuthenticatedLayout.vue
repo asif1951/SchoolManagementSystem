@@ -360,6 +360,7 @@ const navigation = [
             { name: 'Academic Pages', icon: 'about-school', route: '/website-management/academic-pages' },
             { name: 'Book List', icon: 'about-school', route: '/website-management/book-list' },
             { name: 'Student Pages', icon: 'about-school', route: '/website-management/student-pages' },
+            { name: 'Result Pages', icon: 'about-school', route: '/website-management/result-pages' },
             { name: 'Admission Pages', icon: 'about-school', route: '/website-management/admission-pages' },
             { name: 'Information Pages', icon: 'about-school', route: '/website-management/information' },
             { name: 'Facility Pages', icon: 'about-school', route: '/website-management/facilities' },

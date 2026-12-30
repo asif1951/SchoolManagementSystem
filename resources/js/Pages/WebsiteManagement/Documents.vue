@@ -13,12 +13,16 @@ const [base, menu] = {
     admission: ['website-management.admission-pages', 'Admission'],
     academic: ['website-management.academic-pages', 'Academic'],
     student: ['website-management.student-pages', 'Student'],
+    result: ['website-management.result-pages', 'Result'],
 }[props.group]
 
 // a Student page is plain writing: it has no issuer, memo number or date of issue
 const letters = props.group !== 'student'
-// the pages of the Student menu that fill themselves, and where their figures are kept
-const automatic = [['Tuition Fees', 'Fee Setup', '/fees/setup'], ['Exam Schedule', 'Exam Module', '/exam']]
+// the pages of the menu that fill themselves, and where their figures are kept
+const automatic = {
+    student: [['Tuition Fees', 'Fee Setup', '/fees/setup'], ['Exam Schedule', 'Exam Module', '/exam']],
+    result: [['Exam Result', 'Exam Module (when a result is published)', '/exam'], ['Academic Result', 'the same exams', '/exam'], ['Class Test Result', 'Class Test (when a test is published)', '/class-tests']],
+}[props.group]
 // what to write on each page
 const hints = {
     'mobile-banking': 'bKash (Merchant): 01XXXXXXXXX\nReference: Student ID\n\nMethod | Number | Type\nbKash | 01XXXXXXXXX | Merchant\nNagad | 01XXXXXXXXX | Merchant',
@@ -27,6 +31,9 @@ const hints = {
     'exam-system': 'How many exams there are in a year, how the marks are divided, the pass mark…\n\nThe grading table is added by itself.',
     'rules-and-regulations': '1. Be at school 15 minutes before the assembly.\n2. Wear the full uniform every day.',
     scholarship: 'Who can apply, how much it is, the last date and the papers needed…',
+    'board-exam-result': 'Exam | Appeared | Passed | GPA 5 | Pass rate\nSSC 2026 | 120 | 118 | 35 | 98.33%',
+    'evaluation-result': 'Roll | Name | Result\n1 | … | Very good',
+    'scholarship-result': 'Roll | Name | Class | Scholarship\n1 | … | 5 | Talentpool',
 }
 
 const filters = useFilters(base, props.filters, ['search'], props.kind)
@@ -80,7 +87,7 @@ const date = (value) => new Date(`${value}T00:00:00`).toLocaleDateString('en-GB'
                 <nav class="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap" :aria-label="`${menu} pages`">
                     <Link v-for="(name, slug) in kinds" :key="slug" :href="route(base, slug)" :aria-current="slug === kind ? 'page' : undefined" class="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition" :class="slug === kind ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-brand-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'">{{ name }}</Link>
                 </nav>
-                <p v-if="group === 'student'" class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
+                <p v-if="automatic" class="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
                     These pages fill themselves:
                     <template v-for="([name, place, href], i) in automatic" :key="name">{{ i ? ', ' : '' }}<b>{{ name }}</b> from <Link :href="href" class="font-semibold underline">{{ place }}</Link></template>.
                 </p>

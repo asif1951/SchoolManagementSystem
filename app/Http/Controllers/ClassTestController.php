@@ -42,6 +42,7 @@ class ClassTestController extends Controller
             'subject' => $request->integer('subject') ?: null,
             'teacher' => $manages ? ($request->integer('teacher') ?: null) : null,
             'state' => in_array($request->input('state'), ['pending', 'done'], true) ? $request->input('state') : null,
+            'website' => in_array($request->input('website'), ['yes', 'no'], true) ? $request->input('website') : null,
             'from' => $this->date($request->input('from')),
             'to' => $this->date($request->input('to')),
             'search' => trim(mb_substr((string) $request->input('search', ''), 0, 100)),
@@ -62,8 +63,9 @@ class ClassTestController extends Controller
             ->when($f['search'] !== '', fn ($q) => $q->where('t.title', 'like', '%' . addcslashes($f['search'], '%_\\') . '%'))
             ->when($f['state'] === 'pending', fn ($q) => $q->whereRaw($missing, ['active']))
             ->when($f['state'] === 'done', fn ($q) => $q->whereRaw("NOT {$missing}", ['active']))
+            ->when($f['website'], fn ($q, $v) => $v === 'yes' ? $q->whereNotNull('t.published_at') : $q->whereNull('t.published_at'))
             ->orderByDesc('t.date')->orderByDesc('t.id')
-            ->select('t.id', 't.title', 't.date', 't.full_marks', 't.class_id', 's.name as subject', 'e.name_en as teacher');
+            ->select('t.id', 't.title', 't.date', 't.full_marks', 't.published_at', 't.class_id', 's.name as subject', 'e.name_en as teacher');
 
         $page = Lists::page($query, 20);
         $stats = $this->tests->stats($page->getCollection());
@@ -71,7 +73,7 @@ class ClassTestController extends Controller
 
         $page->through(fn ($t) => [
             'id' => $t->id, 'title' => $t->title, 'date' => substr($t->date, 0, 10), 'full' => (float) $t->full_marks,
-            'class' => $classes[$t->class_id]['label'] ?? '?', 'subject' => $t->subject, 'teacher' => $t->teacher,
+            'class' => $classes[$t->class_id]['label'] ?? '?', 'subject' => $t->subject, 'teacher' => $t->teacher, 'published' => $t->published_at !== null,
         ] + $stats[$t->id]);
 
         return Inertia::render('ClassTest/Index', [
@@ -113,7 +115,7 @@ class ClassTestController extends Controller
 
         return Inertia::render('ClassTest/Marks', [
             'test' => [
-                'id' => $test->id, 'title' => $test->title, 'date' => $test->date->toDateString(), 'full' => $test->full_marks,
+                'id' => $test->id, 'title' => $test->title, 'date' => $test->date->toDateString(), 'full' => $test->full_marks, 'published' => $test->published_at !== null,
                 'class' => $this->classNames->classes([$test->class_id])[$test->class_id]['label'] ?? '?',
                 'subject' => DB::table('subjects')->where('id', $test->subject_id)->value('name'),
             ],
@@ -138,7 +140,7 @@ class ClassTestController extends Controller
         $search = mb_substr(trim((string) $request->input('search', '')), 0, 60);
 
         return Inertia::render('ClassTest/Result', [
-            'test' => ['id' => $test->id, 'title' => $test->title, 'date' => $test->date->toDateString(), 'full' => $test->full_marks] + $this->heading($test),
+            'test' => ['id' => $test->id, 'title' => $test->title, 'date' => $test->date->toDateString(), 'full' => $test->full_marks, 'published' => $test->published_at !== null] + $this->heading($test),
             'search' => $search,
             'stats' => $this->tests->stats([$test])[$test->id],
             'students' => Lists::page($this->tests->ranking($test, $search), ClassTests::SHEET_SIZE)->through(ClassTests::resultRow(...)),
@@ -163,6 +165,21 @@ class ClassTestController extends Controller
         $this->tests->update($this->user($request), $test, $this->details($request));
 
         return back()->with('success', 'The class test was saved.');
+    }
+
+    /** puts the marks on the website (Result → Class Test Result) or takes them off */
+    public function publish(Request $request, ClassTest $test)
+    {
+        abort_unless($this->tests->mayChange($this->user($request), $test), 403);
+        $publish = $request->validate(['published' => ['required', 'boolean']])['published'];
+
+        if ($publish && ! DB::table('class_test_marks')->where('class_test_id', $test->id)->exists()) {
+            return back()->with('error', 'Enter the marks first, then publish.');
+        }
+
+        $test->forceFill(['published_at' => $publish ? ($test->published_at ?? now()) : null])->save();
+
+        return back()->with('success', $publish ? 'Published: students can now see their marks on the website.' : 'Taken off the website.');
     }
 
     public function marks(Request $request, ClassTest $test)

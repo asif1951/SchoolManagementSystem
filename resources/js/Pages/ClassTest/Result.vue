@@ -2,6 +2,7 @@
 import Pager from '@/Components/Pager.vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { useFilters } from '@/composables/useFilters'
+import PublishButton from '@/Components/ClassTest/PublishButton.vue'
 import { button, empty, field, panel, primary } from '@/lib/ui'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -43,6 +44,7 @@ const medal = (p) => ({
                         <p class="text-sm text-slate-500 dark:text-slate-400">{{ test.subject }} · {{ test.class }} · {{ day(test.date) }} · full marks {{ test.full }}</p>
                     </div>
                     <div class="grid grid-cols-2 gap-2 sm:flex">
+                        <PublishButton :test="test" :entered="stats.entered" class="col-span-2" />
                         <Link :href="route('class-tests.show', test.id)" :class="[button, 'flex items-center justify-center']">Edit marks</Link>
                         <a :href="route('class-tests.result.print', test.id)" target="_blank" rel="noopener" :class="[primary, 'flex items-center justify-center']">Print</a>
                     </div>

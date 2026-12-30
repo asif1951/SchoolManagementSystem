@@ -11,7 +11,8 @@ const ask = () => {
 }
 
 export function trackVisit() {
-    if (typeof window === 'undefined' || Date.now() - asked < 60000) return
+    // not on the result pages: when a result is published everyone opens them at once, and only the result matters then
+    if (typeof window === 'undefined' || Date.now() - asked < 60000 || /^\/(academic-|class-test-)?result$/.test(window.location.pathname)) return
     asked = Date.now()
 
     const idle = () => (window.requestIdleCallback ? window.requestIdleCallback(ask, { timeout: 2500 }) : setTimeout(ask, 300))

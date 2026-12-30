@@ -2,6 +2,7 @@
 import Pager from '@/Components/Pager.vue'
 import { useFilters } from '@/composables/useFilters'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import PublishButton from '@/Components/ClassTest/PublishButton.vue'
 import { button, empty, field, label, panel, primary } from '@/lib/ui'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
@@ -104,8 +105,8 @@ const badge = (r) => (done(r) ? 'bg-green-100 text-green-800 dark:bg-green-900 d
 
                 <!-- filters -->
                 <section :class="panel">
-                    <div :class="['grid grid-cols-2 gap-3', manages ? 'lg:grid-cols-4 2xl:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_1fr_1fr_auto]' : 'lg:grid-cols-4 2xl:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_1fr_auto]']">
-                        <label class="col-span-2 lg:col-span-1">
+                    <div :class="['grid grid-cols-2 gap-3', manages ? 'lg:grid-cols-5 2xl:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_1fr_1fr_1fr_auto]' : 'lg:grid-cols-4 2xl:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_1fr_1fr_auto]']">
+                        <label :class="['col-span-2', manages ? '2xl:col-span-1' : 'lg:col-span-1']">
                             <span :class="label">Search</span>
                             <input v-model="filters.search" type="search" placeholder="Name of the test…" :class="field" />
                         </label>
@@ -139,6 +140,14 @@ const badge = (r) => (done(r) ? 'bg-green-100 text-green-800 dark:bg-green-900 d
                             </select>
                         </label>
                         <label>
+                            <span :class="label">Website</span>
+                            <select v-model="filters.website" :class="field">
+                                <option value="">Any</option>
+                                <option value="yes">Published</option>
+                                <option value="no">Not published</option>
+                            </select>
+                        </label>
+                        <label>
                             <span :class="label">From</span>
                             <input v-model="filters.from" type="date" :class="field" />
                         </label>
@@ -153,39 +162,39 @@ const badge = (r) => (done(r) ? 'bg-green-100 text-green-800 dark:bg-green-900 d
                 </section>
 
                 <div v-if="rows.data.length">
-                    <div class="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm lg:block dark:border-slate-800 dark:bg-slate-900">
+                    <div class="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm xl:block dark:border-slate-800 dark:bg-slate-900">
                         <table class="w-full text-left text-sm">
                             <thead class="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
                                 <tr>
-                                    <th class="px-4 py-3">Date</th>
-                                    <th class="w-full px-4 py-3">Test</th>
-                                    <th class="px-4 py-3">Class</th>
-                                    <th class="px-4 py-3 text-right">Full</th>
-                                    <th class="px-4 py-3 text-center">Marks</th>
-                                    <th class="px-4 py-3 text-right">Average</th>
-                                    <th class="px-4 py-3 text-right">Highest</th>
-                                    <th class="px-4 py-3 text-right">Action</th>
+                                    <th class="px-3 py-3">Date</th>
+                                    <th class="w-full px-3 py-3">Test</th>
+                                    <th class="px-3 py-3">Class</th>
+                                    <th class="px-3 py-3 text-right">Full</th>
+                                    <th class="px-3 py-3 text-center">Marks</th>
+                                    <th class="whitespace-nowrap px-3 py-3 text-right">Avg / High</th>
+                                    <th class="px-3 py-3 text-center">Website</th>
+                                    <th class="px-3 py-3 text-right">Action</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                 <tr v-for="r in rows.data" :key="r.id" class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                                    <td class="whitespace-nowrap px-4 py-3">{{ day(r.date) }}</td>
-                                    <td class="px-4 py-3">
+                                    <td class="whitespace-nowrap px-3 py-3">{{ day(r.date) }}</td>
+                                    <td class="px-3 py-3">
                                         <span class="font-semibold text-slate-900 dark:text-white">{{ r.title }}</span>
                                         <span class="block text-xs text-slate-500 dark:text-slate-400">{{ r.subject }}<template v-if="manages && r.teacher"> · {{ r.teacher }}</template></span>
                                     </td>
-                                    <td class="whitespace-nowrap px-4 py-3">{{ r.class }}</td>
-                                    <td class="px-4 py-3 text-right tabular-nums">{{ r.full }}</td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-center"><span :class="['rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums', badge(r)]">{{ r.entered }} / {{ r.students }}</span></td>
-                                    <td class="px-4 py-3 text-right tabular-nums">{{ r.average ?? '—' }}</td>
-                                    <td class="px-4 py-3 text-right tabular-nums">{{ r.highest ?? '—' }}</td>
-                                    <td class="whitespace-nowrap px-4 py-3 text-right"><Link v-if="r.entered" :href="route('class-tests.result', r.id)" class="mr-4 font-semibold text-brand-700 hover:underline dark:text-brand-300">Result</Link><Link :href="route('class-tests.show', r.id)" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">{{ done(r) ? 'Open' : 'Enter marks' }}</Link></td>
+                                    <td class="whitespace-nowrap px-3 py-3">{{ r.class }}</td>
+                                    <td class="px-3 py-3 text-right tabular-nums">{{ r.full }}</td>
+                                    <td class="whitespace-nowrap px-3 py-3 text-center"><span :class="['rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums', badge(r)]">{{ r.entered }} / {{ r.students }}</span></td>
+                                    <td class="whitespace-nowrap px-3 py-3 text-right tabular-nums">{{ r.average ?? '—' }} / {{ r.highest ?? '—' }}</td>
+                                    <td class="whitespace-nowrap px-3 py-2 text-center"><PublishButton :test="r" :entered="r.entered" class="!h-9" /></td>
+                                    <td class="whitespace-nowrap px-3 py-3 text-right"><Link v-if="r.entered" :href="route('class-tests.result', r.id)" class="mr-4 font-semibold text-brand-700 hover:underline dark:text-brand-300">Result</Link><Link :href="route('class-tests.show', r.id)" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">{{ done(r) ? 'Open' : 'Enter marks' }}</Link></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
 
-                    <div class="grid gap-3 md:grid-cols-2 lg:hidden">
+                    <div class="grid gap-3 md:grid-cols-2 xl:hidden">
                         <div v-for="r in rows.data" :key="r.id" class="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="min-w-0">
@@ -198,7 +207,8 @@ const badge = (r) => (done(r) ? 'bg-green-100 text-green-800 dark:bg-green-900 d
                                 <span>{{ day(r.date) }} · full {{ r.full }}</span>
                                 <span>avg {{ r.average ?? '—' }} · high {{ r.highest ?? '—' }}</span>
                             </p>
-                            <div class="mt-auto flex gap-2 pt-3">
+                            <div class="mt-auto flex flex-wrap gap-2 pt-3">
+                                <PublishButton :test="r" :entered="r.entered" class="flex-1" />
                                 <Link :href="route('class-tests.show', r.id)" :class="[button, 'flex flex-1 items-center justify-center']">{{ done(r) ? 'Open' : 'Enter marks' }}</Link>
                                 <Link v-if="r.entered" :href="route('class-tests.result', r.id)" :class="[primary, 'flex flex-1 items-center justify-center']">Result</Link>
                             </div>

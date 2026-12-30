@@ -87,15 +87,23 @@ Route::get('/photo-gallery/{album}', [\App\Http\Controllers\PublicGalleryControl
 Route::get('/achievements', [\App\Http\Controllers\PublicAchievementController::class, 'index'])->name('achievements');
 Route::get('/achievements/{achievement}', [\App\Http\Controllers\PublicAchievementController::class, 'show'])->whereNumber('achievement')->name('achievements.show');
 
-Route::get('/result', [\App\Http\Controllers\Exams\PublicController::class, 'index'])->middleware('bangla')->name('result');
+Route::controller(\App\Http\Controllers\Exams\PublicController::class)->group(function () {
+    Route::get('/result', 'index')->name('result');
+    Route::get('/academic-result', 'academic')->name('academic-result');
+    Route::get('/class-test-result', 'classTests')->name('class-test-result');
+    // asked by everyone at once when a result is published: no session and no CSRF token (nothing is changed); wrong
+    // tries are counted in PublicResults, right ones never
+    Route::withoutMiddleware(['web', 'bangla'])->group(function () {
+        Route::post('/result/fetch', 'fetch')->name('result.fetch');
+        Route::post('/academic-result/fetch', 'fetchAcademic')->name('academic-result.fetch');
+        Route::post('/class-test-result/fetch', 'fetchClassTests')->name('class-test-result.fetch');
+    });
+});
 Route::middleware('bangla')->controller(\App\Http\Controllers\PublicJobController::class)->group(function () {
     Route::get('/jobs', 'index')->name('jobs');
     Route::get('/jobs/{job}', 'show')->whereNumber('job')->name('jobs.show');
 });
 Route::get('/exam-routine', [\App\Http\Controllers\Exams\PublicRoutineController::class, 'index'])->middleware('bangla')->name('exam-routine');
-Route::post('/result/fetch', [\App\Http\Controllers\Exams\PublicController::class, 'fetch'])
-    ->middleware('throttle:10,1')
-    ->name('result.fetch');
 
 Route::get('/contact', [PublicContactController::class, 'index'])->name('contact');
 Route::post('/contact', [ContactMessageController::class, 'store'])
@@ -149,8 +157,10 @@ Route::post('/admission/verify', [PublicAdmissionController::class, 'verify'])->
 Route::post('/admission/forget', [PublicAdmissionController::class, 'forget'])->name('admission.forget');
 Route::post('/admission', [PublicAdmissionController::class, 'store'])->middleware('throttle:5,10')->name('admission.store');
 
+// the visitor counter: no session, since a ready-made page (ServePublicPage) gives none
+Route::post('/visit', \App\Http\Controllers\VisitorController::class)->withoutMiddleware('web')->middleware('throttle:30,1')->name('visit');
+
 // language of the interface (English / Bangla), kept in the session; also used by the public form
-Route::post('/visit', \App\Http\Controllers\VisitorController::class)->middleware('throttle:30,1')->name('visit');
 Route::post('/locale', function (\Illuminate\Http\Request $request) {
     $locale = $request->validate(['locale' => ['required', 'in:en,bn']])['locale'];
     $request->session()->put('locale', $locale);
@@ -276,7 +286,15 @@ Route::middleware(['auth', 'verified', 'active'])->group(function () {
             Route::delete('/{letter}', 'destroy')->whereNumber('letter')->name('academic-pages.destroy');
         });
 
-        Route::redirect('/student-pages', '/website-management/student-pages/mobile-banking');
+        Route::redirect('/result-pages', '/website-management/result-pages/board-exam-result');
+        Route::controller(\App\Http\Controllers\WebsiteDocumentController::class)->prefix('result-pages/{kind}')->whereIn('kind', array_keys(\App\Models\WebsiteDocument::RESULT))->group(function () {
+            Route::get('/', 'index')->name('result-pages');
+            Route::post('/', 'store')->name('result-pages.store');
+            Route::post('/{letter}', 'update')->whereNumber('letter')->name('result-pages.update');
+            Route::delete('/{letter}', 'destroy')->whereNumber('letter')->name('result-pages.destroy');
+        });
+
+        Route::redirect('/student-pages','/website-management/student-pages/mobile-banking');
         Route::controller(\App\Http\Controllers\WebsiteDocumentController::class)->prefix('student-pages/{kind}')->whereIn('kind', array_keys(\App\Models\WebsiteDocument::STUDENT))->group(function () {
             Route::get('/', 'index')->name('student-pages');
             Route::post('/', 'store')->name('student-pages.store');

@@ -135,6 +135,11 @@ const bn = {
     'Year': 'বছর', 'Examination': 'পরীক্ষা', 'Student ID': 'শিক্ষার্থী আইডি', 'Date of birth': 'জন্মতারিখ', 'Show result': 'ফলাফল দেখুন', 'Searching…': 'খোঁজা হচ্ছে…', 'Too many attempts. Please wait a minute and try again.': 'অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।', 'The result could not be loaded.': 'ফলাফল আনা যায়নি।',
     'pass': 'উত্তীর্ণ', 'fail': 'অনুত্তীর্ণ', 'incomplete': 'অসম্পূর্ণ', 'Pass': 'উত্তীর্ণ', 'Fail': 'অনুত্তীর্ণ', 'Passed': 'উত্তীর্ণ', 'Failed': 'অনুত্তীর্ণ', 'Incomplete': 'অসম্পূর্ণ',
     'Print': 'প্রিন্ট', 'roll': 'রোল', 'GPA': 'জিপিএ', 'Grade': 'গ্রেড', 'Position': 'অবস্থান', 'Marks': 'নম্বর', 'Full': 'পূর্ণমান', 'Point': 'পয়েন্ট', 'Absent': 'অনুপস্থিত', 'optional': 'ঐচ্ছিক',
+    'Class Test Result': 'ক্লাস টেস্টের ফলাফল', 'Class test': 'ক্লাস টেস্ট', 'Highest': 'সর্বোচ্চ', 'All subjects': 'সব বিষয়', 'The result could not be loaded. Please try again in a moment.': 'ফলাফল আনা যায়নি। একটু পরে আবার চেষ্টা করুন।',
+    'Many people are looking at results now. Yours will come by itself, please keep this page open.': 'এখন অনেকে একসাথে ফলাফল দেখছেন। আপনার ফলাফল নিজে থেকেই আসবে, পেজটি খোলা রাখুন।',
+    'No published result matches these details. Check the exam, student ID and date of birth.': 'এই তথ্যে কোনো প্রকাশিত ফলাফল পাওয়া যায়নি। পরীক্ষা, শিক্ষার্থী আইডি ও জন্মতারিখ মিলিয়ে দেখুন।',
+    'No published result matches these details. Check the student ID and date of birth.': 'এই তথ্যে কোনো প্রকাশিত ফলাফল পাওয়া যায়নি। শিক্ষার্থী আইডি ও জন্মতারিখ মিলিয়ে দেখুন।',
+    'No published class test matches these details. Check the student ID and date of birth.': 'এই তথ্যে কোনো প্রকাশিত ক্লাস টেস্ট পাওয়া যায়নি। শিক্ষার্থী আইডি ও জন্মতারিখ মিলিয়ে দেখুন।',
 }
 
 const hasCookie = (value) => document.cookie.split('; ').includes(`publicLang=${value}`)

@@ -195,6 +195,22 @@ appear on the Dashboard and as a count on the envelope at the top, for those wit
 
 Tests: `php artisan test --filter=StudentPages`
 
+## Results on the website
+
+| Result menu | Where it comes from |
+|---|---|
+| Exam Result, Academic Result (all exams of a year) | Exam Module, from the moment a result is published |
+| Class Test Result | Class Test → **Publish** (the teacher of the test, or `classtest.manage`) |
+| Board Exam, Evaluation and Scholarship Result | written or uploaded under Website Management → **Result Pages** |
+
+A student finds the first three with the student ID and date of birth. They are made for a crowd: the lookups use no
+session and a few indexed queries, only wrong tries are limited (15 a minute for one ID), the home and result pages are
+given ready-made to first-time visitors (made again every 30 seconds, `PUBLIC_PAGE_CACHE=false` switches it off), and the
+page asks again by itself when the server is full. How many are answered each second still depends on the server's PHP
+workers. Visitors are not counted on these three pages.
+
+Tests: `php artisan test --filter=PublicResultPages`
+
 ## Paying fees online
 
 Website → Student → **Pay Fees Online** (`/pay-fees`): student ID and date of birth, choose the dues, pay through SSLCommerz,
